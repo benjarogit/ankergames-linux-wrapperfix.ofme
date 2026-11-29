@@ -24,4 +24,10 @@ Exit status: 1
 
 Player-confirmed follow-up: the game started in English via Anker Launcher Play.
 The available console log predates this follow-up.
+
+DepotDownloader 3.4.0 with Steam QR sign-in
+App: 292730. Requested German base depot: 292736, manifest: 1801808413360562214.
+Steam QR sign-in succeeded.
+App 292730 (Call of Duty: Infinite Warfare) is not available from this account.
+Exit status: 1. The download did not start.
 German pack compatibility, German launch and switch back to English: pending.

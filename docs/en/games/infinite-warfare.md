@@ -47,6 +47,25 @@ In the public IW7-Mod source, the Steam interface
 by Anker's distributed executable still needs to be verified against its
 specific build. [IW7-Mod source](https://github.com/auroramod/iw7-mod/blob/712819bf1fc2f53e625fe2f7a2f5762dea56f817/src/client/steam/interfaces/apps.cpp#L26-L29)
 
+## German Steam depots
+
+For build `2715288`, start with the [German base depot](https://steamdb.info/depot/292736/)
+and the [German campaign depot](https://steamdb.info/depot/537463/). Use
+[DepotDownloader](https://github.com/SteamRE/DepotDownloader) to download them
+into separate working directories. Steam QR sign-in requires an account
+with access to the depots.
+
+```bash
+./DepotDownloader -app 292730 -depot 292736 -manifest 1801808413360562214 -qr -dir ./iw7-de/base
+./DepotDownloader -app 292730 -depot 537463 -manifest 1296943905659517632 -qr -dir ./iw7-de/campaign
+```
+
+The base depot also contains `imagefile6.pak` and `imagefile41.pak` in the
+game root. Compare those paths and files with the installed build before
+installation. In our test, QR sign-in succeeded, but the account had no
+access to app `292730`. Download, installation and the in-game test remain
+pending.
+
 ## Proposal for AnkerGames
 
 - **Game page** — List the languages available for the offered build and show

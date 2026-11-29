@@ -48,6 +48,25 @@ Im öffentlichen IW7-Mod-Quellcode liefert die Steam-Schnittstelle
 ausgelieferte Binärdatei akzeptiert, muss am entsprechenden Build geprüft
 werden. [IW7-Mod-Quellcode](https://github.com/auroramod/iw7-mod/blob/712819bf1fc2f53e625fe2f7a2f5762dea56f817/src/client/steam/interfaces/apps.cpp#L26-L29)
 
+## Steam-Depots für Deutsch
+
+Für Build `2715288` sind das [deutsche Basisdepot](https://steamdb.info/depot/292736/)
+und das [deutsche Kampagnen-Depot](https://steamdb.info/depot/537463/) der
+Ausgangspunkt. Lade sie mit [DepotDownloader](https://github.com/SteamRE/DepotDownloader)
+getrennt in einen Arbeitsordner. Die Steam-Anmeldung per QR-Code erfordert
+ein Konto mit Zugriff auf die Depots.
+
+```bash
+./DepotDownloader -app 292730 -depot 292736 -manifest 1801808413360562214 -qr -dir ./iw7-de/base
+./DepotDownloader -app 292730 -depot 537463 -manifest 1296943905659517632 -qr -dir ./iw7-de/campaign
+```
+
+Das Basisdepot enthält außerdem `imagefile6.pak` und `imagefile41.pak` im
+Spielstammordner. Vergleiche diese Pfade und Dateien vor der Installation
+mit dem vorhandenen Build. Im Test hat die QR-Anmeldung funktioniert,
+aber das angemeldete Konto hatte keinen Zugriff auf App `292730`.
+Damit stehen Download, Installation und Spieltest weiterhin aus.
+
 ## Vorschlag für AnkerGames
 
 - **Spielseite** — Zeige pro angebotenem Build die verfügbaren Sprachen und
