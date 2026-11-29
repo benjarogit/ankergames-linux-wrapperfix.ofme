@@ -66,6 +66,16 @@ installation. In our test, QR sign-in succeeded, but the account had no
 access to app `292730`. Download, installation and the in-game test remain
 pending.
 
+## Inspected repack language archive
+
+The German archive inspected from the November 2016 repack is for Infinite
+Warfare. 7-Zip verified the integrity of all seven RAR volumes. The inner
+FreeArc file list contains 245 files under `german/`, plus intermediate audio
+and video files. Compared with the German depot for build `2715288`, it lacks
+files including `deu_patch_ui_boot.ff` and the finished
+`deu_code_post_gfx.sabs`. The check covered the archive listing.
+[Archive inspection](../../../evidence/11-iw7-language-pack.txt)
+
 ## Proposal for AnkerGames
 
 - **Game page** — List the languages available for the offered build and show

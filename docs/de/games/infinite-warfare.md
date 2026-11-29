@@ -67,6 +67,16 @@ mit dem vorhandenen Build. Im Test hat die QR-Anmeldung funktioniert,
 aber das angemeldete Konto hatte keinen Zugriff auf App `292730`.
 Damit stehen Download, Installation und Spieltest weiterhin aus.
 
+## Geprüftes Repack-Spracharchiv
+
+Das geprüfte deutsche Archiv aus dem Repack vom November 2016 gehört zu
+Infinite Warfare. 7-Zip bestätigte die Integrität aller sieben RAR-Teile.
+Die innere FreeArc-Dateiliste enthält 245 Dateien unter `german/` sowie
+Zwischendateien für Audio und Videos. Gegenüber dem deutschen Depot für
+Build `2715288` fehlen dort unter anderem `deu_patch_ui_boot.ff` und die
+fertige `deu_code_post_gfx.sabs`. Die Prüfung blieb bei der Dateiliste.
+[Archivprüfung](../../../evidence/11-iw7-language-pack.txt)
+
 ## Vorschlag für AnkerGames
 
 - **Spielseite** — Zeige pro angebotenem Build die verfügbaren Sprachen und

@@ -30,4 +30,14 @@ App: 292730. Requested German base depot: 292736, manifest: 1801808413360562214.
 Steam QR sign-in succeeded.
 App 292730 (Call of Duty: Infinite Warfare) is not available from this account.
 Exit status: 1. The download did not start.
+
+FitGirl German campaign archive from the November 2016 repack
+7-Zip verified 7 RAR volumes. The FreeArc member is 3587240363 bytes.
+Stock UnArc reported a descriptor CRC mismatch. A temporary FreeArc build
+reported descriptor and control-block CRC mismatches and listed the contents.
+Only the listing was inspected. The inner payload was not extracted or verified.
+The listing shows 245 files under german/ (124 ff, 43 sabl, 78 sabs),
+135 .bik.audio intermediates and 78 entries under temp/.
+Build 2715288 German base depot lists german/deu_patch_ui_boot.ff and
+german/deu_code_post_gfx.sabs. Neither path appears in the repack listing.
 German pack compatibility, German launch and switch back to English: pending.
