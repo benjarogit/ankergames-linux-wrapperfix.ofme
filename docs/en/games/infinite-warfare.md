@@ -1,0 +1,64 @@
+# Call of Duty: Infinite Warfare (1784) · Game languages on Linux
+
+[Deutsch](../../de/games/infinite-warfare.md) · [Back to overview](../../../README.md)
+
+The inspected AnkerGames installation contains 434 English localization files
+under `english/`. `Run Me!.bat` starts `iw7-mod.exe` with `-nosteam`, and
+the existing IW7-Mod log reports `Current language: english`. German requires
+a compatible language pack and a verified way to select German in this build.
+A German launch is still pending.
+[Check results](../../../evidence/11-iw7-language-pack.txt)
+
+## Check a language pack
+
+1. Obtain the requested language for **Infinite Warfare** from a compatible
+   source. If you own the game on Steam, choose a language in the game's
+   properties. Steam downloads the missing localization files to its own
+   installation. Check separately whether the files match the Anker build
+   and the installed game modes and DLCs.
+   [Steam language settings](https://help.steampowered.com/en/faqs/view/4984-C127-121D-B3F2)
+2. Run the check from the cloned repository. The first path is the inner game
+   directory containing `iw7-mod.exe`. The second is the extracted language
+   directory containing the actual files.
+
+   ```bash
+   python3 scripts/check-iw7-language-pack.py "/path/to/game-directory" \
+     --language german --pack-dir "/path/to/language-pack/german"
+   ```
+
+   With no `--pack-dir`, the script checks the installed language directory.
+   It reads file names and sizes and checks for the file types expected for
+   full localization. A passing check leaves build compatibility and the
+   language switch to be verified.
+3. Once you have a compatible pack and a setting supported by the specific
+   build, back up the affected configuration and install the language files
+   at the expected relative paths. Start the game with **Play** in Anker
+   Launcher. Check the new startup log, menus, displayed subtitles and spoken
+   dialogue in a campaign mission. Switch back to English and check another
+   launch. Record the build, pack version and results.
+
+The [Schote pack for Advanced Warfare](https://www.schote.biz/archiv-sprachdateien-deutschpatches/call-of-duty-advanced-warfare)
+is an example of a separate download. It contains `.ff`, `.pak` and
+`.bik` files. The inspected IW7 build uses `.ff`, `.sabl` and `.sabs`
+in its language directory. Use an Infinite Warfare pack for step 2.
+In the public IW7-Mod source, the Steam interface
+`GetCurrentGameLanguage()` always returns `english`. The setting accepted
+by Anker's distributed executable still needs to be verified against its
+specific build. [IW7-Mod source](https://github.com/auroramod/iw7-mod/blob/712819bf1fc2f53e625fe2f7a2f5762dea56f817/src/client/steam/interfaces/apps.cpp#L26-L29)
+
+## Proposal for AnkerGames
+
+- **Game page** — List the languages available for the offered build and show
+  coverage for menus, subtitles and full audio. Identify included languages
+  and those available as separate downloads.
+- **Language packs** — Associate each pack with its compatible build, game
+  modes and DLCs. Record relative paths, checksums and download size in the
+  manifest. Use the same data on the website and in the launcher.
+- **Launcher** — Let players choose a language during installation or change
+  it later in the game's settings. Download only the required pack, verify it
+  before activation and save the selection per installation. Apply the
+  language through the setting that the game or mod supports. Keep the
+  previous language active if the download fails.
+- **Acceptance checks** — Verify selection before installation, switching
+  later, launching via **Play** and switching back on Linux and Steam Deck.
+  Repeat with the corresponding files and launch checks for other languages.

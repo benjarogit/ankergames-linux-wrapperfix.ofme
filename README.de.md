@@ -23,6 +23,10 @@ AnkerGames hat die beiden Linux-Korrekturen bestätigt.
 
 - [SPP Tarkov (3089)](docs/de/games/tarkov.md) · Einrichtung mit .NET und nativem SPT-Launcher, Solo und Fika-Co-op.
 
+## Vorschlag für Sprachpakete
+
+- [Call of Duty: Infinite Warfare (1784)](docs/de/games/infinite-warfare.md) · Paketprüfung und Launcher-Vorschlag. Start auf Deutsch ausstehend.
+
 ## Aufbau und Geltungsbereich
 
 Die Spielanleitungen liegen unter `docs/en/games/` und `docs/de/games/`.

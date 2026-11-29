@@ -22,6 +22,10 @@ Linux fixes. [What changed in 0.1.34](docs/en/how-it-works.md#anker-launcher-013
 
 - [SPP Tarkov (3089)](docs/en/games/tarkov.md) · .NET and native SPT launcher setup, solo play and Fika co-op.
 
+## Language pack proposal
+
+- [Call of Duty: Infinite Warfare (1784)](docs/en/games/infinite-warfare.md) · Pack check and launcher proposal. German launch pending.
+
 ## Repository and scope
 
 `docs/en/games/` and `docs/de/games/` contain the game guides. `scripts/`
