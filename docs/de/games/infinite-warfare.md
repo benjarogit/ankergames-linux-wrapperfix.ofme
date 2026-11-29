@@ -4,7 +4,8 @@
 
 Die untersuchte AnkerGames-Installation enthält 434 englische Sprachdateien
 unter `english/`. `Run Me!.bat` startet `iw7-mod.exe` mit `-nosteam`.
-Das vorhandene IW7-Mod-Log meldet `Current language: english`. Für Deutsch
+Das vorhandene IW7-Mod-Log meldet `Current language: english`. Der Spieler
+hat einen englischen Start über **Play** bestätigt. Für Deutsch
 fehlen ein passendes Sprachpaket und ein bestätigter Weg, die Sprache in
 diesem Build zu setzen. Der Start auf Deutsch steht noch aus.
 [Prüfergebnisse](../../../evidence/11-iw7-language-pack.txt)

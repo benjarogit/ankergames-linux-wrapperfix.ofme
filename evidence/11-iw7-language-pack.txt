@@ -22,4 +22,6 @@ Candidate german: .bik=15, .ff=89, .pak=27
 Missing IW7 file types for full localization: .sabl, .sabs
 Exit status: 1
 
+Player-confirmed follow-up: the game started in English via Anker Launcher Play.
+The available console log predates this follow-up.
 German pack compatibility, German launch and switch back to English: pending.

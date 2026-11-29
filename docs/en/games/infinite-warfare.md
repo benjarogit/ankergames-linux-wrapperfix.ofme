@@ -4,7 +4,8 @@
 
 The inspected AnkerGames installation contains 434 English localization files
 under `english/`. `Run Me!.bat` starts `iw7-mod.exe` with `-nosteam`, and
-the existing IW7-Mod log reports `Current language: english`. German requires
+the existing IW7-Mod log reports `Current language: english`. The player
+confirmed an English launch via **Play**. German requires
 a compatible language pack and a verified way to select German in this build.
 A German launch is still pending.
 [Check results](../../../evidence/11-iw7-language-pack.txt)
