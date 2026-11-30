@@ -25,7 +25,6 @@ AnkerGames hat die beiden Linux-Korrekturen bestätigt.
 
 ## Vorschlag für Sprachpakete
 
-- [Call of Duty: Infinite Warfare (1784)](docs/de/games/infinite-warfare.md) · Paketprüfung und Launcher-Vorschlag. Start auf Deutsch ausstehend.
 
 ## Aufbau und Geltungsbereich
 

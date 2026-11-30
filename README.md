@@ -24,7 +24,6 @@ Linux fixes. [What changed in 0.1.34](docs/en/how-it-works.md#anker-launcher-013
 
 ## Language pack proposal
 
-- [Call of Duty: Infinite Warfare (1784)](docs/en/games/infinite-warfare.md) · Pack check and launcher proposal. German launch pending.
 
 ## Repository and scope
 
