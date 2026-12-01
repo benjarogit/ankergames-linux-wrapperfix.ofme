@@ -271,6 +271,23 @@ The dialog remembers the choice in ~/.config/ankergames-linux/half-life-alyx-mod
 (novr after the test). Without kdialog/zenity the starter starts that mode
 without asking.
 
+The remembered mode is also the first row of the start menu (kdialog selects
+the first row, and its OK button sits where the language dialog had one, so a
+second Enter would otherwise start VR after someone confirmed the language).
+With the mod installed and no remembered choice, NoVR is first. Checked in the
+Xvfb copy with a fake kdialog: mode file absent -> "novr ... vr ... quit";
+mode file "vr" -> "vr ... novr ... quit"; the dry-run command followed the
+choice (-novr -vsync +vr_enable_fake_vr 1 only for NoVR).
+
+Every start appends one line to ~/.cache/ankergames-linux/starter.log, for
+example:
+
+  2026-12-01 13:03:01 mode=novr lang=german fix=1 novr=1 gameid=
+  cmd= umu-run <game>/bin/win64/hlvr.exe -novr -vsync +vr_enable_fake_vr 1
+
+The launcher's own game log is overwritten by the next Play, so this file is
+the only record of what a single start really got.
+
 == Cancel and the launcher's "didn't start" card (2026-12-01) ==
 
 Choosing "Do not start" (or closing the dialog) makes the starter exit 0 and

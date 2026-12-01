@@ -93,7 +93,10 @@ the launcher's *Wrapper command*. **Play** asks twice:
 
 The language list writes `steam_settings/configs.user.ini` and
 `supported_languages.txt` before the game starts. The mode is remembered in
-`~/.config/ankergames-linux/half-life-alyx-mode`.
+`~/.config/ankergames-linux/half-life-alyx-mode` and is the **first** entry
+next time, so pressing Enter twice keeps your last choice instead of switching
+to VR. With the mod installed and no remembered choice, "Start without VR" is
+first; without the mod, "Start in VR" is.
 
 Only `hlvr.exe` gets the dialog. Other programs from **Launch into**
 (`hlvrcfg.exe`, `resourcecompiler.exe`, …) are passed through unchanged, and
@@ -406,7 +409,9 @@ game", so a working launch path comes first.
 - A repair of modified files (or reinstalling the game) undoes the Steam fix;
   choose **Keep my files** and re-run the script if the prompt returns.
 - The start dialog needs `kdialog` or `zenity`. Without them the saved mode is
-  started without asking.
+  started without asking. Every start adds one line to
+  `~/.cache/ankergames-linux/starter.log` (mode, language, the exact command) —
+  the first place to look when the wrong mode came up.
 - Closing the dialog without starting makes AnkerGames show *Half-Life: Alyx
   didn't start* (`closed while it was starting, before its window opened`).
   That is the launcher reacting to the wrapper's exit, not a broken install.

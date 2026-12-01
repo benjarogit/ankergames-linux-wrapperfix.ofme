@@ -295,12 +295,24 @@ fi
 if [ -z "$choice" ] && [ "${HLA_STARTER_LANGUAGE_ASKED:-0}" != 1 ]; then
   ask_language || { log "cancelled"; exit 0; }
 fi
+# The last choice comes first: kdialog pre-selects the first row, and its OK
+# button sits where the language dialog had one, so a second Enter would
+# otherwise start the other mode by accident. Without a remembered choice the
+# mode that fits the installation is first (NoVR when the mod is there).
+last=$(cat "$mode_file" 2>/dev/null || true)
+[ "$last" = vr ] || last=novr
+[ "$novr_ok" -eq 1 ] || last=vr
+
 while [ -z "$choice" ]; do
-  set -- vr "Start in VR (needs a headset)"
-  if [ "$novr_ok" -eq 1 ]; then
-    set -- "$@" novr "Start without VR (HLA-NoVR)"
+  if [ "$novr_ok" -eq 1 ] && [ "$last" = novr ]; then
+    set -- novr "Start without VR (HLA-NoVR)" vr "Start in VR (needs a headset)"
   else
-    set -- "$@" install "Install HLA-NoVR first"
+    set -- vr "Start in VR (needs a headset)"
+    if [ "$novr_ok" -eq 1 ]; then
+      set -- "$@" novr "Start without VR (HLA-NoVR)"
+    else
+      set -- "$@" install "Install HLA-NoVR first"
+    fi
   fi
   [ "$fix_ok" -eq 1 ] || set -- "$@" fix "Apply the Steam fix (game stops on the Valve logo)"
   set -- "$@" quit "Do not start"
@@ -401,6 +413,21 @@ if [ "$gamemode" -eq 1 ] && command -v gamemoderun >/dev/null 2>&1; then
 fi
 
 log "mode=$choice novr=$novr_ok fix=$fix_ok lang=$lang"
+
+# One line per start in a file of its own: the launcher's game log is
+# overwritten by the next Play, and a report like "NoVR started the VR build"
+# needs the command line that was really passed.
+state_log="${XDG_CACHE_HOME:-$HOME/.cache}/ankergames-linux/starter.log"
+if mkdir -p "${state_log%/*}" 2>/dev/null; then
+  {
+    printf '%s mode=%s lang=%s fix=%s novr=%s gameid=%s cmd=' \
+      "$(date '+%Y-%m-%d %H:%M:%S')" "$choice" "$lang" "$fix_ok" "$novr_ok" \
+      "${GAMEID:-}"
+    for a in "$@"; do printf ' %s' "$a"; done
+    printf '\n'
+  } >> "$state_log" 2>/dev/null || true
+fi
+
 if [ "${HLA_STARTER_DRY_RUN:-0}" = 1 ]; then
   if [ -n "$prefix" ]; then
     # shellcheck disable=SC2086

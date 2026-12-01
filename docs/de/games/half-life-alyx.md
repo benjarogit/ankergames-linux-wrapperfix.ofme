@@ -98,7 +98,10 @@ zweimal:
 
 Die Sprachliste schreibt `steam_settings/configs.user.ini` und
 `supported_languages.txt`, bevor das Spiel startet. Der Modus wird in
-`~/.config/ankergames-linux/half-life-alyx-mode` gemerkt.
+`~/.config/ankergames-linux/half-life-alyx-mode` gemerkt und ist beim nächsten
+Mal der **erste** Eintrag: Zweimal Enter behält also deine letzte Wahl, statt
+auf VR zu springen. Mit installierter Mod und ohne gemerkte Wahl steht
+„Start without VR" oben, ohne Mod „Start in VR".
 
 Nur `hlvr.exe` bekommt den Dialog. Andere Programme aus **Launch into**
 (`hlvrcfg.exe`, `resourcecompiler.exe`, …) laufen unverändert durch, und die
@@ -413,7 +416,9 @@ Spiels“, ein funktionierender Startweg kommt also zuerst.
   Steam-Fix rückgängig; wähle **Keep my files** und starte das Skript erneut,
   wenn der Dialog zurückkommt.
 - Der Startdialog braucht `kdialog` oder `zenity`. Fehlt beides, startet ohne
-  Nachfrage der zuletzt gewählte Modus.
+  Nachfrage der zuletzt gewählte Modus. Jeder Start schreibt eine Zeile nach
+  `~/.cache/ankergames-linux/starter.log` (Modus, Sprache, exaktes Kommando) —
+  die erste Stelle, wenn der falsche Modus kam.
 - Schließt du den Dialog ohne Start, zeigt AnkerGames *Half-Life: Alyx didn't
   start* (`closed while it was starting, before its window opened`). Das ist
   die Reaktion des Launchers auf das Ende des Wrappers, keine kaputte
