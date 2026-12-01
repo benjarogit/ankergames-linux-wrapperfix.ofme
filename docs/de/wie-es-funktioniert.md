@@ -1,6 +1,6 @@
 # So funktionieren die AnkerGames-Fixes
 
-[← Spieleliste](../../README.de.md) · [Tarkov-Anleitung](games/tarkov.md) · **English:** [How it works](../en/how-it-works.md)
+[← Spieleliste](../../README.de.md) · **English:** [How it works](../en/how-it-works.md)
 
 **Gemeldet gegen:** Anker Launcher 0.1.30/0.1.33, umu-launcher 1.4.3, Proton
 Experimental (`11.0-100`), nativer Steam, CachyOS / KDE Wayland / NVIDIA.
@@ -259,9 +259,6 @@ Proton Experimental. Pfade sind echt; Benutzernamen fehlen.
 | [`05-scp5k-steam-init.txt`](../../evidence/05-scp5k-steam-init.txt) | `Pandemic.log` | `[AppId: 872670] Client API initialized 1` nach dem Platzieren |
 | [`06-steam-tracks-480.txt`](../../evidence/06-steam-tracks-480.txt) | `gameprocess_log.txt` | Steam trackt die extern gestarteten Spiele als AppID 480 |
 | [`07-prefix-layout.txt`](../../evidence/07-prefix-layout.txt) | `ls -l` | die fünf erwarteten Dateien im Prefix |
-| [`08-spp-tarkov-server.txt`](../../evidence/08-spp-tarkov-server.txt) | App-Host-Ausgabe, Server-Log | fehlende ASP.NET-Runtime, CNG-Zertifikatsfehler, nativer Server antwortet |
-| [`09-spp-tarkov-linux-launcher.txt`](../../evidence/09-spp-tarkov-linux-launcher.txt) | Wrapper- und Launcher-Log | nativer Launcher statt WebView2, Spielprozess, Backend-Anfragen |
-| [`10-fika-coop.txt`](../../evidence/10-fika-coop.txt) | Server- und Client-Log | Fika geladen, `0.0.0.0:6969`, Login über die LAN-IP |
 
 Zentrale Auszüge:
 
@@ -319,10 +316,13 @@ für diese Titel.
 
 ---
 
-## 9 · SPP Tarkov ist ein anderer Fehler
+## 9 · Half-Life: Alyx ist ein anderer Defekt
 
-Escape from Tarkov (3089) ist **kein** Steam-Titel. Das Paket ist SPP Tarkov,
-ein Singleplayer-Projekt mit eigenem lokalen Server; keine Steam-Client-API
-beteiligt, also greift keiner der Fixes. Seine Blocker sind .NET-Runtimes, das
-Play-Ziel und der WebView2-Launcher — siehe
-[Tarkov-Anleitung](games/tarkov.md). Co-op ist als Fika enthalten: [Tarkov-Co-op](games/tarkov.md#3--co-op).
+Die fünf Spiele oben werden repariert, indem Steams Client-Dateien im Prefix
+liegen. Half-Life: Alyx (265) bringt Valves **Windows**-`steamclient64.dll` und
+einen ColdClientLoader für AppID 546560 mit und braucht deshalb eine lokale
+Steam-API: `steam_api64.dll` wird durch den gbe_fork-Emulator ersetzt und die
+beiden Valve-Client-DLLs werden beiseitegelegt. Prefix-Änderungen helfen hier
+nicht. Die [Half-Life: Alyx-Anleitung](games/half-life-alyx.md) beschreibt Fix,
+NoVR-Mod und den Play-Startdialog; das Log ist
+[`12-half-life-alyx-steam.txt`](../../evidence/12-half-life-alyx-steam.txt).

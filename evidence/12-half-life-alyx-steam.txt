@@ -127,8 +127,12 @@ form (546560\n\0) with the same AppID.
 - Tested: launch through Proton, through umu-run (the launcher's own starter)
   and through the AnkerGames Play button; Steam API initialization; Steam
   networking interface; SteamRemoteStorage writes; server reaching ss_active;
-  NoVR main menu; chapter-selection screen.
+  NoVR main menu; chapter-selection screen; language switch through the start
+  dialog and through --language.
 - Tested with the Steam fix alone (no mod) and with the fix + NoVR mod.
+- The cancel path was tested with logger wrappers and with the real starter:
+  both exit codes produce the launcher's "didn't start" card (see the cancel
+  section below).
 - Not tested in the first session: the first map load. It is covered below
   (2026-12-01, +map a1_intro_world). The NoVR menu is a panel in the 3D world
   and relative mouse motion turns the camera, so synthetic input could not
@@ -200,8 +204,37 @@ Installed with scripts/prepare-half-life-alyx-launcher.sh --starter:
              install-half-life-alyx-novr.sh in ~/.local/share/ankergames-linux
 
 Play on the real desktop opens a kdialog window in front of the launcher
-("How do you want to start?" with Start in VR / Start without VR (HLA-NoVR) /
-Do not start). Screenshot: assets/half-life-alyx-starter-dialog.png.
+("How do you want to start?"):
+
+  Start in VR (needs a headset)
+  Start without VR (HLA-NoVR)          when novr/pak01_dir.vpk exists
+  Apply the Steam fix (...)            only when steam_api64.dll is still Valve's
+  Language: Deutsch                    current language; opens a second list
+  Do not start
+
+Screenshot: assets/half-life-alyx-starter-dialog.png (taken on the real
+desktop from the installed starter, after the language entry was added).
+
+The installed starter reads the state from the installation on each start:
+with the fix applied and novr/pak01_dir.vpk present, "Apply the Steam fix" is
+absent and the entry shows the language from configs.user.ini
+(language=german -> "Language: Deutsch"). Checked on the real desktop, not
+only in the sandbox.
+
+The language entry opens a list with the current language marked (* Deutsch):
+English, Deutsch, Français, Español, 简体中文, Русский, 日本語,
+Español (Latinoamérica). Choosing one writes configs.user.ini and
+supported_languages.txt immediately and returns to the start menu, so the
+game starts in that language. Verified with the current starter in an Xvfb
+copy (kdialog, dry run): choosing Deutsch then English changed
+[user::general] language from german to english and the next dialog showed
+"Language: English".
+
+The same dry run covers the repair entry: "Apply the Steam fix" calls the fix
+script and re-runs the starter, so the menu comes back without the fix entry
+(fake kdialog and fake game copy, gbe_fork from the local cache). "Install
+HLA-NoVR first" runs the same re-entry after `run_install`; that download was
+not repeated in the sandbox, so only the fix path of the two was exercised.
 
 Choosing "Start without VR (HLA-NoVR)" and the started process:
 
@@ -227,6 +260,29 @@ prepends gamemoderun itself:
 The dialog remembers the choice in ~/.config/ankergames-linux/half-life-alyx-mode
 (novr after the test). Without kdialog/zenity the starter starts that mode
 without asking.
+
+== Cancel and the launcher's "didn't start" card (2026-12-01) ==
+
+Choosing "Do not start" (or closing the dialog) makes the starter exit 0 and
+log "cancelled" within a second. AnkerGames treats any wrapper exit without a
+game window as a failed start:
+
+  10:10:29  INFO launch started game=265
+  10:10:31  INFO game started game=265 program="hlvr.exe"
+  10:10:38  INFO the game closed before its window opened game=265 seconds=8
+  10:10:42  INFO game exited game=265 minutes=0
+
+The game page then shows "Half-Life: Alyx didn't start" with "hlvr.exe closed
+while it was starting, before its window opened. Install its dependencies and
+check that your antivirus didn't block it." and a "Keep playing / Force stop
+game" bar for a few seconds.
+
+Two logger wrappers, one exiting 0 and one exiting 1 after two seconds, both
+produced the same card and the same log lines - so the card does not depend on
+the exit code. It is the launcher's interpretation of a wrapper that returns
+without starting a window. The guide tells players to close the notice; the
+AnkerGames request suggests a "cancelled" signal (for example an exit code)
+instead.
 
 Final run with the installed copy (2026-12-01 08:13, Play, dialog, "Start
 without VR"):

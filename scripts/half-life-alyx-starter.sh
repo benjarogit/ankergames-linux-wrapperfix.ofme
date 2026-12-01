@@ -10,6 +10,7 @@
 #
 #   VR start          the Steam fix, no NoVR flags        (needs a headset)
 #   NoVR start        adds -novr -vsync +vr_enable_fake_vr 1
+#   Language          changes the language the emulator reports, then asks again
 #   Install NoVR      downloads and installs HLA-NoVR, then asks again
 #   Apply Steam fix   runs the fix if steam_api64.dll is still Valve's
 #
@@ -69,17 +70,35 @@ confirm() {
 
 # print the chosen tag, fail when the dialog is cancelled or unavailable
 menu() {
+  question=$1
+  shift
   if command -v kdialog >/dev/null 2>&1; then
-    kdialog --title "Half-Life: Alyx" --menu "How do you want to start?" "$@" 2>/dev/null
+    kdialog --title "Half-Life: Alyx" --menu "$question" "$@" 2>/dev/null
     return
   fi
   if command -v zenity >/dev/null 2>&1; then
-    zenity --list --title="Half-Life: Alyx" --text="How do you want to start?" \
+    zenity --list --title="Half-Life: Alyx" --text="$question" \
       --column=Action --column=Start --hide-header --print-column=1 \
-      --width=460 --height=280 "$@" 2>/dev/null
+      --width=460 --height=300 "$@" 2>/dev/null
     return
   fi
   return 1
+}
+
+LANGUAGES="english german french spanish schinese russian japanese latam"
+
+lang_name() {
+  case "$1" in
+    english) printf 'English' ;;
+    german)  printf 'Deutsch' ;;
+    french)  printf 'Français' ;;
+    spanish) printf 'Español' ;;
+    schinese) printf '简体中文' ;;
+    russian) printf 'Русский' ;;
+    japanese) printf '日本語' ;;
+    latam)   printf 'Español (Latinoamérica)' ;;
+    *)       printf '%s' "$1" ;;
+  esac
 }
 
 sum() { sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }
@@ -110,6 +129,29 @@ fix_ok=0
 [ "$(sum "$bin/steam_api64.dll")" = "$GBE_DLL_SHA256" ] && fix_ok=1
 novr_ok=0
 [ -f "$game/novr/pak01_dir.vpk" ] && novr_ok=1
+
+# --- language -------------------------------------------------------------
+# gbe_fork reads [user::general] language from configs.user.ini and only
+# reports a language that is listed in supported_languages.txt.
+cfg="$bin/steam_settings/configs.user.ini"
+lang=$(sed -n 's/^language=//p' "$cfg" 2>/dev/null | tail -1)
+case "$lang" in
+  english|german|french|spanish|schinese|russian|japanese|latam) ;;
+  *) lang=english ;;
+esac
+
+write_language() {
+  mkdir -p "$bin/steam_settings" || return 1
+  if [ -f "$cfg" ] && [ ! -f "$cfg.anker-linux.orig" ]; then
+    cp -p "$cfg" "$cfg.anker-linux.orig" || return 1
+  fi
+  printf '%s\n' $LANGUAGES > "$bin/steam_settings/supported_languages.txt" || return 1
+  {
+    printf '[user::general]\n'
+    printf 'language=%s\n' "$1"
+  } > "$cfg" || return 1
+  rm -f "$bin/steam_settings/language.txt"
+}
 
 run_fix() {
   if [ -f "$script_dir/fix-half-life-alyx.sh" ]; then
@@ -177,16 +219,38 @@ while [ -z "$choice" ]; do
     set -- "$@" install "Install HLA-NoVR first"
   fi
   [ "$fix_ok" -eq 1 ] || set -- "$@" fix "Apply the Steam fix (game stops on the Valve logo)"
+  set -- "$@" lang "Language: $(lang_name "$lang")"
   set -- "$@" quit "Do not start"
-  answer=$(menu "$@") || { log "cancelled"; exit 1; }
+  answer=$(menu "How do you want to start?" "$@") || { log "cancelled"; exit 0; }
   case "$answer" in
-    vr|novr|install|fix) choice=$answer ;;
-    quit) log "cancelled"; exit 1 ;;
-    *) log "unexpected selection: $answer"; exit 1 ;;
+    vr|novr|install|fix|quit) choice=$answer ;;
+    lang)
+      set --
+      for code in $LANGUAGES; do
+        label=$(lang_name "$code")
+        [ "$code" = "$lang" ] && label="* $label"
+        set -- "$@" "$code" "$label"
+      done
+      picked=$(menu "Language the game should use:" "$@") || continue
+      case " $LANGUAGES " in
+        *" $picked "*) ;;
+        *) continue ;;
+      esac
+      if write_language "$picked"; then
+        lang=$picked
+        log "language=$lang"
+      else
+        say "Could not write the language setting to
+$bin/steam_settings/configs.user.ini"
+      fi
+      ;;
+    *) log "unexpected selection: $answer"; exit 0 ;;
   esac
 done
 case "$choice" in vr|novr) remember "$choice" ;; esac
 
+# start over with the same command; the state (fix/mod/language) is read
+# again, so the menu after "install" or "fix" shows the new options
 restart_with() {
   set -- "$cmd" "$exe"
   while IFS= read -r a; do
@@ -194,25 +258,20 @@ restart_with() {
   done < "$args"
   rm -f "$args"
   trap - EXIT
-  HLA_STARTER_MODE=$choice
-  export HLA_STARTER_MODE
   exec "$0" "$@"
 }
 
 case "$choice" in
-  none|quit) log "cancelled"; exit 1 ;;
+  none|quit) log "cancelled"; exit 0 ;;
   fix)
     say "The Steam fix is missing. This replaces steam_api64.dll with the local
 Steam API emulator. The original file is kept next to it."
     run_fix || { say "The Steam fix did not finish. See the launcher log at
 $HOME/.local/share/net.ankergames.launcher/logs/games/prefix-265.log"; exit 1; }
-    fix_ok=1
-    choice=vr
     restart_with
     ;;
   install)
     run_install || exit 1
-    choice=novr
     restart_with
     ;;
 esac

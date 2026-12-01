@@ -2,18 +2,17 @@
 
 [Deutsch](README.de.md) · [How it works](docs/en/how-it-works.md)
 
-## Current Linux issues and fixes
+## Current Linux issue
 
-- [SPP Tarkov (3089)](docs/en/games/tarkov.md) · .NET and native SPT launcher setup, solo play and Fika co-op.
-- [Half-Life: Alyx (265)](docs/en/games/half-life-alyx.md) · Aborts on the Valve logo with "Steam networking sockets". Local Steam API fix, the NoVR mod, and a Play dialog that asks VR or NoVR on every start.
-- [Call of Duty: Black Ops 6 (2874)](docs/en/games/black-ops-6.md) · Repeated command windows during startup. No verified Linux fix yet.
+- [Half-Life: Alyx (265)](docs/en/games/half-life-alyx.md) · Aborts on the Valve logo with "Steam networking sockets". Local Steam API fix, the NoVR mod, and a Play dialog that asks VR or NoVR and the language on every start.
 
 <details>
-<summary>Officially fixed in Anker Launcher 0.1.34</summary>
+<summary>Implemented in Anker Launcher 0.1.34</summary>
 
-Update [Anker Launcher](https://ankergames.net/launcher) to **0.1.34 or later**,
-start native Steam, and open the game with **Play**. AnkerGames confirmed both
-Linux fixes. [What changed in 0.1.34](docs/en/how-it-works.md#anker-launcher-0134).
+Reports from this repository became launcher fixes. Update
+[Anker Launcher](https://ankergames.net/launcher) to **0.1.34 or later**, start
+native Steam, and open the game with **Play**. AnkerGames confirmed the fixes.
+[What changed in 0.1.34](docs/en/how-it-works.md#anker-launcher-0134).
 
 | Game | Issue fixed |
 | --- | --- |
