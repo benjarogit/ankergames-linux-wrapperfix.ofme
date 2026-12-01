@@ -73,8 +73,9 @@ You need an AnkerGames installation of Alyx, `python3`, `curl`, and
 `kdialog` or `zenity` for the dialogs. The Steam fix
 needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
-1. Download the [ZIP with the fix scripts](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/archive/refs/heads/main.zip) and extract it.
-   Open the extracted folder containing `scripts/`.
+1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v1/alyx-linux-fix.zip) and extract it.
+   The ZIP contains only the five setup scripts. Open the extracted folder
+   containing `scripts/`.
 2. Close AnkerGames completely so the launcher does not overwrite its
    configuration when it exits.
 3. Open a terminal in the extracted folder. The fix script downloads the
