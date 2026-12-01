@@ -148,10 +148,11 @@ und überspringt den Reparaturhinweis beim Start.
 ### 3 · Spielen
 
 **Play** drücken und **Start in VR** wählen. Das ist der VR-Build und braucht
-eine Brille — ohne sie endet das Spiel bei seiner „Kein Headset“-Meldung;
-dieser Weg wurde hier nicht getestet. `game/hlvr/console.log` zeigt den
-Steam-Handshake (für einen Lauf `-condebug` in die Startargumente aufnehmen und
-danach wieder entfernen):
+eine Brille. Der Lauf nur mit dem Fix wurde getestet: Das Spiel startet, der
+lokale Server erreicht `ss_active`, das Hauptmenü öffnet sich — ohne Brille geht
+es nicht weiter, und das Spielen mit Brille wurde nicht getestet.
+`game/hlvr/console.log` zeigt den Steam-Handshake (für einen Lauf `-condebug`
+in die Startargumente aufnehmen und danach wieder entfernen):
 
 ```
 [Networking] Got ISteamNetworkingSockets user interfaces from steam client
@@ -345,11 +346,12 @@ Spiels“, ein funktionierender Startweg kommt also zuerst.
   start* (`closed while it was starting, before its window opened`). Das ist
   die Reaktion des Launchers auf das Ende des Wrappers, keine kaputte
   Installation. Hinweis schließen und erneut Play drücken.
-- Geprüft: der Startdialog samt Sprachliste, ein NoVR-Start über Play, die
-  Steam-Initialisierung, das deutsche Hauptmenü, eine geladene Karte, Pause-
-  und Menü-Tasten. Der VR-Start wurde nicht getestet (keine Brille), und das
-  Menü im 3D-Raum ließ sich in dieser Sitzung nicht mit synthetischer Maus
-  bedienen; eine Menüzeile auszuwählen blieb dem Spieler überlassen.
+- Geprüft: der Startdialog samt Sprachliste, der Lauf nur mit dem Fix (Server
+  `ss_active`, Hauptmenü), ein NoVR-Start über Play, das deutsche Hauptmenü,
+  eine geladene Karte, Pause- und Menü-Tasten. Das Spielen mit Brille wurde
+  nicht getestet, und das Menü im 3D-Raum ließ sich in dieser Sitzung nicht mit
+  synthetischer Maus bedienen; eine Menüzeile auszuwählen blieb dem Spieler
+  überlassen.
 - Fallback ohne Launcher:
   [`scripts/half-life-alyx-play.sh`](../../../scripts/half-life-alyx-play.sh)
   startet mit dem AnkerGames-Prefix und umu-run und ergänzt die NoVR-Optionen,

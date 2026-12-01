@@ -145,9 +145,11 @@ suggestion at launch.
 ### 3 · Play
 
 Press **Play** and choose **Start in VR**. This is the VR build and needs a
-headset — without one the game stops at its "no headset" message; that path was
-not tested here. `game/hlvr/console.log` shows the Steam handshake (add
-`-condebug` to the launch arguments for one run, then remove it again):
+headset. The fix-only launch was tested: the game starts, the local server
+reaches `ss_active` and the main menu opens — without a headset it cannot go
+further, and playing in a headset was not tested. `game/hlvr/console.log` shows
+the Steam handshake (add `-condebug` to the launch arguments for one run, then
+remove it again):
 
 ```
 [Networking] Got ISteamNetworkingSockets user interfaces from steam client
@@ -337,11 +339,11 @@ game", so a working launch path comes first.
   didn't start* (`closed while it was starting, before its window opened`).
   That is the launcher reacting to the wrapper's exit, not a broken install.
   Close the notice and press Play again.
-- Verified here: the start dialog and its language list, a NoVR start through
-  Play, Steam initialisation, the German main menu, a loaded map, pause and main
-  menu keys. VR starting was not tested (no headset), and the world-space menu
-  could not be clicked with synthetic input in this session, so selecting a
-  menu row was left to the player.
+- Verified here: the start dialog and its language list, the fix-only launch
+  (server `ss_active`, main menu), a NoVR start through Play, the German main
+  menu, a loaded map, pause and main menu keys. Playing in a headset was not
+  tested, and the world-space menu could not be clicked with synthetic input in
+  this session, so selecting a menu row was left to the player.
 - Fallback without the launcher:
   [`scripts/half-life-alyx-play.sh`](../../../scripts/half-life-alyx-play.sh)
   starts the game with the AnkerGames prefix and umu-run, and adds the NoVR
