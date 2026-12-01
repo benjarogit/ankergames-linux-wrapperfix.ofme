@@ -26,6 +26,8 @@ CNetworkSystem::InitSteamNetworking(): Need Steam Networking sockets
 available to connect locally. Is Steam running?
 ```
 
+![Steam Networking Sockets error on the Valve logo](../../../assets/half-life-alyx-steam-dialog.png)
+
 The build ships a Windows Steam client DLL and a ColdClientLoader for
 AppID `546560`. In the test, Wine’s Steam bridge forwarded the request to
 the native Steam client. `ConnectToGlobalUser` failed for `546560` on the
@@ -85,8 +87,20 @@ needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 3. Open AnkerGames and press **Play** for Alyx. If AnkerGames reports modified
    files, choose **Keep my files**. Repairing the files restores the original
    Steam DLLs.
-4. Choose the game language in the first dialog. Choose one of the following
-   modes in the second dialog.
+   The arrow next to **Play** also lists the `hlvr.exe` executable under
+   **Launch into**.
+
+   ![Alyx in the AnkerGames launcher with Play and the Launch into menu open](../../../assets/half-life-alyx-launch-into.png)
+
+4. Choose the game language in the first dialog.
+
+   ![Alyx starter language selection with German as the current language](../../../assets/half-life-alyx-starter-language.png)
+
+5. Choose the start mode in the second dialog.
+
+   The mode selection looks like this once HLA-NoVR is installed.
+
+   ![Alyx starter dialog with Start in VR and Start without VR](../../../assets/half-life-alyx-starter-dialog.png)
 
 ## Steam fix for VR
 
@@ -128,5 +142,16 @@ needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 | NoVR launch through AnkerGames | **Play** opened the NoVR main menu. The mod was installed from a local archive during testing. The download from the dialog was not tested. |
 | NoVR map load | `a1_intro_world` and `a3_hotel_lobby_basement` loaded using launch arguments. |
 | NoVR subtitles | The installed wrapper was invoked with `umu-run` and the AnkerGames prefix. On the loaded map, “Halte weiter Stellung.” appeared once in the flat HUD. |
+
+<details>
+<summary>Screenshots of the loaded map and the subtitle fix</summary>
+
+![First map a1_intro_world loaded in NoVR mode](../../../assets/half-life-alyx-novr-gameplay.jpg)
+
+![Duplicate subtitles before the fix](../../../evidence/12-half-life-alyx-subtitles-double.jpg)
+
+![One visible subtitle line after the fix](../../../evidence/12-half-life-alyx-subtitles-fixed.jpg)
+
+</details>
 
 [Full test log](../../../evidence/12-half-life-alyx-steam.txt)

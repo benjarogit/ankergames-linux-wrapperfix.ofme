@@ -26,6 +26,8 @@ CNetworkSystem::InitSteamNetworking(): Need Steam Networking sockets
 available to connect locally. Is Steam running?
 ```
 
+![Fehlermeldung zu Steam Networking Sockets auf dem Valve-Logo](../../../assets/half-life-alyx-steam-dialog.png)
+
 Der Build bringt den Windows-Steam-Client als DLL und einen ColdClientLoader
 für App-ID `546560` mit. Im Test leitete Wines Steam-Bridge die Anfrage an
 den nativen Steam-Client weiter. `ConnectToGlobalUser` schlug für `546560`
@@ -87,8 +89,20 @@ brauchst du `bsdtar` aus libarchive.
 3. Öffne AnkerGames und drücke bei Alyx **Play**. Wenn AnkerGames geänderte
    Dateien meldet, wähle **Keep my files**. Eine Reparatur setzt die
    ursprünglichen Steam-DLLs wieder ein.
-4. Wähle im ersten Dialog die Spielsprache. Wähle im zweiten Dialog einen der
-   folgenden Startwege.
+   Der Pfeil neben **Play** zeigt unter **Launch into** auch die ausführbare
+   Datei `hlvr.exe`.
+
+   ![Alyx im AnkerGames-Launcher mit Play und dem geöffneten Launch-into-Menü](../../../assets/half-life-alyx-launch-into.png)
+
+4. Wähle im ersten Dialog die Spielsprache.
+
+   ![Sprachwahl des Alyx-Starters mit Deutsch als aktueller Sprache](../../../assets/half-life-alyx-starter-language.png)
+
+5. Wähle im zweiten Dialog den Startmodus.
+
+   So sieht die Modusauswahl aus, wenn HLA-NoVR bereits installiert ist.
+
+   ![Alyx-Startdialog mit Start in VR und Start without VR](../../../assets/half-life-alyx-starter-dialog.png)
 
 ## Steam-Fix für VR
 
@@ -132,5 +146,16 @@ brauchst du `bsdtar` aus libarchive.
 | NoVR-Start über AnkerGames | **Play** öffnete das NoVR-Hauptmenü. Die Mod wurde im Test aus einem lokalen Archiv installiert. Der Download im Dialog wurde nicht getestet. |
 | NoVR-Kartenladen | Die Karten `a1_intro_world` und `a3_hotel_lobby_basement` wurden per Startargument geladen. |
 | NoVR-Untertitel | Der installierte Wrapper wurde mit `umu-run` und dem AnkerGames-Prefix aufgerufen. Auf der geladenen Karte erschien „Halte weiter Stellung.“ einmal im Bildschirm-HUD. |
+
+<details>
+<summary>Screenshots der geladenen Karte und des Untertitelfixes</summary>
+
+![Geladene erste Karte a1_intro_world im NoVR-Modus](../../../assets/half-life-alyx-novr-gameplay.jpg)
+
+![Doppelte Untertitel vor dem Fix](../../../evidence/12-half-life-alyx-subtitles-double.jpg)
+
+![Eine sichtbare Untertitelzeile nach dem Fix](../../../evidence/12-half-life-alyx-subtitles-fixed.jpg)
+
+</details>
 
 [Vollständiges Testprotokoll](../../../evidence/12-half-life-alyx-steam.txt)
