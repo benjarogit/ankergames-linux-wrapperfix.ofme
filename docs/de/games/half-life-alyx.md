@@ -70,23 +70,26 @@ im vorhandenen `-novr`-Zweig der Mod.
 
 ## Gemeinsame Einrichtung
 
-Du brauchst Alyx in AnkerGames, eine lokale Kopie dieses Repositorys,
-`python3`, `curl` und für die Dialoge `kdialog` oder `zenity`. Für den
+Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
+`kdialog` oder `zenity`. Für den
 Steam-Fix brauchst du `7z` oder `bsdtar`. Wenn du NoVR installieren willst,
 brauchst du `bsdtar` aus libarchive.
 
-1. Beende AnkerGames vollständig, damit der Launcher seine Konfiguration beim
+1. Lade das [ZIP mit den Fix-Skripten](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/archive/refs/heads/main.zip) herunter und entpacke es.
+   Öffne den entpackten Ordner, in dem `scripts/` liegt.
+2. Beende AnkerGames vollständig, damit der Launcher seine Konfiguration beim
    Schließen nicht überschreibt.
-2. Öffne ein Terminal im Repository. Ersetze den Beispielpfad durch den
+3. Öffne ein Terminal im entpackten Ordner. Das Fix-Skript lädt die
+   benötigte Steam-API automatisch herunter. Ersetze den Beispielpfad durch den
    `game`-Ordner deiner Installation. In diesem Ordner muss
    `bin/win64/hlvr.exe` liegen.
 
    ```sh
-   ./scripts/fix-half-life-alyx.sh "/pfad/zu/Half-Life Alyx/game" &&
-     ./scripts/prepare-half-life-alyx-launcher.sh --starter
+   sh scripts/fix-half-life-alyx.sh "/pfad/zu/Half-Life Alyx/game" &&
+     sh scripts/prepare-half-life-alyx-launcher.sh --starter
    ```
 
-3. Öffne AnkerGames und drücke bei Alyx **Play**. Wenn AnkerGames geänderte
+4. Öffne AnkerGames und drücke bei Alyx **Play**. Wenn AnkerGames geänderte
    Dateien meldet, wähle **Keep my files**. Eine Reparatur setzt die
    ursprünglichen Steam-DLLs wieder ein.
    Der Pfeil neben **Play** zeigt unter **Launch into** auch die ausführbare
@@ -94,11 +97,11 @@ brauchst du `bsdtar` aus libarchive.
 
    ![Alyx im AnkerGames-Launcher mit Play und dem geöffneten Launch-into-Menü](../../../assets/half-life-alyx-launch-into.png)
 
-4. Wähle im ersten Dialog die Spielsprache.
+5. Wähle im ersten Dialog die Spielsprache.
 
    ![Sprachwahl des Alyx-Starters mit Deutsch als aktueller Sprache](../../../assets/half-life-alyx-starter-language.png)
 
-5. Wähle im zweiten Dialog den Startmodus.
+6. Wähle im zweiten Dialog den Startmodus.
 
    So sieht die Modusauswahl aus, wenn HLA-NoVR bereits installiert ist.
 
