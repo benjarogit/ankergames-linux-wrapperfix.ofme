@@ -155,6 +155,31 @@ you press **Play**.
 
 </details>
 
+<details>
+<summary>E does not pick up objects in Russell’s lab</summary>
+
+The pickup prompt is part of the tutorial. HLA-NoVR binds interaction to
+`+useextra` when the map loads. Move close to a loose object, aim directly
+at it, and press your interaction key. If none of the objects respond,
+check the binding and load a NoVR save from before Russell's request at
+the hologram table.
+
+If the console is available, `bind e` shows the current binding. If you use
+**E** for interaction and it has another binding, `bind e "+useextra"`
+restores the NoVR binding. If the mod command is missing, check the
+installation. The version stamp in the tested Linux variant shows the
+month, day, and time. If you suspect an older build, compare your local
+`game/hlvr/scripts/vscripts/version.lua` with the `steam_deck` branch.
+Back up `game/hlvr/save` before reinstalling the mod.
+
+If the scene still stalls in the current save, play from an earlier NoVR
+save or restart Chapter 1 from the menu. This lets the lab sequence and
+the equipment triggers that follow it run normally.
+[Version file](https://github.com/HLANoVR/HLA-NoVR/blob/steam_deck/game/hlvr/scripts/vscripts/version.lua) ·
+[NoVR interaction source](https://github.com/HLANoVR/HLA-NoVR/blob/0d29fc0486f89b3da6fdbb2517c0a50638320e90/game/hlvr/scripts/vscripts/novr.lua#L1225)
+
+</details>
+
 ## Tested
 
 | Check | Observation |

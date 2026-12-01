@@ -160,6 +160,31 @@ wieder im Fenster erscheinen.
 
 </details>
 
+<details>
+<summary>E greift keine Gegenstände in Russells Labor</summary>
+
+Der Hinweis zum Aufheben ist Teil des Tutorials. Für das tatsächliche Greifen
+bindet HLA-NoVR die Interaktion beim Laden der Karte an `+useextra`. Gehe
+dicht an einen losen Gegenstand heran, ziele direkt darauf und drücke die
+Interaktionstaste. Wenn keiner der Gegenstände reagiert, prüfe die Belegung
+und lade einen NoVR-Spielstand vor der Aufforderung am Holotisch.
+
+Falls die Konsole verfügbar ist, zeigt `bind e` die aktuelle Belegung. Wenn
+du **E** als Interaktionstaste verwendest und eine andere Funktion gebunden
+ist, stellt `bind e "+useextra"` die NoVR-Belegung wieder her. Fehlt der
+Mod-Befehl, prüfe die Installation. Der Versionsstempel in der getesteten
+Linux-Variante zeigt Monat, Tag und Uhrzeit. Vergleiche bei Verdacht auf einen
+alten Build die lokale `game/hlvr/scripts/vscripts/version.lua` mit dem
+`steam_deck`-Zweig. Sichere `game/hlvr/save` vor einer erneuten Mod-Installation.
+
+Wenn die Szene im bestehenden Spielstand weiter hängt, spiele ab einem
+früheren NoVR-Spielstand oder starte Kapitel 1 im Menü neu. So laufen die
+Laborsequenz und die anschließenden Ausrüstungstrigger regulär ab.
+[Versionsdatei](https://github.com/HLANoVR/HLA-NoVR/blob/steam_deck/game/hlvr/scripts/vscripts/version.lua) ·
+[NoVR-Interaktion im Quellcode](https://github.com/HLANoVR/HLA-NoVR/blob/0d29fc0486f89b3da6fdbb2517c0a50638320e90/game/hlvr/scripts/vscripts/novr.lua#L1225)
+
+</details>
+
 ## Getestet
 
 | Prüfung | Beobachtung |
