@@ -33,10 +33,14 @@
 #   and supported_languages.txt (the emulator ignores a language that is not
 #   listed there). The game asks Steam for its language before it loads UI,
 #   subtitles and audio.
-#   Codes are the Steam API names: english, german, french, spanish, schinese,
-#   russian, japanese, latam (the list the emulator supports).
-#   German UI and subtitles are part of this build (closecaption_german.dat,
-#   hlvr_german in pak01_dir.vpk); the audio stays English. See the game page.
+#   Codes are the Steam API names of the languages this build ships
+#   (hlvr/resource/subtitles/closecaption_<code>.dat):
+#     brazilian bulgarian czech danish dutch english finnish french german
+#     greek hungarian italian japanese koreana latam norwegian polish
+#     portuguese romanian russian schinese spanish swedish tchinese thai
+#     turkish ukrainian vietnamese
+#   The UI language was verified with german; the other codes are offered
+#   because the build ships their subtitle data.
 #
 # Usage:
 #   ./fix-half-life-alyx.sh <game dir> [--restore] [--cache <dir>]
@@ -56,7 +60,20 @@ GBE_ARCHIVE_SHA256=300186c34f49a9ea75b33ce2af299267cc1dad0225cf45e81a229578d4e11
 GBE_DLL_SHA256=70d9826a402d3a78b0c07e9f7ea7c6832468a1113013f31ea570fccaa5445ea9
 APPID=546560
 
+LANGUAGES="brazilian bulgarian czech danish dutch english finnish french german
+greek hungarian italian japanese koreana latam norwegian polish portuguese
+romanian russian schinese spanish swedish tchinese thai turkish ukrainian
+vietnamese"
+
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+is_language() {
+  [ -n "$1" ] || return 1
+  for code in $LANGUAGES; do
+    [ "$code" = "$1" ] && return 0
+  done
+  return 1
+}
 usage() { sed -n '3,/^# ---------------------------------------------------------------------------$/p' "$0"; }
 
 game=
@@ -75,11 +92,9 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$game" ] || { usage; exit 2; }
-case "$language" in
-  "") ;;
-  english|german|french|spanish|schinese|russian|japanese|latam) ;;
-  *) die "unsupported language: $language (english, german, french, spanish, schinese, russian, japanese, latam)" ;;
-esac
+if [ -n "$language" ] && ! is_language "$language"; then
+  die "unsupported language: $language (Steam API code, see --help)"
+fi
 [ -d "$game" ] || die "no such directory: $game"
 g=$(cd "$game" && pwd)
 bin="$g/bin/win64"
@@ -166,8 +181,7 @@ mkdir -p "$bin/steam_settings"
 printf '%s\n' "$APPID" > "$bin/steam_settings/steam_appid.txt"
 # The emulator only reports a language that is listed in
 # supported_languages.txt, and it reads the selection from configs.user.ini.
-printf '%s\n' english german french spanish schinese russian japanese latam \
-  > "$bin/steam_settings/supported_languages.txt"
+printf '%s\n' $LANGUAGES > "$bin/steam_settings/supported_languages.txt"
 if [ -n "$language" ]; then
   backup "$bin/steam_settings/configs.user.ini"
   {

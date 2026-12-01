@@ -6,23 +6,25 @@
 #
 #   <wrapper> <umu-run> <game>/bin/win64/hlvr.exe [arguments...]
 #
-# so this script runs before umu-run and can ask what to start. It offers
+# so this script runs before umu-run and can ask what to start. It asks twice:
 #
-#   VR start          the Steam fix, no NoVR flags        (needs a headset)
-#   NoVR start        adds -novr -vsync +vr_enable_fake_vr 1
-#   Language          changes the language the emulator reports, then asks again
-#   Install NoVR      downloads and installs HLA-NoVR, then asks again
-#   Apply Steam fix   runs the fix if steam_api64.dll is still Valve's
+#   1. the language the emulator reports (the languages this build ships)
+#   2. what to start:
+#        VR start      the Steam fix, no NoVR flags        (needs a headset)
+#        NoVR start    adds -novr -vsync +vr_enable_fake_vr 1
+#        Install NoVR  downloads and installs HLA-NoVR, then asks again
+#        Apply fix     runs the Steam fix if steam_api64.dll is still Valve's
 #
-# The question is a kdialog or zenity dialog. Without either, the last used
-# mode is read from ~/.config/ankergames-linux/half-life-alyx-mode, so Play
-# still starts the game (default: NoVR if the mod is installed).
+# The dialogs are kdialog or zenity. Without either, the game starts with the
+# language from steam_settings/configs.user.ini and the last used mode from
+# ~/.config/ankergames-linux/half-life-alyx-mode (default: NoVR if installed).
 #
-# Only hlvr.exe gets the dialog. Other programs from the "Launch into" menu
+# Only hlvr.exe gets the dialogs. Other programs from the "Launch into" menu
 # (hlvrcfg.exe, resourcecompiler.exe, ...) are passed through unchanged.
 #
 # Environment (all optional):
-#   HLA_STARTER_MODE=vr|novr|install|fix|none   skip the dialog
+#   HLA_STARTER_MODE=vr|novr|install|fix|none   skip the dialogs
+#   HLA_STARTER_LANGUAGE=<code>                 skip the language dialog
 #   HLA_STARTER_DRY_RUN=1                       print the command, do not start
 #   HLA_STARTER_NOVR_FLAGS="..."                override the NoVR arguments
 #   HLA_STARTER_ZIP=/path/to/HLA-NoVR.zip       use a local mod archive
@@ -48,11 +50,85 @@ remember() {
   printf '%s\n' "$1" > "$mode_file" 2>/dev/null || true
 }
 
+# Steam "API language codes" whose subtitles ship with this build
+# (game/hlvr/resource/subtitles/closecaption_<code>.dat).
+LANGUAGES="brazilian bulgarian czech danish dutch english finnish french german
+greek hungarian italian japanese koreana latam norwegian polish portuguese
+romanian russian schinese spanish swedish tchinese thai turkish ukrainian
+vietnamese"
+
+lang_name() {
+  case "$1" in
+    ar|arabic)    printf 'العربية' ;;
+    brazilian)    printf 'Português (Brasil)' ;;
+    bulgarian)    printf 'Български' ;;
+    czech)        printf 'Čeština' ;;
+    danish)       printf 'Dansk' ;;
+    dutch)        printf 'Nederlands' ;;
+    english)      printf 'English' ;;
+    finnish)      printf 'Suomi' ;;
+    french)       printf 'Français' ;;
+    german)       printf 'Deutsch' ;;
+    greek)        printf 'Ελληνικά' ;;
+    hungarian)    printf 'Magyar' ;;
+    italian)      printf 'Italiano' ;;
+    japanese)     printf '日本語' ;;
+    koreana)      printf '한국어' ;;
+    latam)        printf 'Español (Latinoamérica)' ;;
+    norwegian)    printf 'Norsk' ;;
+    polish)       printf 'Polski' ;;
+    portuguese)   printf 'Português' ;;
+    romanian)     printf 'Română' ;;
+    russian)      printf 'Русский' ;;
+    schinese)     printf '简体中文' ;;
+    spanish)      printf 'Español' ;;
+    swedish)      printf 'Svenska' ;;
+    tchinese)     printf '繁體中文' ;;
+    thai)         printf 'ไทย' ;;
+    turkish)      printf 'Türkçe' ;;
+    ukrainian)    printf 'Українська' ;;
+    vietnamese)   printf 'Tiếng Việt' ;;
+    *)            printf '%s' "$1" ;;
+  esac
+}
+
+# English first, the rest alphabetically - the menu keeps its order between
+# starts, which matters for keyboard users.
+is_language() {
+  [ -n "$1" ] || return 1
+  for code in $LANGUAGES; do
+    [ "$code" = "$1" ] && return 0
+  done
+  return 1
+}
+
+# The current language first, the rest alphabetically. kdialog menus are small
+# and scroll, so the active entry has to be visible without scrolling.
+lang_order() {
+  printf '%s\n' "$lang"
+  printf '%s\n' $LANGUAGES | grep -v "^$lang\$" | sort
+}
+
+# the launcher's own icon, copied next to the script by prepare-…; optional
+icon="$script_dir/anker-launcher.png"
+[ -f "$icon" ] || icon=
+
+kdialog_dialog() {
+  type=$1
+  shift
+  if [ -n "$icon" ]; then
+    kdialog --title "Half-Life: Alyx" --icon "$icon" "$type" "$@"
+  else
+    kdialog --title "Half-Life: Alyx" "$type" "$@"
+  fi
+}
+
 say() {
   if command -v kdialog >/dev/null 2>&1; then
-    kdialog --title "Half-Life: Alyx" --msgbox "$1" 2>/dev/null
+    kdialog_dialog --msgbox "$1" 2>/dev/null
   elif command -v zenity >/dev/null 2>&1; then
-    zenity --info --title="Half-Life: Alyx" --text="$1" --width=440 2>/dev/null
+    zenity --info --title="Half-Life: Alyx" \
+      ${icon:+--window-icon="$icon"} --text="$1" --width=440 2>/dev/null
   else
     log "$1"
   fi
@@ -60,9 +136,10 @@ say() {
 
 confirm() {
   if command -v kdialog >/dev/null 2>&1; then
-    kdialog --title "Half-Life: Alyx" --yesno "$1" 2>/dev/null
+    kdialog_dialog --yesno "$1" 2>/dev/null
   elif command -v zenity >/dev/null 2>&1; then
-    zenity --question --title="Half-Life: Alyx" --text="$1" --width=440 2>/dev/null
+    zenity --question --title="Half-Life: Alyx" \
+      ${icon:+--window-icon="$icon"} --text="$1" --width=440 2>/dev/null
   else
     return 1
   fi
@@ -73,32 +150,17 @@ menu() {
   question=$1
   shift
   if command -v kdialog >/dev/null 2>&1; then
-    kdialog --title "Half-Life: Alyx" --menu "$question" "$@" 2>/dev/null
+    kdialog_dialog --menu "$question" "$@" 2>/dev/null
     return
   fi
   if command -v zenity >/dev/null 2>&1; then
-    zenity --list --title="Half-Life: Alyx" --text="$question" \
+    zenity --list --title="Half-Life: Alyx" \
+      ${icon:+--window-icon="$icon"} --text="$question" \
       --column=Action --column=Start --hide-header --print-column=1 \
-      --width=460 --height=300 "$@" 2>/dev/null
+      --width=460 --height=420 "$@" 2>/dev/null
     return
   fi
   return 1
-}
-
-LANGUAGES="english german french spanish schinese russian japanese latam"
-
-lang_name() {
-  case "$1" in
-    english) printf 'English' ;;
-    german)  printf 'Deutsch' ;;
-    french)  printf 'Français' ;;
-    spanish) printf 'Español' ;;
-    schinese) printf '简体中文' ;;
-    russian) printf 'Русский' ;;
-    japanese) printf '日本語' ;;
-    latam)   printf 'Español (Latinoamérica)' ;;
-    *)       printf '%s' "$1" ;;
-  esac
 }
 
 sum() { sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }
@@ -135,10 +197,7 @@ novr_ok=0
 # reports a language that is listed in supported_languages.txt.
 cfg="$bin/steam_settings/configs.user.ini"
 lang=$(sed -n 's/^language=//p' "$cfg" 2>/dev/null | tail -1)
-case "$lang" in
-  english|german|french|spanish|schinese|russian|japanese|latam) ;;
-  *) lang=english ;;
-esac
+is_language "$lang" || lang=english
 
 write_language() {
   mkdir -p "$bin/steam_settings" || return 1
@@ -151,6 +210,26 @@ write_language() {
     printf 'language=%s\n' "$1"
   } > "$cfg" || return 1
   rm -f "$bin/steam_settings/language.txt"
+}
+
+ask_language() {
+  set --
+  for code in $(lang_order); do
+    label=$(lang_name "$code")
+    [ "$code" = "$lang" ] && label="* $label"
+    set -- "$@" "$code" "$label"
+  done
+  picked=$(menu "Language of the game (current: $(lang_name "$lang")):" "$@") \
+    || return 1
+  is_language "$picked" || return 1
+  [ "$picked" = "$lang" ] && return 0
+  if ! write_language "$picked"; then
+    say "Could not write the language setting to
+$bin/steam_settings/configs.user.ini"
+    return 1
+  fi
+  lang=$picked
+  log "language=$lang"
 }
 
 run_fix() {
@@ -176,6 +255,7 @@ run_install() {
   fi
   if [ -z "$zip" ]; then
     confirm "HLA-NoVR is not installed. Download the mod from GitHub now?
+$NOVR_URL
 About 130 MB, saved to $cache." || return 1
     mkdir -p "$cache"
     command -v curl >/dev/null 2>&1 || { say "curl is required to download the mod."; return 1; }
@@ -199,6 +279,7 @@ Run it once:
 }
 
 # --- choose ---------------------------------------------------------------
+# 1. language, 2. what to start
 choice=${HLA_STARTER_MODE:-}
 if [ -z "$choice" ] && ! command -v kdialog >/dev/null 2>&1 \
    && ! command -v zenity >/dev/null 2>&1; then
@@ -211,6 +292,9 @@ if [ -z "$choice" ] && ! command -v kdialog >/dev/null 2>&1 \
       ;;
   esac
 fi
+if [ -z "$choice" ] && [ "${HLA_STARTER_LANGUAGE_ASKED:-0}" != 1 ]; then
+  ask_language || { log "cancelled"; exit 0; }
+fi
 while [ -z "$choice" ]; do
   set -- vr "Start in VR (needs a headset)"
   if [ "$novr_ok" -eq 1 ]; then
@@ -219,38 +303,19 @@ while [ -z "$choice" ]; do
     set -- "$@" install "Install HLA-NoVR first"
   fi
   [ "$fix_ok" -eq 1 ] || set -- "$@" fix "Apply the Steam fix (game stops on the Valve logo)"
-  set -- "$@" lang "Language: $(lang_name "$lang")"
   set -- "$@" quit "Do not start"
-  answer=$(menu "How do you want to start?" "$@") || { log "cancelled"; exit 0; }
+  answer=$(menu "How do you want to start? (language: $(lang_name "$lang"))" "$@") \
+    || { log "cancelled"; exit 0; }
   case "$answer" in
     vr|novr|install|fix|quit) choice=$answer ;;
-    lang)
-      set --
-      for code in $LANGUAGES; do
-        label=$(lang_name "$code")
-        [ "$code" = "$lang" ] && label="* $label"
-        set -- "$@" "$code" "$label"
-      done
-      picked=$(menu "Language the game should use:" "$@") || continue
-      case " $LANGUAGES " in
-        *" $picked "*) ;;
-        *) continue ;;
-      esac
-      if write_language "$picked"; then
-        lang=$picked
-        log "language=$lang"
-      else
-        say "Could not write the language setting to
-$bin/steam_settings/configs.user.ini"
-      fi
-      ;;
     *) log "unexpected selection: $answer"; exit 0 ;;
   esac
 done
 case "$choice" in vr|novr) remember "$choice" ;; esac
 
-# start over with the same command; the state (fix/mod/language) is read
-# again, so the menu after "install" or "fix" shows the new options
+# start over with the same command; the state (fix/mod) is read again, so the
+# menu after "install" or "fix" shows the new options. The language was
+# already answered, so it is not asked a second time.
 restart_with() {
   set -- "$cmd" "$exe"
   while IFS= read -r a; do
@@ -258,6 +323,8 @@ restart_with() {
   done < "$args"
   rm -f "$args"
   trap - EXIT
+  HLA_STARTER_LANGUAGE_ASKED=1
+  export HLA_STARTER_LANGUAGE_ASKED
   exec "$0" "$@"
 }
 
@@ -333,7 +400,7 @@ if [ "$gamemode" -eq 1 ] && command -v gamemoderun >/dev/null 2>&1; then
   prefix="gamemoderun${prefix:+ $prefix}"
 fi
 
-log "mode=$choice novr=$novr_ok fix=$fix_ok"
+log "mode=$choice novr=$novr_ok fix=$fix_ok lang=$lang"
 if [ "${HLA_STARTER_DRY_RUN:-0}" = 1 ]; then
   if [ -n "$prefix" ]; then
     # shellcheck disable=SC2086

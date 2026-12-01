@@ -83,6 +83,32 @@ if [ "$dry" -eq 1 ]; then
   exit 0
 fi
 
+# The dialogs use the launcher's own icon. Take it from an installed AppImage
+# (extraction works without FUSE) or from a running mount, so no vendor file
+# has to live in this repository.
+find_icon() {
+  out=$1
+  for f in "$script_dir/anker-launcher.png" \
+           /tmp/.mount_Anker*/anker-launcher.png \
+           /tmp/.mount_Anker*/usr/share/icons/hicolor/*/apps/anker-launcher.png; do
+    [ -f "$f" ] && { cp -f "$f" "$out" && return 0; }
+  done
+  for app in "$HOME"/Applications/AnkerLauncher-*.AppImage; do
+    [ -f "$app" ] || continue
+    tmp=$(mktemp -d) || continue
+    ( cd "$tmp" && "$app" --appimage-extract \
+        'usr/share/icons/hicolor/*/apps/anker-launcher.png' >/dev/null 2>&1 ) || true
+    png=$(ls -S "$tmp"/squashfs-root/usr/share/icons/hicolor/*/apps/anker-launcher.png \
+          2>/dev/null | head -1 || true)
+    if [ -n "$png" ] && cp -f "$png" "$out"; then
+      rm -rf "$tmp"
+      return 0
+    fi
+    rm -rf "$tmp"
+  done
+  return 1
+}
+
 if [ "$mode" = starter ]; then
   mkdir -p "$data_dir"
   for f in half-life-alyx-starter.sh fix-half-life-alyx.sh install-half-life-alyx-novr.sh; do
@@ -90,6 +116,11 @@ if [ "$mode" = starter ]; then
     chmod 755 "$data_dir/$f"
   done
   printf 'installed start dialog in %s\n' "$data_dir"
+  if find_icon "$data_dir/anker-launcher.png"; then
+    printf 'installed the AnkerGames icon for the dialog\n'
+  else
+    printf 'note: no AnkerGames icon found, the dialog uses the theme icon\n'
+  fi
 fi
 
 python3 - "$config" "$game_id" "$mode" "$starter_path" <<'PY'

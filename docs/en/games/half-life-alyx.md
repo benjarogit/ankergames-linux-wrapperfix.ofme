@@ -9,13 +9,11 @@
 | Marker | `ColdClientLoader.ini`, bundled `steamclient64.dll` |
 | On 0.1.35 | Steam dialog on the Valve logo, no menu |
 | Result with fix | `[Networking] Network System Initialized` |
-| Play button | asks **VR** or **NoVR** and the language once the start dialog is installed |
+| Play button | asks the language, then VR or NoVR |
 
 Half-Life: Alyx needs a Steam fix so the game starts at all. On top of that you
 can install the HLA-NoVR mod to play without a headset. Both are set up once;
-after that the AnkerGames **Play** button starts the game the way you want it.
-
-Pick the track you need:
+after that **Play** starts the game the way you want.
 
 | Track | What you get | Needs a headset |
 | --- | --- | --- |
@@ -24,9 +22,34 @@ Pick the track you need:
 
 Track B includes track A, so do A first if you are unsure.
 
-## What this repository ships
+## Quick start
 
-Everything is a script in `scripts/`; you do not edit game files by hand.
+Close AnkerGames, then run these two commands from this repository:
+
+```sh
+./scripts/fix-half-life-alyx.sh "/mnt/daten/Games/AnkerGames/Games/Half-Life  Alyx-265/Half-Life Alyx/game"
+./scripts/prepare-half-life-alyx-launcher.sh --starter
+```
+
+Start AnkerGames and press **Play**. The dialog asks the language first, then
+**Start in VR** or **Start without VR (HLA-NoVR)**. While the mod is missing,
+the second dialog offers **Install HLA-NoVR first** instead.
+
+That is the whole setup — the two tracks below only explain what it does.
+
+## What you need
+
+| | |
+| --- | --- |
+| AnkerGames | 0.1.35 with game 265 installed; the launcher must be closed while you run the scripts |
+| Dialogs | `kdialog` (KDE, Cinnamon) or `zenity` (GNOME); without either, Play starts the saved mode |
+| Downloads | `curl` for the emulator and the mod, `bsdtar` or `7z` for the emulator archive |
+| Configuration | `python3` — `prepare-…` edits `preferences.json` with it |
+
+You do not download anything else by hand: the scripts fetch the pinned
+emulator build (SHA256 checked) and the mod if you ask for it.
+
+Everything is a script in `scripts/`; you never edit game files by hand.
 
 | Script | What it does |
 | --- | --- |
@@ -35,22 +58,30 @@ Everything is a script in `scripts/`; you do not edit game files by hand.
 | `half-life-alyx-starter.sh` | the dialog itself; `prepare-…` copies it there |
 | `install-half-life-alyx-novr.sh` | installs or removes HLA-NoVR (track B) |
 | `half-life-alyx-play.sh` | starts the game without the launcher |
+| `install-half-life-alyx-novr.ps1` | the same mod install for Windows (untested) |
+| `half-life-alyx-starter.ps1` | the same two questions as a Windows window (untested) |
 
 > **AnkerGames will say the game files were changed.** That is expected: the fix
-> replaces `steam_api64.dll` and moves Valve's two Steam client DLLs aside.
-> Choose **Keep my files** — never verify or repair the game at this point.
-> A repair restores Valve's DLLs and the Steam error is back. The launcher
+> replaces `steam_api64.dll` and moves Valve's two Steam client DLLs aside. The
+> prompt appears at the next Play and is labelled in English — choose
+> **Keep my files** (the option that keeps your files), never repair or verify.
+> A repair restores Valve's DLLs and the Steam error comes back. The launcher
 > remembers the choice per game in `launch-choices.json`
-> (`kept_files` → `steam_api64.dll`, `steamclient64.dll`) and skips the
-> suggestion on later starts.
+> (`kept_files` → `steam_api64.dll`, `steamclient64.dll`, `steamclient.dll`)
+> and skips the prompt on later starts.
 
-## The Play button asks what to start
+## The two questions on Play
 
-AnkerGames 0.1.35 gives every game one set of launch arguments. VR and NoVR
-need different arguments, so the setup installs a small **start dialog** into
-the launcher's *Wrapper command* field. **Play** then asks:
+AnkerGames 0.1.35 has one launch-arguments field per game, and VR and NoVR need
+different arguments. The setup therefore installs a small **start dialog** as
+the launcher's *Wrapper command*. **Play** asks twice:
 
-![Start dialog on Play: VR, NoVR, Language and Do not start](../../../assets/half-life-alyx-starter-dialog.png)
+![Language list of the start dialog](../../../assets/half-life-alyx-starter-language.png)
+
+1. **Language** — the languages this build ships, with the current one marked.
+2. **What to start.**
+
+![Start dialog: VR, NoVR and Do not start](../../../assets/half-life-alyx-starter-dialog.png)
 
 | Choice | What starts |
 | --- | --- |
@@ -58,22 +89,20 @@ the launcher's *Wrapper command* field. **Play** then asks:
 | **Start without VR (HLA-NoVR)** | the mod, with `-novr -vsync +vr_enable_fake_vr 1` |
 | **Install HLA-NoVR first** | shown instead of NoVR while the mod is missing |
 | **Apply the Steam fix** | shown only if `steam_api64.dll` is still Valve's |
-| **Language: ‹current›** | opens a second list with eight languages; the entry always shows the current one |
 | **Do not start** | closes the dialog |
 
 The language list writes `steam_settings/configs.user.ini` and
-`supported_languages.txt` before the game starts, then returns to the start
-menu, so you can pick a language and then VR or NoVR. The language is
-remembered in those files; the mode is remembered in
+`supported_languages.txt` before the game starts. The mode is remembered in
 `~/.config/ankergames-linux/half-life-alyx-mode`.
 
 Only `hlvr.exe` gets the dialog. Other programs from **Launch into**
 (`hlvrcfg.exe`, `resourcecompiler.exe`, …) are passed through unchanged, and
 the launcher's GameMode and MangoHud switches still apply. Without `kdialog` or
-`zenity` installed, the remembered mode is used directly.
+`zenity`, Play starts the saved mode with the language from the last run.
 
 The dialog lives in `~/.local/share/ankergames-linux/` together with the fix and
-mod scripts, so it keeps working if you move or delete this checkout.
+mod scripts and the launcher's icon, so it keeps working if you move or delete
+this checkout.
 
 **If you close the dialog without starting**, AnkerGames reports *Half-Life:
 Alyx didn't start* with `hlvr.exe closed while it was starting, before its
@@ -122,7 +151,8 @@ Still with AnkerGames closed:
 ```
 
 The script copies the starter, the fix script and the mod installer to
-`~/.local/share/ankergames-linux/`, sets `game_launch.265.wrapper` in
+`~/.local/share/ankergames-linux/`, takes the launcher's icon from the installed
+AppImage, sets `game_launch.265.wrapper` in
 `~/.config/net.ankergames.launcher/preferences.json`, and clears the launch
 arguments field so the dialog alone decides. Environment variables, GameMode,
 MangoHud and Gamescope settings stay as they are.
@@ -138,9 +168,8 @@ Check the same fields in **Manage → General**:
 
 **When AnkerGames says files were modified, choose _Keep my files_.** A repair
 would restore the original DLLs and the Steam dialog comes back. The launcher
-stores that choice per game in `launch-choices.json`
-(`kept_files` → `steam_api64.dll`, `steamclient64.dll`) and skips the repair
-suggestion at launch.
+stores that choice per game in `launch-choices.json` and skips the suggestion at
+launch.
 
 ### 3 · Play
 
@@ -160,16 +189,20 @@ name[ 0 ] changing from 'unnamed' to 'gse orca'
 
 ## Track B · start with the NoVR mod
 
-Track A must be done first.
+Track A must be done first. The mod is
+[HLA-NoVR](https://github.com/HLANoVR/HLA-NoVR) — download
+`HLA-NoVR-steam_deck.zip` from its
+[releases](https://github.com/HLANoVR/HLA-NoVR/releases) if you prefer to keep
+the archive yourself.
 
 ### 1 · Install the mod
 
-Easiest: press **Play** and choose **Install HLA-NoVR first**. The starter
-downloads `HLA-NoVR-steam_deck.zip` into `~/.cache/ankergames-linux` (about
-130 MB), installs it, and shows the menu again — the NoVR entry is there now,
-so pick it in the same session. The download needs `curl`.
+Easiest: press **Play**, pick the language, and choose **Install HLA-NoVR
+first**. The starter downloads the archive into `~/.cache/ankergames-linux`
+(about 130 MB), installs it, and shows the menu again — the NoVR entry is there
+now, pick it in the same session.
 
-By hand:
+By hand, with the archive already downloaded:
 
 ```sh
 ./scripts/install-half-life-alyx-novr.sh \
@@ -193,12 +226,46 @@ Save games from the VR version are not compatible with the mod; start a new
 game. Controls, FOV and bindings are edited in
 `game/hlvr/scripts/bindings.lua` as described in the mod's FAQ.
 
-Verified here with Anker Launcher 0.1.35: the dialog appears in front of the
-launcher, **Start without VR** starts exactly
+Verified here with Anker Launcher 0.1.35: **Start without VR** starts exactly
 `hlvr.exe -novr -vsync +vr_enable_fake_vr 1` (read from the process command
 line), and the launcher reports `the game is on screen`. It also recognises the
 Goldberg build and writes `steam_settings/achievements.json` plus the icons, so
 the achievements tab stays populated.
+
+## Windows
+
+The game files are the same; only the fix is Linux-specific, because Proton has
+no Windows Steam client to talk to. For trying the mod on Windows:
+
+1. Download `HLA-NoVR-steam_deck.zip` from the
+   [mod releases](https://github.com/HLANoVR/HLA-NoVR/releases).
+2. Unpack it and copy its `game` folder over your installation, merging the
+   folders when Explorer asks.
+3. **Manage → General → Launch arguments**: `-novr -vsync +vr_enable_fake_vr 1`.
+
+Or, in PowerShell (removes itself with `-Uninstall`):
+
+```powershell
+.\scripts\install-half-life-alyx-novr.ps1 -GameDir "C:\Games\AnkerGames\...\game" `
+    -Source "$env:USERPROFILE\Downloads\HLA-NoVR-steam_deck.zip"
+```
+
+`half-life-alyx-starter.ps1` asks the same two questions as a small Windows
+window — language first (only when `bin\win64\steam_settings` exists, i.e. the
+build uses the local Steam emulator), then VR / NoVR / install — and starts
+`hlvr.exe` with the matching arguments. Keep it next to the installer script:
+
+```powershell
+.\scripts\half-life-alyx-starter.ps1 -GameDir "C:\Games\AnkerGames\...\game"
+```
+
+**Not tested:** everything here was written and verified on Linux. The
+PowerShell installer follows the Linux script file by file, and the starter
+window reuses its questions, but neither ever ran on Windows — `pwsh` is not
+installed on the machine this was written on. Whether AnkerGames for Windows
+accepts a wrapper command at all was not checked either; start the script from a
+shortcut if it does not. If the Windows build uses Steam's own client, the
+language comes from Steam and the language window is skipped.
 
 ## Switching between VR and NoVR
 
@@ -206,8 +273,8 @@ With the start dialog installed this is the **Play** button: pick **Start in
 VR** or **Start without VR** each time. Nothing has to be edited and the mod
 stays installed.
 
-If you skip the dialog, the arguments field is the switch. Both commands work
-with AnkerGames closed and only change that field:
+Without the dialog, the arguments field is the switch. Both commands work with
+AnkerGames closed and only change that field:
 
 ```sh
 ./scripts/prepare-half-life-alyx-launcher.sh --novr   # NoVR start
@@ -246,20 +313,23 @@ real session:
 | `F5` / `F9` | quick save / quick load |
 | `~` or `C` | console |
 
-**`Alt+F4` does not quit.** Use **SPIEL BEENDEN** / **QUIT GAME** in the main
-menu, or close the game from AnkerGames. Keys only reach the game while its
-window has focus; if another window is in front, click into the game first.
+**`Alt+F4` does not quit.** Use **QUIT GAME** in the main menu, or close the
+game from AnkerGames. Keys only reach the game while its window has focus; if
+another window is in front, click into the game first.
 
-The first map loads as expected. Verified with
-`+map a1_intro_world` (the balcony at the start of the game):
+The first map loads as expected. Verified with `+map a1_intro_world` (the
+balcony at the start of the game):
 
 ![First map after loading without VR](../../../assets/half-life-alyx-novr-gameplay.jpg)
 
 ## Language
 
-German UI and subtitles are part of this build. The simplest switch is the
-**Language: …** entry in the Play dialog: pick a language, pick VR or NoVR, and
-the next start uses it. The dialog writes the setting before the game starts.
+The first dialog on Play sets the language. It lists the languages this build
+ships — the 28 codes of
+`game/hlvr/resource/subtitles/closecaption_<code>.dat` — with the current one
+marked. Choosing one writes `game/bin/win64/steam_settings/configs.user.ini`
+(`[user::general] language=<code>`) and `supported_languages.txt` before the
+game starts.
 
 By hand (with AnkerGames closed):
 
@@ -267,21 +337,24 @@ By hand (with AnkerGames closed):
 ./scripts/fix-half-life-alyx.sh "/mnt/daten/Games/AnkerGames/Games/Half-Life  Alyx-265/Half-Life Alyx/game" --language german
 ```
 
-Both paths write `game/bin/win64/steam_settings/configs.user.ini`
-(`[user::general] language=german`) and `supported_languages.txt`. Supported
-codes are `english`, `german`, `french`, `spanish`, `schinese`, `russian`,
-`japanese`, `latam`. Switch back with `--language english`; `--restore` removes
-the setting together with the Steam fix.
+Codes are the Steam API names: `english`, `german`, `french`, `spanish`,
+`italian`, `portuguese`, `brazilian`, `latam`, `russian`, `polish`, `czech`,
+`dutch`, `danish`, `swedish`, `norwegian`, `finnish`, `hungarian`, `romanian`,
+`bulgarian`, `greek`, `turkish`, `ukrainian`, `schinese`, `tchinese`,
+`japanese`, `koreana`, `thai`, `vietnamese`. `--restore` removes the setting
+together with the Steam fix.
+
+Verified: German (`WEITER`, `SPIELE`, `OPTIONEN`, `SPIEL BEENDEN`) and Italian
+(`CONTINUA`, `SALVATAGGI`, `INIZIA NUOVA PARTITA`, `ESCI DAL GIOCO`). The other
+codes are offered because the build ships their subtitle data; they were not
+launched here.
+
+![Italian main menu](../../../assets/half-life-alyx-menu-italian.jpg)
 
 Important: the emulator reads `configs.user.ini`, **not** `language.txt`. With
-only `language.txt` set to `german` the menu stayed English in the test.
-
-![German main menu after --language german](../../../assets/half-life-alyx-menu-german.jpg)
-
-Verified: the main menu switches to German (`WEITER`, `SPIELE`, `OPTIONEN`,
-`SPIEL BEENDEN`). The subtitles are in the build
-(`hlvr/resource/subtitles/closecaption_german.dat`); the audio language was not
-checked.
+only `language.txt` set to `german` the menu stayed English in the test. The
+subtitles are in the build (`closecaption_<code>.dat`); the audio language was
+not checked.
 
 ## Symptom
 
@@ -331,19 +404,18 @@ game", so a working launch path comes first.
   `steam_settings/achievements.json` and the icons. Steam friends, cloud saves
   and online lobbies are not available.
 - A repair of modified files (or reinstalling the game) undoes the Steam fix;
-  choose **Keep my files** and re-run the script if the dialog returns.
-- The start dialog needs `kdialog` or `zenity` (both are common; KDE and
-  Cinnamon ship kdialog, GNOME ships zenity). Without them the last used mode
-  is started without asking.
+  choose **Keep my files** and re-run the script if the prompt returns.
+- The start dialog needs `kdialog` or `zenity`. Without them the saved mode is
+  started without asking.
 - Closing the dialog without starting makes AnkerGames show *Half-Life: Alyx
   didn't start* (`closed while it was starting, before its window opened`).
   That is the launcher reacting to the wrapper's exit, not a broken install.
   Close the notice and press Play again.
-- Verified here: the start dialog and its language list, the fix-only launch
-  (server `ss_active`, main menu), a NoVR start through Play, the German main
-  menu, a loaded map, pause and main menu keys. Playing in a headset was not
-  tested, and the world-space menu could not be clicked with synthetic input in
-  this session, so selecting a menu row was left to the player.
+- Verified here: the language and mode dialogs, the fix-only launch (server
+  `ss_active`, main menu), a NoVR start through Play, German and Italian menus,
+  a loaded map, pause and main menu keys. Playing in a headset was not tested,
+  and the world-space menu could not be clicked with synthetic input in this
+  session, so selecting a menu row was left to the player.
 - Fallback without the launcher:
   [`scripts/half-life-alyx-play.sh`](../../../scripts/half-life-alyx-play.sh)
   starts the game with the AnkerGames prefix and umu-run, and adds the NoVR

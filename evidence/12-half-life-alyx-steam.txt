@@ -144,6 +144,14 @@ form (546560\n\0) with the same AppID.
 - The install was restored to the stock build and verified against
   .anker-files.json before the fix was applied, so the after-state comes from
   a clean application of scripts/fix-half-life-alyx.sh.
+- Second dialog pass (2026-12-01): the two dialogs, the 28-entry language list
+  with the current entry first and the launcher icon in the title bar were
+  checked on the real desktop (screenshots taken from that window); German and
+  Italian menus were started. Untested: playing in a headset, the 26 other
+  languages, the mod download from inside the dialog (the installer itself was
+  run with a local archive), and the Windows installer
+  scripts/install-half-life-alyx-novr.ps1 (no Windows machine here, no pwsh on
+  this one either - it was written from the Linux script and never executed).
 
 == Launch selection in Anker Launcher 0.1.35 (2026-11-30 18:50) ==
 
@@ -203,32 +211,34 @@ Installed with scripts/prepare-half-life-alyx-launcher.sh --starter:
   installed: half-life-alyx-starter.sh, fix-half-life-alyx.sh,
              install-half-life-alyx-novr.sh in ~/.local/share/ankergames-linux
 
-Play on the real desktop opens a kdialog window in front of the launcher
-("How do you want to start?"):
+Play on the real desktop opens two kdialog windows in front of the launcher.
+First the language ("Language of the game (current: Deutsch):"), then the
+start menu ("How do you want to start? (language: Deutsch)"):
 
   Start in VR (needs a headset)
   Start without VR (HLA-NoVR)          when novr/pak01_dir.vpk exists
   Apply the Steam fix (...)            only when steam_api64.dll is still Valve's
-  Language: Deutsch                    current language; opens a second list
-  Do not start
 
-Screenshot: assets/half-life-alyx-starter-dialog.png (taken on the real
-desktop from the installed starter, after the language entry was added).
+Screenshots: assets/half-life-alyx-starter-language.png and
+assets/half-life-alyx-starter-dialog.png (real desktop, window title bar
+included, so the launcher icon the starter passes with --icon is visible).
 
 The installed starter reads the state from the installation on each start:
 with the fix applied and novr/pak01_dir.vpk present, "Apply the Steam fix" is
-absent and the entry shows the language from configs.user.ini
-(language=german -> "Language: Deutsch"). Checked on the real desktop, not
-only in the sandbox.
+absent and the header shows the language from configs.user.ini
+(language=german -> "Deutsch"). Checked on the real desktop, not only in the
+sandbox.
 
-The language entry opens a list with the current language marked (* Deutsch):
-English, Deutsch, Français, Español, 简体中文, Русский, 日本語,
-Español (Latinoamérica). Choosing one writes configs.user.ini and
-supported_languages.txt immediately and returns to the start menu, so the
-game starts in that language. Verified with the current starter in an Xvfb
-copy (kdialog, dry run): choosing Deutsch then English changed
-[user::general] language from german to english and the next dialog showed
-"Language: English".
+The language list has the 28 languages whose subtitles ship with the build
+(hlvr/resource/subtitles/closecaption_<code>.dat): arabic is not among them,
+the list is brazilian ... vietnamese. It is ordered with the current language
+first (* Deutsch), then the rest alphabetically, because the kdialog menu is
+276x276 and scrolls - without the current entry at the top it sat below the
+visible rows. Choosing one writes configs.user.ini and supported_languages.txt
+immediately, before the start menu appears, and the next Play starts in that
+language. Verified with the current starter in an Xvfb copy (kdialog, dry
+run): choosing Deutsch then English changed [user::general] language from
+german to english and the next dialog showed "(language: English)".
 
 The same dry run covers the repair entry: "Apply the Steam fix" calls the fix
 script and re-runs the starter, so the menu comes back without the fix entry
@@ -304,11 +314,21 @@ scripts/fix-half-life-alyx.sh --language german writes:
 
   steam_settings/configs.user.ini     [user::general]\nlanguage=german
   steam_settings/supported_languages.txt
-      english german french spanish schinese russian japanese latam
+      all 28 codes of closecaption_<code>.dat (english german french ...
+      vietnamese)
 
 Next start (same Play path, NoVR): main menu in German - WEITER, SPIELE,
 NEUES SPIEL STARTEN, OPTIONEN, ADDONS, SPIEL BEENDEN.
 Screenshot: assets/half-life-alyx-menu-german.jpg
+
+Second code, same build: --language italian started with
+scripts/half-life-alyx-play.sh and the NoVR flags, main menu - CONTINUA,
+SALVATAGGI, INIZIA NUOVA PARTITA, ESCI DAL GIOCO (menu capture:
+assets/half-life-alyx-menu-italian.jpg, window 1920x1080). The language was
+set back to german afterwards, so the installed game is German again.
+
+The other 26 codes are offered because the build ships their subtitle data;
+no language other than german and italian was started here.
 
 == First map load, controls, quitting (2026-12-01) ==
 
