@@ -15,7 +15,6 @@
 .PARAMETER GameDir
     The game folder that contains bin\win64, for example
     C:\Games\AnkerGames\Games\Half-Life  Alyx-265\Half-Life Alyx\game
-    Default: the folder next to this script's checkout, if it exists.
 
 .PARAMETER DryRun
     Print the command instead of starting the game.
@@ -78,8 +77,7 @@ function Say($message) {
 }
 
 if (-not $GameDir) {
-    $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-    $GameDir = Join-Path $root 'game'
+    Fail "pass -GameDir with the game folder (the one that contains bin\win64)"
 }
 if (-not (Test-Path -LiteralPath $GameDir -PathType Container)) {
     Fail "no such folder: $GameDir"
