@@ -1,6 +1,6 @@
 # Half-Life: Alyx unter Linux
 
-[← Spieleliste](../../../README.de.md) · [English](../../en/games/half-life-alyx.md)
+[← Spieleliste](../../../README.de.md) · [English](../../en/games/half-life-alyx.md) · [**Download und Installation**](#gemeinsame-einrichtung)
 
 Diese Seite dokumentiert einen Fix für Half-Life: Alyx (AnkerGames-Spiel 265)
 unter Linux. AnkerGames kann den Befund und die getestete Lösung als Vorlage
