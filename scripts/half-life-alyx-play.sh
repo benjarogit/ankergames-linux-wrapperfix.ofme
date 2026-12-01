@@ -101,7 +101,10 @@ export STEAM_COMPAT_CLIENT_INSTALL_PATH="${STEAM_COMPAT_CLIENT_INSTALL_PATH:-$HO
 
 set -- "$exe"
 if [ -f "$g/novr/pak01_dir.vpk" ]; then
-  set -- "$@" -novr -vsync +vr_enable_fake_vr 1
+  # The caption cvars have to be in place before the game creates its caption
+  # panels, otherwise the same line is drawn twice (flat HUD and VR panel).
+  set -- "$@" -novr -vsync +vr_enable_fake_vr 1 \
+    +cc_subtitles 1 +closecaption 1 +hlvr_closed_caption_type 1 +cc_spectator_only 1
 fi
 # shellcheck disable=SC2086
 [ -n "$extra" ] && set -- "$@" $extra

@@ -62,7 +62,7 @@ case "$mode" in
       [ -f "$script_dir/$f" ] || die "missing $script_dir/$f"
     done
     ;;
-  novr) args='-novr -vsync +vr_enable_fake_vr 1' ;;
+  novr) args='-novr -vsync +vr_enable_fake_vr 1 +cc_subtitles 1 +closecaption 1 +hlvr_closed_caption_type 1 +cc_spectator_only 1' ;;
   vr) args='' ;;
 esac
 [ -f "$config/preferences.json" ] || die "no preferences.json in $config"
@@ -128,7 +128,18 @@ import json, os, shlex, shutil, sys, time
 
 config, game_id, mode, starter_path = sys.argv[1:5]
 
-NOVR_FLAGS = ["-novr", "-vsync", "+vr_enable_fake_vr", "1"]
+NOVR_FLAGS = [
+    "-novr", "-vsync", "+vr_enable_fake_vr", "1",
+    "+cc_subtitles", "1", "+closecaption", "1",
+    "+hlvr_closed_caption_type", "1", "+cc_spectator_only", "1",
+]
+
+# Flags that carry the flat-screen picture and the subtitles. They are dropped
+# from the stored arguments and appended once, so a repeated run cannot end up
+# with two sets.
+NOVR_VALUE_FLAGS = ("+vr_enable_fake_vr", "+cc_subtitles", "+closecaption",
+                    "+hlvr_closed_caption_type", "+cc_spectator_only")
+NOVR_BARE_FLAGS = ("-novr", "-vsync")
 
 
 def without_novr(tokens):
@@ -139,10 +150,10 @@ def without_novr(tokens):
         if skip_value:
             skip_value = False
             continue
-        if token == "+vr_enable_fake_vr":
+        if token in NOVR_VALUE_FLAGS:
             skip_value = True
             continue
-        if token in ("-novr", "-vsync"):
+        if token in NOVR_BARE_FLAGS:
             continue
         kept.append(token)
     return kept

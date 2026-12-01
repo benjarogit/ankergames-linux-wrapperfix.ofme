@@ -359,6 +359,35 @@ only `language.txt` set to `german` the menu stayed English in the test. The
 subtitles are in the build (`closecaption_<code>.dat`); the audio language was
 not checked.
 
+## Subtitles
+
+The NoVR start switches the subtitles on before the game window opens:
+
+```
+-novr -vsync +vr_enable_fake_vr 1 +cc_subtitles 1 +closecaption 1 +hlvr_closed_caption_type 1 +cc_spectator_only 1
+```
+
+`hlvr_closed_caption_type 1` is "Subtitles" (`0` none, `2` subtitles and closed
+captions). The arguments win over the saved settings, so every start through
+Play comes up with subtitles; the VR start leaves your options untouched.
+
+HL:Alyx draws captions with two renderers: the flat HUD line
+(`panorama/layout/hud.vxml_c`, `.TextSubtitle`, Arial 32 px) and a VR panel in
+front of the camera (`panorama/layout/worldui_text_subtitle.vxml_c`, Arial
+40-160 px, types the line out). In fake VR both can run, and the same sentence
+then appears twice: once large in the flat HUD, once small and half typed out.
+`cc_spectator_only 1` (option "Spectator window only") is the switch that keeps
+the caption in the flat HUD. The mod sets it only after the map has loaded, so
+the starter now sets it before the game starts.
+
+If a line still appears twice, press `M` → `Options` → `Subtitles` and use
+these two entries:
+
+| Entry | Values | Effect |
+| --- | --- | --- |
+| Spectator window only | on / off | keeps the caption in the flat HUD |
+| Text size | small / medium / large | size of the VR panel |
+
 ## Symptom
 
 The game stops on the Valve logo with this dialog, although Steam is running

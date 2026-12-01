@@ -369,3 +369,67 @@ and keys are only delivered while it has focus; windowactivate before each key.
 Synthetic clicks on the world-space menu rows still did not select anything, so
 menu navigation itself was not part of this test.
 
+
+== Subtitles (2026-12-01) ==
+
+The user's screenshot from a real Play run (German, NoVR) shows the same
+sentence twice:
+
+  small, dark, half a sentence   "Eli: Es ist"                (typed out)
+  large, white, complete         "Eli: Es ist nur einer von 4000 gelieferten
+                                  Combine-Minireaktoren."
+
+Both lines are centred on the same width, so two renderers draw one caption:
+
+  flat HUD    panorama/layout/hud.vxml_c, panel #SpectatorSubtitles with
+              .SubtitleContainer / .TextSubtitle
+              (panorama/styles/hud_subtitles.vcss_c: Arial, 32 px,
+              colour rgb(245,245,245), 65 % width, bottom aligned)
+  VR panel    panorama/layout/worldui_text_subtitle.vxml_c, .MainPanel with
+              .TextLabel elements
+              (panorama/styles/worldui_text_subtitle.vcss_c: Arial,
+              40-160 px depending on cc_vr_width / cc_vr_font_size,
+              colour rgb(229,229,229)); the VR panel types the line out, which
+              is why its copy in the screenshot stops after three words.
+
+What the build offers (from hlvr/bin/win64/client.dll, options menu
+panorama/layout/game_menus/child02.vxml_c):
+
+  hlvr_closed_caption_type   0 none, 1 subtitles, 2 subtitles and CC
+  cc_spectator_only          "only in the spectator window"
+  cc_subtitles, closecaption master switches
+  cc_vr_font_size            small / medium / large
+  cc_vr_width                narrow / medium / wide
+  cc_vr_caption_speed, cc_vr_vertical_offset, cc_vr_forward_offset,
+  cc_vr_depth_test           placement of the VR panel
+
+There is no convar that switches the VR panel off: the string table of
+client.dll contains cc_spectator_only and the cc_vr_* group only, and the
+cc_spectator_only ConVar object (VA 0x181086b80) is referenced once, in its own
+constructor at 0x18005c6b0 - the reads go through the ConVarRef registry, so a
+static xref search cannot show which renderer it gates.
+
+Measured state at the time of the duplicate (hlvr/cfg/machine_convars.vcfg,
+written when the game exited at 13:08):
+
+  cc_subtitles 1, closecaption 1, hlvr_closed_caption_type 1,
+  cc_spectator_only 1, cc_vr_font_size 1, cc_vr_width 1,
+  cc_vr_caption_speed 1, hlvr_spectator_hud_size 100
+
+So the duplicate happens although cc_spectator_only is 1. The mod sets that
+cvar from scripts/vscripts/novr.lua line 1258, i.e. after the map is loaded;
+the caption panels exist before that. The starter therefore passes
+
+  +cc_subtitles 1 +closecaption 1 +hlvr_closed_caption_type 1
+  +cc_spectator_only 1
+
+on the hlvr.exe command line, so the values are set before the panels are
+created.
+
+Not tested: whether that removes the small line. Driving the game menu from
+this session is not reliable (see "First map load" above: synthetic clicks do
+not select the world-space menu rows), and a start with +map loads the map but
+not the mod's Lua, so no captions are triggered. The observable check is one
+Play run: subtitles must be on without opening the options, and only one line
+must be visible. If both lines stay, options -> Subtitles has the toggle
+"Spectator window only" and "Text size".

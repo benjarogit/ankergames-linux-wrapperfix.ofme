@@ -11,7 +11,8 @@
 #   1. the language the emulator reports (the languages this build ships)
 #   2. what to start:
 #        VR start      the Steam fix, no NoVR flags        (needs a headset)
-#        NoVR start    adds -novr -vsync +vr_enable_fake_vr 1
+#        NoVR start    adds -novr -vsync +vr_enable_fake_vr 1 and switches
+#                      the subtitles on before the caption panel exists
 #        Install NoVR  downloads and installs HLA-NoVR, then asks again
 #        Apply fix     runs the Steam fix if steam_api64.dll is still Valve's
 #
@@ -37,7 +38,12 @@ set -eu
 
 GBE_DLL_SHA256=70d9826a402d3a78b0c07e9f7ea7c6832468a1113013f31ea570fccaa5445ea9
 NOVR_URL="https://github.com/bfeber/HLA-NoVR/archive/refs/heads/steam_deck.zip"
-NOVR_FLAGS=${HLA_STARTER_NOVR_FLAGS:--novr -vsync +vr_enable_fake_vr 1}
+# NoVR needs a flat picture, no headset and the subtitles on from the first
+# frame. cc_spectator_only has to be set before the caption system creates its
+# world-space panel, otherwise HL:Alyx draws every line twice (once in the flat
+# spectator HUD, once in the small typewriter panel); the NoVR mod sets it only
+# after the map is loaded, which is too late for the panel creation.
+NOVR_FLAGS=${HLA_STARTER_NOVR_FLAGS:--novr -vsync +vr_enable_fake_vr 1 +cc_subtitles 1 +closecaption 1 +hlvr_closed_caption_type 1 +cc_spectator_only 1}
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/ankergames-linux"
 mode_file="${XDG_CONFIG_HOME:-$HOME/.config}/ankergames-linux/half-life-alyx-mode"
 script_dir=$(cd "$(dirname "$0")" && pwd)

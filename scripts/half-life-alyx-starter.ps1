@@ -43,7 +43,11 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
 $NOVR_URL = 'https://github.com/bfeber/HLA-NoVR/archive/refs/heads/steam_deck.zip'
-$NOVR_FLAGS = @('-novr', '-vsync', '+vr_enable_fake_vr', '1')
+$NOVR_FLAGS = @(
+    '-novr', '-vsync', '+vr_enable_fake_vr', '1',
+    '+cc_subtitles', '1', '+closecaption', '1',
+    '+hlvr_closed_caption_type', '1', '+cc_spectator_only', '1'
+)
 $LANGUAGES = @(
     'brazilian', 'bulgarian', 'czech', 'danish', 'dutch', 'english', 'finnish',
     'french', 'german', 'greek', 'hungarian', 'italian', 'japanese', 'koreana',

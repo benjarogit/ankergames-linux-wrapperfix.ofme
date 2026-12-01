@@ -364,6 +364,36 @@ wurden hier nicht gestartet.
 Wichtig: Der Emulator liest `configs.user.ini`, **nicht** `language.txt`. Mit
 nur `language.txt` auf `german` blieb das Menü im Test englisch.
 
+## Untertitel
+
+Der NoVR-Start schaltet die Untertitel ein, bevor sich das Spielfenster
+öffnet:
+
+```
+-novr -vsync +vr_enable_fake_vr 1 +cc_subtitles 1 +closecaption 1 +hlvr_closed_caption_type 1 +cc_spectator_only 1
+```
+
+`hlvr_closed_caption_type 1` ist „Untertitel“ (`0` keine, `2` Untertitel und
+Closed Captions). Die Argumente schlagen die gespeicherten Einstellungen, ein
+Start über Play kommt also immer mit Untertiteln hoch; der VR-Start lässt deine
+Optionen unangetastet.
+
+HL:Alyx zeichnet Untertitel mit zwei Renderern: die flache HUD-Zeile
+(`panorama/layout/hud.vxml_c`, `.TextSubtitle`, Arial 32 px) und ein VR-Panel
+vor der Kamera (`panorama/layout/worldui_text_subtitle.vxml_c`, Arial
+40-160 px, tippt die Zeile Buchstabe für Buchstabe). Im Fake-VR laufen beide,
+dann steht derselbe Satz zweimal da: groß im flachen HUD und klein,
+halb ausgetippt. `cc_spectator_only 1` (Option „Nur im Zuschauerfenster“) ist
+der Schalter, der die Zeile im flachen HUD hält. Die Mod setzt ihn erst, wenn
+die Map geladen ist — der Starter setzt ihn jetzt vor dem Spielstart.
+
+Steht eine Zeile trotzdem doppelt, hilft `M` → `Optionen` → `Untertitel`:
+
+| Eintrag | Werte | Wirkung |
+| --- | --- | --- |
+| Nur im Zuschauerfenster | an / aus | hält die Zeile im flachen HUD |
+| Textgröße | klein / mittel / groß | Größe des VR-Panels |
+
 ## Fehlerbild
 
 Das Spiel bleibt auf dem Valve-Logo mit diesem Dialog stehen, obwohl Steam
