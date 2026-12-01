@@ -371,22 +371,12 @@ The NoVR start switches the subtitles on before the game window opens:
 captions). The arguments win over the saved settings, so every start through
 Play comes up with subtitles; the VR start leaves your options untouched.
 
-HL:Alyx draws captions with two renderers: the flat HUD line
-(`panorama/layout/hud.vxml_c`, `.TextSubtitle`, Arial 32 px) and a VR panel in
-front of the camera (`panorama/layout/worldui_text_subtitle.vxml_c`, Arial
-40-160 px, types the line out). In fake VR both can run, and the same sentence
-then appears twice: once large in the flat HUD, once small and half typed out.
-`cc_spectator_only 1` (option "Spectator window only") is the switch that keeps
-the caption in the flat HUD. The mod sets it only after the map has loaded, so
-the starter now sets it before the game starts.
-
-If a line still appears twice, press `M` → `Options` → `Subtitles` and use
-these two entries:
-
-| Entry | Values | Effect |
-| --- | --- | --- |
-| Spectator window only | on / off | keeps the caption in the flat HUD |
-| Text size | small / medium / large | size of the VR panel |
+The Linux starter applies a subtitle fix to HLA-NoVR when you choose
+**Start without VR**. On map load, the mod moves the extra VR subtitle panel
+outside the flat view and keeps the screen HUD subtitles visible. If you have
+an older Linux starter installed, update it with
+`./scripts/prepare-half-life-alyx-launcher.sh --starter`.
+[Subtitle test log](../../../evidence/12-half-life-alyx-steam.txt)
 
 ## Symptom
 

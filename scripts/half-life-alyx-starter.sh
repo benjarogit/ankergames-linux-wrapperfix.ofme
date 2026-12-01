@@ -38,11 +38,8 @@ set -eu
 
 GBE_DLL_SHA256=70d9826a402d3a78b0c07e9f7ea7c6832468a1113013f31ea570fccaa5445ea9
 NOVR_URL="https://github.com/bfeber/HLA-NoVR/archive/refs/heads/steam_deck.zip"
-# NoVR needs a flat picture, no headset and the subtitles on from the first
-# frame. cc_spectator_only has to be set before the caption system creates its
-# world-space panel, otherwise HL:Alyx draws every line twice (once in the flat
-# spectator HUD, once in the small typewriter panel); the NoVR mod sets it only
-# after the map is loaded, which is too late for the panel creation.
+# Enable captions on startup. The patched NoVR script positions the extra
+# world-space panel offscreen when it initializes each map.
 NOVR_FLAGS=${HLA_STARTER_NOVR_FLAGS:--novr -vsync +vr_enable_fake_vr 1 +cc_subtitles 1 +closecaption 1 +hlvr_closed_caption_type 1 +cc_spectator_only 1}
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/ankergames-linux"
 mode_file="${XDG_CONFIG_HOME:-$HOME/.config}/ankergames-linux/half-life-alyx-mode"
@@ -389,6 +386,10 @@ done < "$kept"
 rm -f "$kept" "$args"
 trap - EXIT
 if [ "$choice" = novr ]; then
+  if [ "${HLA_STARTER_DRY_RUN:-0}" != 1 ]; then
+    python3 "$script_dir/half-life-alyx-novr-subtitles.py" "$game" ||
+      log "could not apply the NoVR subtitle fix"
+  fi
   # shellcheck disable=SC2086
   set -- "$@" $NOVR_FLAGS
 fi

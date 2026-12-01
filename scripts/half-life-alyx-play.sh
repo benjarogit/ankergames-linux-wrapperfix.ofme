@@ -101,8 +101,9 @@ export STEAM_COMPAT_CLIENT_INSTALL_PATH="${STEAM_COMPAT_CLIENT_INSTALL_PATH:-$HO
 
 set -- "$exe"
 if [ -f "$g/novr/pak01_dir.vpk" ]; then
-  # The caption cvars have to be in place before the game creates its caption
-  # panels, otherwise the same line is drawn twice (flat HUD and VR panel).
+  script_dir=$(cd "$(dirname "$0")" && pwd)
+  python3 "$script_dir/half-life-alyx-novr-subtitles.py" "$g" ||
+    printf '%s\n' 'warning: could not apply the NoVR subtitle fix' >&2
   set -- "$@" -novr -vsync +vr_enable_fake_vr 1 \
     +cc_subtitles 1 +closecaption 1 +hlvr_closed_caption_type 1 +cc_spectator_only 1
 fi

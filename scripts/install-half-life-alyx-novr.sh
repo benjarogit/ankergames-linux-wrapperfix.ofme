@@ -102,6 +102,9 @@ if [ ! -f "$g/.novr-files" ]; then
 fi
 
 cp -a "$src/." "$g/"
+script_dir=$(cd "$(dirname "$0")" && pwd)
+python3 "$script_dir/half-life-alyx-novr-subtitles.py" "$g" ||
+  printf '%s\n' 'warning: could not apply the NoVR subtitle fix' >&2
 
 printf 'HLA-NoVR installed in %s\n' "$g"
 printf '  files added         %s\n' "$(wc -l < "$g/.novr-files")"

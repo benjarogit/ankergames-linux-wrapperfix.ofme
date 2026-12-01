@@ -433,3 +433,49 @@ not the mod's Lua, so no captions are triggered. The observable check is one
 Play run: subtitles must be on without opening the options, and only one line
 must be visible. If both lines stay, options -> Subtitles has the toggle
 "Spectator window only" and "Text size".
+
+== Follow-up subtitle test (2026-12-01) ==
+
+The player confirmed that toggling "Spectator window only" in the game
+menu did not clear the duplicate. The installed starter matched the
+repository and logged a German NoVR launch with cc_spectator_only 1.
+
+Game launch: the direct Play helper started the installed build in German,
+using the existing AnkerGames Wine prefix.
+Map load: +map a1_intro_world reached the running client and loopback server
+with sv_autosave 0. This test bypassed the AnkerGames menu and its normal
+save-loading flow.
+Subtitles: after the map entered the game state, cc_random produced two
+visible copies with cc_spectator_only 1 (12-half-life-alyx-subtitles-double.jpg).
+Setting cc_vr_vertical_offset to -1000 was accepted by the console. Both
+copies still appeared (12-half-life-alyx-subtitles-offset.jpg). The two
+captures used different random captions.
+
+A further cc_random command sent during a map transition produced a
+"GetHud called with NULL g_pHudGameSystem!" dialog. The test process was
+terminated and machine_convars.vcfg was restored from the pre-test copy.
+No subtitle fix was applied.
+
+== Single subtitle HUD fix (2026-12-01) ==
+
+HLA-NoVR sets cc_spectator_only 1 when it initializes a gameplay map.
+Both of Alyx's subtitle renderers draw in that mode on the tested NoVR
+build. The vertical offset alone has no effect on the duplicate in
+spectator-only mode. With cc_spectator_only 0 and
+cc_vr_vertical_offset -1000 together, the in-world panel moves offscreen
+and the flat HUD continues to show captions. The Linux starter applies
+this change to the installed NoVR Lua script. The changes run inside
+the mod's existing -novr guard.
+
+Game launch: called the installed AnkerGames wrapper with umu-run, the
+real Alyx executable and the existing Wine prefix. HLA_STARTER_MODE=novr
+bypassed the dialogs, and test-only arguments selected a window and map.
+This exercised the launcher wrapper without clicking Play in the GUI.
+Map load: a3_hotel_lobby_basement reached the running client and loopback
+server with sv_autosave 0. No console command changed the subtitle
+placement during this final run. The engine reported cc_spectator_only 0
+and cc_vr_vertical_offset -1000 after NoVR initialized the map.
+Subtitles: cc_random displayed "Halte weiter Stellung." once in the
+flat HUD. See 12-half-life-alyx-subtitles-fixed.jpg.
+VR: wrapper dry run produced no NoVR or subtitle arguments and left the
+installed mod script untouched. No headset run was performed.

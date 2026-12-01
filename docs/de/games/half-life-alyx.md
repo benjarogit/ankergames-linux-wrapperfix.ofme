@@ -378,21 +378,12 @@ Closed Captions). Die Argumente schlagen die gespeicherten Einstellungen, ein
 Start über Play kommt also immer mit Untertiteln hoch; der VR-Start lässt deine
 Optionen unangetastet.
 
-HL:Alyx zeichnet Untertitel mit zwei Renderern: die flache HUD-Zeile
-(`panorama/layout/hud.vxml_c`, `.TextSubtitle`, Arial 32 px) und ein VR-Panel
-vor der Kamera (`panorama/layout/worldui_text_subtitle.vxml_c`, Arial
-40-160 px, tippt die Zeile Buchstabe für Buchstabe). Im Fake-VR laufen beide,
-dann steht derselbe Satz zweimal da: groß im flachen HUD und klein,
-halb ausgetippt. `cc_spectator_only 1` (Option „Nur im Zuschauerfenster“) ist
-der Schalter, der die Zeile im flachen HUD hält. Die Mod setzt ihn erst, wenn
-die Map geladen ist — der Starter setzt ihn jetzt vor dem Spielstart.
-
-Steht eine Zeile trotzdem doppelt, hilft `M` → `Optionen` → `Untertitel`:
-
-| Eintrag | Werte | Wirkung |
-| --- | --- | --- |
-| Nur im Zuschauerfenster | an / aus | hält die Zeile im flachen HUD |
-| Textgröße | klein / mittel / groß | Größe des VR-Panels |
+Der Linux-Starter korrigiert die Untertitel von HLA-NoVR, wenn du
+**Ohne VR starten** wählst. Beim Laden der Karte verschiebt die Mod das
+zusätzliche VR-Untertitelpanel aus dem sichtbaren Bereich. Die Untertitel im
+Bildschirm-HUD bleiben sichtbar. Aktualisiere einen älteren Linux-Starter mit
+`./scripts/prepare-half-life-alyx-launcher.sh --starter`.
+[Testprotokoll](../../../evidence/12-half-life-alyx-steam.txt)
 
 ## Fehlerbild
 

@@ -58,7 +58,8 @@ done
 starter_path="$data_dir/half-life-alyx-starter.sh"
 case "$mode" in
   starter)
-    for f in half-life-alyx-starter.sh fix-half-life-alyx.sh install-half-life-alyx-novr.sh; do
+    for f in half-life-alyx-starter.sh fix-half-life-alyx.sh \
+      install-half-life-alyx-novr.sh half-life-alyx-novr-subtitles.py; do
       [ -f "$script_dir/$f" ] || die "missing $script_dir/$f"
     done
     ;;
@@ -111,7 +112,8 @@ find_icon() {
 
 if [ "$mode" = starter ]; then
   mkdir -p "$data_dir"
-  for f in half-life-alyx-starter.sh fix-half-life-alyx.sh install-half-life-alyx-novr.sh; do
+  for f in half-life-alyx-starter.sh fix-half-life-alyx.sh \
+    install-half-life-alyx-novr.sh half-life-alyx-novr-subtitles.py; do
     cp -f "$script_dir/$f" "$data_dir/$f"
     chmod 755 "$data_dir/$f"
   done
