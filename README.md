@@ -2,9 +2,14 @@
 
 [Deutsch](README.de.md) · [How it works](docs/en/how-it-works.md)
 
-## Games
+## Current Linux issues and fixes
 
-### Officially fixed in Anker Launcher 0.1.34
+- [SPP Tarkov (3089)](docs/en/games/tarkov.md) · .NET and native SPT launcher setup, solo play and Fika co-op.
+- [Half-Life: Alyx (265)](docs/en/games/half-life-alyx.md) · Aborts on the Valve logo with "Steam networking sockets". Local Steam API fix, the NoVR mod, and a Play dialog that asks VR or NoVR on every start.
+- [Call of Duty: Black Ops 6 (2874)](docs/en/games/black-ops-6.md) · Repeated command windows during startup. No verified Linux fix yet.
+
+<details>
+<summary>Officially fixed in Anker Launcher 0.1.34</summary>
 
 Update [Anker Launcher](https://ankergames.net/launcher) to **0.1.34 or later**,
 start native Steam, and open the game with **Play**. AnkerGames confirmed both
@@ -18,12 +23,7 @@ Linux fixes. [What changed in 0.1.34](docs/en/how-it-works.md#anker-launcher-013
 | [The Ascent (4013)](docs/en/games/the-ascent.md) | Steam files and initialization |
 | [Species: Unknown (4035)](docs/en/games/species-unknown.md) | Steam initialization |
 
-### Separate Linux setup
-
-- [SPP Tarkov (3089)](docs/en/games/tarkov.md) · .NET and native SPT launcher setup, solo play and Fika co-op.
-
-## Language pack proposal
-
+</details>
 
 ## Repository and scope
 
@@ -32,7 +32,9 @@ contains the fixes, and `evidence/` and `assets/` contain logs and screenshots.
 The [technical notes](docs/en/how-it-works.md) explain the two defects and
 document the results and limitations.
 
-The evidence covers Anker Launcher 0.1.30/0.1.33, umu-launcher 1.4.3,
+The evidence covers Anker Launcher 0.1.30/0.1.35, umu-launcher 1.4.3,
 Proton Experimental and native Steam on CachyOS / KDE Wayland / NVIDIA.
-The fixes prepare the Wine prefix and launcher configuration. Game files and
-DRM are untouched.
+Most fixes prepare the Wine prefix and launcher configuration and leave game
+files untouched. Half-Life: Alyx needs its Steam API stub replaced because the
+build expects the Windows Steam client; the original files stay next to the
+game and can be restored.

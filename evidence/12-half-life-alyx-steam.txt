@@ -1,0 +1,278 @@
+# Half-Life: Alyx (265) - Steam initialization
+# Before: AnkerGames build started with hlvr.exe (Anker Launcher 0.1.35,
+#         umu-launcher 1.4.3, Proton Experimental, CachyOS / KDE Wayland).
+# After:  bin/win64/steam_api64.dll = gbe_fork release-2026_09_27,
+#         bundled steamclient64.dll moved aside (2026-11-30).
+
+== Before ==
+
+The game stopped on the Valve logo with a modal dialog:
+
+  Error
+  CNetworkSystem::InitSteamNetworking(): Need Steam Networking sockets
+  available to connect locally. Is Steam running?
+
+Screenshot: assets/half-life-alyx-steam-dialog.png
+
+The same dialog appeared with:
+
+  - hlvr.exe started by Anker Launcher (Play)
+  - hlvr.exe started directly with Proton
+  - steamclient_loader_x64.exe (ColdClientLoader, AppId=546560)
+  - native Valve steamclient64.dll copied into the prefix by Proton
+
+Wine's own Steam bridge (lsteamclient) showed the refusal in the trace:
+
+  trace:steamclient:setup_steam_registry appid: 480
+  trace:winISteamClient_SteamClient023_CreateSteamPipe
+  trace:winISteamClient_SteamClient023_ConnectToGlobalUser
+  trace:winISteamClient_SteamClient023_BReleaseSteamPipe
+
+A probe against the native Steam client library (~/.steam/sdk64/steamclient.so)
+on the same account, outside Wine:
+
+  480       (Spacewar, in library)        ConnectToGlobalUser -> 1
+  1070560   (Steam Linux Runtime 1.0)     ConnectToGlobalUser -> 1
+  546560    (Half-Life: Alyx, not owned)  ConnectToGlobalUser -> 0
+  1234567                                 ConnectToGlobalUser -> 0
+  620       (Portal 2, not owned)         ConnectToGlobalUser -> 0
+
+The game's own diagnostics (WINEDEBUG=+debugstr):
+
+  [S_API] SteamAPI_Init(): Loaded 'C:\Program Files (x86)\Steam\steamclient64.dll' OK.
+  [S_API FAIL] Tried to access Steam interface SteamUtils011 before SteamAPI_Init succeeded.
+  [S_API FAIL] Tried to access Steam interface STEAMAPPS_INTERFACE_VERSION009 before SteamAPI_Init succeeded.
+
+== After ==
+
+Launched with scripts/half-life-alyx-play.sh, game/hlvr/console.log:
+
+11/30 15:19:57 [Networking] Got ISteamNetworkingSockets user interfaces from steam client
+11/30 15:19:57 [Networking] Network System Initialized
+11/30 15:20:01 [Networking] CEntitySystem::BuildEntityNetworking (parallel build of client) took 31.401 msecs for 323 out of 337 classes
+11/30 15:20:01 [Networking] CEntitySystem::BuildEntityNetworking (parallel build of server) took 28.612 msecs for 311 out of 324 classes
+11/30 15:20:02 [SplitScreen] Loaded 'user.vcfg' from SteamRemoteStorage, 33 bytes OK
+11/30 15:20:02 name[ 0 ] changing from 'unnamed' to 'gse orca'
+11/30 15:20:02 [SplitScreen] Loaded 'user_keys.vcfg' from SteamRemoteStorage, 902 bytes OK
+11/30 15:20:02 [SplitScreen] Saved 'user_keys.vcfg' to SteamRemoteStorage, 902 bytes OK
+11/30 15:20:02 [Steam] Running SteamAPI_RunCallbacks for first time
+11/30 15:20:02 [Server] CNetworkGameServerBase::SetServerState (ss_dead -> ss_waitingforgamesessionmanifest)
+11/30 15:20:05 [Server] CNetworkGameServerBase::SetServerState (ss_waitingforgamesessionmanifest -> ss_loading)
+11/30 15:20:06 [Server] CNetworkGameServerBase::SetServerState (ss_loading -> ss_active)
+
+With the NoVR mod, same exit codes, main menu reached:
+
+11/30 15:47:25 [Networking] Got ISteamNetworkingSockets user interfaces from steam client
+11/30 15:47:25 [Networking] Network System Initialized
+11/30 15:47:28 [Networking] CEntitySystem::BuildEntityNetworking (parallel build of client) took 34.553 msecs for 323 out of 337 classes
+11/30 15:47:29 name[ 0 ] changing from 'unnamed' to 'gse orca'
+
+Screenshot: assets/half-life-alyx-novr-menu.jpg
+
+== AnkerGames launcher path ==
+
+The launcher stores per-game launch settings in preferences.json:
+
+  "game_launch": { "265": { "arguments": "-novr -vsync +vr_enable_fake_vr 1",
+                            "environment": [], "wrapper": "",
+                            "mangohud": false, "gamemode": true, ... } }
+
+and the "keep my files" answer in launch-choices.json:
+
+  "265": { "kept_files": { "count": 2, "paths": [
+      "Half-Life Alyx/game/bin/win64/steam_api64.dll",
+      "Half-Life Alyx/game/bin/win64/steamclient64.dll" ] } }
+
+The launcher starts the game through /home/benny/.local/bin/umu-run with the
+same prefix (logs/games/prefix-265.log). The same call was reproduced outside
+the launcher:
+
+  cd "<game>/bin/win64"
+  WINEPREFIX=<games>/Prefixes/265 GAMEID=anker-265 \
+    PROTONPATH="$HOME/.local/share/Steam/steamapps/common/Proton - Experimental" \
+    umu-run ./hlvr.exe -novr -vsync +vr_enable_fake_vr 1
+
+Result: no Steam dialog, NoVR main menu, GAMES chapter list opened. So the
+launcher path itself works once the arguments are set.
+
+== Play test (2026-11-30 16:24, Anker Launcher 0.1.35) ==
+
+Started from the Library card with the Play button.
+
+Launcher log (~/.local/share/net.ankergames.launcher/logs/anker.2026-11-30.log):
+
+  16:24:18  INFO wrote the achievement list a Goldberg build was missing achievements=42
+  16:24:19  INFO loader and Python variables the game's command gets set="none"
+  16:24:20  INFO game started game=265 program="hlvr.exe"
+  16:24:22  INFO the game is on screen game=265 seconds=3
+
+The started process (/proc/<pid>/cmdline), which is exactly the value of
+game_launch.265.arguments:
+
+  S:\Games\AnkerGames\Games\Half-Life  Alyx-265\Half-Life Alyx\game\bin\win64\hlvr.exe -novr -vsync +vr_enable_fake_vr 1
+
+Result: NoVR main menu ("NOVR Version: Sep 20 16:29"), no Steam dialog.
+Screenshot: assets/half-life-alyx-novr-menu-launcher.jpg
+
+No "files were modified" dialog appeared: the launcher used the kept_files
+answer and left steam_api64.dll (11,431,336 B, 15:41) in place.
+
+The launcher recognises the Goldberg build: it wrote
+bin/win64/steam_settings/achievements.json (10,549 B) and 84 icons under
+steam_settings/images/. It also rewrote steam_appid.txt in the stock 8-byte
+form (546560\n\0) with the same AppID.
+
+== What was tested, and what was not ==
+
+- Tested: launch through Proton, through umu-run (the launcher's own starter)
+  and through the AnkerGames Play button; Steam API initialization; Steam
+  networking interface; SteamRemoteStorage writes; server reaching ss_active;
+  NoVR main menu; chapter-selection screen.
+- Tested with the Steam fix alone (no mod) and with the fix + NoVR mod.
+- Not tested in the first session: the first map load. It is covered below
+  (2026-12-01, +map a1_intro_world). The NoVR menu is a panel in the 3D world
+  and relative mouse motion turns the camera, so synthetic input could not
+  select a menu row; the map was loaded through the command line instead.
+- The first Play tests used a launcher started with GDK_BACKEND=x11, because
+  the normal Wayland window did not accept synthetic clicks from this session.
+  The launch path is the same Rust code; the effective command line was read
+  from the started process. Later tests used the normal launcher window.
+- The install was restored to the stock build and verified against
+  .anker-files.json before the fix was applied, so the after-state comes from
+  a clean application of scripts/fix-half-life-alyx.sh.
+
+== Launch selection in Anker Launcher 0.1.35 (2026-11-30 18:50) ==
+
+Checked on a copy of the config in a virtual display (Xvfb :99, separate
+XDG_CONFIG_HOME/XDG_DATA_HOME), so the running desktop session was not touched.
+Same AppImage and version as the Play test.
+
+Play split button -> "Launch into" lists programs, not argument sets:
+
+  hlvr.exe            the executable Steam launches for this game
+  hlvrcfg.exe         the executable Steam launches for this game
+  dmxconvert.exe      found in the install folder
+  resourcecompiler.exe found in the install folder
+  resourcecopy.exe    found in the install folder
+  Play without cloud sync
+  Launch settings...
+
+Screenshot: assets/half-life-alyx-launch-into.png
+
+Library -> "..." -> "Add a game that isn't on AnkerGames..." refuses the same
+executable before it can be added:
+
+  That can't be used
+  That program belongs to Half-Life: Alyx, which is already in your Library.
+  Choose it from that game's Launch into menu.
+
+Screenshot: assets/half-life-alyx-add-game-blocked.png
+
+The backend stores launch_profiles with an arguments field (the catalog entry
+for 265 has "-vr -steam -noasserts -nopassiveasserts +map startup"), but the
+menu shows one entry per executable. A third profile appended to
+library.json's launch_profiles ("Half-Life: Alyx (NoVR)", arguments
+"-novr -vsync +vr_enable_fake_vr 1", same hlvr.exe) survived a launcher
+restart and did not create a second menu entry. It was removed again; the
+field remains the only switch for VR vs NoVR.
+
+== Wrapper command ==
+
+The launcher passes the complete game command to the configured wrapper. A
+logger wrapper (dumps "$@", exits 1) installed as game_launch.265.wrapper,
+Play pressed in the Xvfb copy:
+
+  argc=2
+  [1] /home/benny/.local/bin/umu-run
+  [2] /mnt/daten/Games/AnkerGames/Games/Half-Life  Alyx-265/Half-Life Alyx/game/bin/win64/hlvr.exe
+
+So the wrapper receives umu-run plus the executable, and nothing else - no
+gamemoderun, no arguments from the fields. The start dialog is a wrapper that
+hands the same command back to umu-run after the player chooses.
+
+== Start dialog on Play (2026-12-01, Anker Launcher 0.1.35) ==
+
+Installed with scripts/prepare-half-life-alyx-launcher.sh --starter:
+
+  game_launch.265.arguments = ""
+  game_launch.265.wrapper   = ~/.local/share/ankergames-linux/half-life-alyx-starter.sh
+  installed: half-life-alyx-starter.sh, fix-half-life-alyx.sh,
+             install-half-life-alyx-novr.sh in ~/.local/share/ankergames-linux
+
+Play on the real desktop opens a kdialog window in front of the launcher
+("How do you want to start?" with Start in VR / Start without VR (HLA-NoVR) /
+Do not start). Screenshot: assets/half-life-alyx-starter-dialog.png.
+
+Choosing "Start without VR (HLA-NoVR)" and the started process:
+
+  /usr/bin/python3 /usr/bin/umu-run "<game>/bin/win64/hlvr.exe" -novr -vsync +vr_enable_fake_vr 1
+
+Launcher log:
+
+  07:47:44  INFO game started game=265 program="hlvr.exe"
+  07:48:08  INFO the game is on screen game=265 seconds=25
+
+Result: German NoVR main menu (see the language test below).
+
+The launcher itself puts gamemoderun in front of the wrapper when GameMode is
+enabled (the prefix log starts with "starting /usr/bin/gamemoderun" and the
+wrapper sees LD_PRELOAD=…gamemode…). The starter does not add a second copy:
+dry run with LD_PRELOAD set goes straight to umu-run, a dry run without it
+prepends gamemoderun itself:
+
+  [half-life-alyx-starter] mode=novr novr=1 fix=1
+  command: [gamemoderun] [umu-run] [<game>/bin/win64/hlvr.exe]
+           [-novr] [-vsync] [+vr_enable_fake_vr] [1]
+
+The dialog remembers the choice in ~/.config/ankergames-linux/half-life-alyx-mode
+(novr after the test). Without kdialog/zenity the starter starts that mode
+without asking.
+
+Final run with the installed copy (2026-12-01 08:13, Play, dialog, "Start
+without VR"):
+
+  08:13:52  INFO game started game=265 program="hlvr.exe"
+  08:14:58  INFO the game is on screen game=265 seconds=66
+
+Process tree: anker-launcher -> umu-run -> Proton (no nested gamemoderun).
+Result: German NoVR main menu, no Steam dialog, no repair prompt.
+
+== Language (2026-12-01) ==
+
+gbe_fork does not read steam_settings/language.txt: with that file set to
+german the main menu stayed English (screenshot before the change was taken).
+It reads [user::general] language from steam_settings/configs.user.ini and
+ignores a language that is not listed in supported_languages.txt.
+
+scripts/fix-half-life-alyx.sh --language german writes:
+
+  steam_settings/configs.user.ini     [user::general]\nlanguage=german
+  steam_settings/supported_languages.txt
+      english german french spanish schinese russian japanese latam
+
+Next start (same Play path, NoVR): main menu in German - WEITER, SPIELE,
+NEUES SPIEL STARTEN, OPTIONEN, ADDONS, SPIEL BEENDEN.
+Screenshot: assets/half-life-alyx-menu-german.jpg
+
+== First map load, controls, quitting (2026-12-01) ==
+
+Started with scripts/half-life-alyx-play.sh "<game>" -- +map a1_intro_world
+(the NoVR flags are added automatically). The intro balcony of the game loaded
+and rendered: assets/half-life-alyx-novr-gameplay.jpg.
+
+Keys, sent with xdotool to the focused game window:
+
+  ESC      nothing (game keeps running)
+  P        PAUSED overlay; P again resumes
+  M        loading screen, then the main menu (German)
+  Alt+F4   nothing, the process keeps running
+
+The mod's bindings (game/hlvr/scripts/bindings.lua) list PAUSE = "P" and
+MAIN_MENU = "M"; there is no ESC binding. The process only exits through the
+menu entry (SPIEL BEENDEN / QUIT GAME) or when it is killed.
+
+Note: the game window loses focus easily here (fullscreen browser in front),
+and keys are only delivered while it has focus; windowactivate before each key.
+Synthetic clicks on the world-space menu rows still did not select anything, so
+menu navigation itself was not part of this test.
+
