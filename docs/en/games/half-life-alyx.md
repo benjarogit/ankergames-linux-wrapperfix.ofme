@@ -138,6 +138,23 @@ needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
 </details>
 
+<details>
+<summary>NoVR opens in a small window or shows black borders</summary>
+
+Alyx stores its last display mode in `game/hlvr/cfg/video.txt`. If it was
+started in a window earlier, it can open in a window again the next time
+you press **Play**.
+
+1. Exit Alyx.
+2. In AnkerGames, open **Manage → General → Launch arguments** for Alyx.
+   Remove `-windowed` if present and add `-fullscreen`. If Alyx still uses
+   the old window resolution, include the desired resolution. For a
+   1920 × 1080 display, use `-fullscreen -w 1920 -h 1080`.
+3. Start Alyx again through **Play → Start without VR (HLA-NoVR)**. The
+   starter passes these display options to Alyx.
+
+</details>
+
 ## Tested
 
 | Check | Observation |

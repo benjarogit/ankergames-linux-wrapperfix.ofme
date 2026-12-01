@@ -142,6 +142,24 @@ brauchst du `bsdtar` aus libarchive.
 
 </details>
 
+<details>
+<summary>NoVR startet in einem kleinen Fenster oder mit schwarzen Rändern</summary>
+
+Alyx speichert den letzten Anzeigemodus in `game/hlvr/cfg/video.txt`. Ein
+früherer Fensterstart kann deshalb auch beim nächsten Klick auf **Play**
+wieder im Fenster erscheinen.
+
+1. Beende Alyx.
+2. Öffne in AnkerGames bei Alyx **Manage → General → Launch arguments**.
+   Entferne dort gegebenenfalls `-windowed` und setze für Vollbild
+   `-fullscreen`. Wenn Alyx noch mit der alten Fensterauflösung startet,
+   gib die gewünschte Auflösung mit an. Für einen Monitor mit 1920 × 1080
+   lautet das Beispiel `-fullscreen -w 1920 -h 1080`.
+3. Starte Alyx erneut über **Play → Start without VR (HLA-NoVR)**. Der Starter
+   reicht diese Anzeigeoptionen an Alyx weiter.
+
+</details>
+
 ## Getestet
 
 | Prüfung | Beobachtung |
