@@ -2,57 +2,131 @@
 
 [← Games](../../../README.md) · [Deutsch](../../de/games/half-life-alyx.md)
 
-If Half-Life: Alyx (265) stops on the Valve logo in AnkerGames with a
-“Steam networking sockets” error, apply the Steam fix first. Then choose
-how to play.
+This page documents a Linux fix for Half-Life: Alyx (AnkerGames game 265).
+AnkerGames can use the findings and tested fix as a reference for its own
+implementation. The scripts in this repository let players start Alyx
+from **Play**.
 
-| How you want to play | Setup |
+| What you want to do | Section |
 | --- | --- |
-| With a VR headset | [Steam fix for VR](#steam-fix-for-vr) |
-| With a mouse and keyboard | [Steam fix with HLA-NoVR](#steam-fix-with-hla-novr) |
+| Understand the failure and the fix | [Findings and proposal for AnkerGames](#findings-and-proposal-for-ankergames) |
+| Play with a VR headset | [Steam fix for VR](#steam-fix-for-vr) |
+| Play with a mouse and keyboard | [Steam fix with HLA-NoVR](#steam-fix-with-hla-novr) |
+
+## Findings and proposal for AnkerGames
+
+### Where startup fails
+
+With Anker Launcher 0.1.35, this Alyx build stopped on the Valve logo.
+Native Steam was running on Linux and signed in. The failure occurred
+through **Play** and when starting the game directly under Proton.
+
+```text
+CNetworkSystem::InitSteamNetworking(): Need Steam Networking sockets
+available to connect locally. Is Steam running?
+```
+
+The build ships a Windows Steam client DLL and a ColdClientLoader for
+AppID `546560`. In the test, Wine’s Steam bridge forwarded the request to
+the native Steam client. `ConnectToGlobalUser` failed for `546560` on the
+test account, which did not have Alyx. The game log then showed
+`SteamAPI_Init` failing, and the engine received no
+`ISteamNetworkingSockets` interface. Placing the Windows client DLL in
+the prefix still produced the same error.
+[Startup log](../../../evidence/12-half-life-alyx-steam.txt)
+
+### How the startup fix works
+
+The fix script checks the checksum of a pinned `gbe_fork` build and sets
+up its local Steam API for this Alyx installation. It replaces
+`game/bin/win64/steam_api64.dll`, moves the bundled Windows client DLLs
+aside, and sets AppID `546560`. It keeps backups of the original files
+as `*.anker-linux.orig`. Afterward, the engine reported
+`Network System Initialized` and reached the main menu.
+[Fix script](../../../scripts/fix-half-life-alyx.sh)
+
+AnkerGames could implement this as a Linux launch path specific to game 265.
+The launcher can provide the appropriate Steam API at launch and account
+for the expected file replacements during verification. After a repair or
+update, it should check the installation again. AnkerGames can use its own
+mode selector in **Play**. The wrapper passes
+`-novr -vsync +vr_enable_fake_vr 1` when the player chooses NoVR.
+[Launcher wrapper](../../../scripts/half-life-alyx-starter.sh)
+
+### Why NoVR showed duplicate subtitles
+
+Alyx’s flat subtitle HUD and VR panel were both visible on the monitor.
+HLA-NoVR set `cc_spectator_only 1` during map initialization. With that
+value, changing the panel height still left both copies visible. The Linux
+starter patches the installed mod’s Lua script. When a map initializes in
+NoVR, `cc_spectator_only 0` and `cc_vr_vertical_offset -1000` together move
+the VR panel offscreen. The flat subtitles remain visible. The change runs
+inside the mod’s existing `-novr` branch.
+[Subtitle fix](../../../scripts/half-life-alyx-novr-subtitles.py) ·
+[Screenshot after the fix](../../../evidence/12-half-life-alyx-subtitles-fixed.jpg)
 
 ## Shared setup
 
 You need an AnkerGames installation of Alyx, a local copy of this repository,
-`python3`, `curl`, and `kdialog` or `zenity` for the start dialog.
-The Steam fix also needs `bsdtar` or `7z`. HLA-NoVR needs `bsdtar`
-(from libarchive).
+`python3`, `curl`, and `kdialog` or `zenity` for the dialogs. The Steam fix
+needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
-1. Close AnkerGames completely.
-2. Open a terminal in the repository and run these commands. Replace the
-   example path with the `game` directory of your Alyx installation. It contains
+1. Close AnkerGames completely so the launcher does not overwrite its
+   configuration when it exits.
+2. Open a terminal in the repository. Replace the example path with the
+   `game` directory of your Alyx installation. This directory must contain
    `bin/win64/hlvr.exe`.
 
    ```sh
-   ./scripts/fix-half-life-alyx.sh "/path/to/Half-Life Alyx/game"
-   ./scripts/prepare-half-life-alyx-launcher.sh --starter
+   ./scripts/fix-half-life-alyx.sh "/path/to/Half-Life Alyx/game" &&
+     ./scripts/prepare-half-life-alyx-launcher.sh --starter
    ```
 
-3. Reopen AnkerGames and press **Play** for Alyx. If the launcher reports
-   modified files, choose **Keep my files**. Repairing the files would undo
-   the Steam fix.
-4. Choose the game language in the first dialog. Then choose the start mode.
+3. Open AnkerGames and press **Play** for Alyx. If AnkerGames reports modified
+   files, choose **Keep my files**. Repairing the files restores the original
+   Steam DLLs.
+4. Choose the game language in the first dialog. Choose one of the following
+   modes in the second dialog.
 
 ## Steam fix for VR
 
-Choose **Start in VR (needs a headset)**.
+1. Choose **Start in VR (needs a headset)**. The starter uses the regular VR
+   launch options.
+2. Check that the game gets past the Valve logo and reaches the main menu.
+   You need a configured VR headset to play.
 
 ## Steam fix with HLA-NoVR
 
-1. Choose **Install HLA-NoVR first** the first time and confirm the download
-   if prompted.
-2. After installation, choose **Start without VR (HLA-NoVR)**. On later
-   launches, you can choose this mode directly.
-3. Start a new game when switching from VR to NoVR. If you already have a
-   NoVR save, you can continue it. The starter fixes overlapping subtitles
-   automatically.
+1. Choose **Install HLA-NoVR first** and confirm the download if the starter
+   prompts you. The starter downloads and installs the mod.
+2. When the mode selection returns, choose **Start without VR (HLA-NoVR)**.
+   On subsequent launches you can choose this mode directly.
+3. Check for **NOVR Version** in the main menu. Start a new game when
+   switching from VR. You can continue an existing NoVR save. The fix for
+   duplicate subtitles is applied automatically when starting NoVR.
+
+![Alyx main menu after starting NoVR through AnkerGames](../../../assets/half-life-alyx-novr-menu-launcher.jpg)
 
 <details>
-<summary>If the start dialog does not open</summary>
+<summary>Missing start dialog, failed mod download, or returning Steam error</summary>
 
-Under **Manage → General → Start with**, check that `hlvr.exe` is selected.
-If Gamescope is enabled for Alyx, turn it off to use the start dialog.
+- Under **Manage → General → Start with**, check that `hlvr.exe` is selected.
+  If Gamescope is enabled for Alyx, turn it off for the start dialog.
+- If you already have the matching mod archive, place it at
+  `~/Downloads/HLA-NoVR-steam_deck.zip` and choose **Install HLA-NoVR first**
+  again. The starter can use this archive.
+- If the Steam error returns after a repair or reinstall, close AnkerGames
+  and repeat the shared setup. Choose **Keep my files** at the next prompt.
 
 </details>
 
-[Test log for game launch, map load, and subtitles](../../../evidence/12-half-life-alyx-steam.txt)
+## Tested
+
+| Check | Observation |
+| --- | --- |
+| Start with the Steam fix alone | Steam networking initialized and the main menu opened. Headset gameplay was not tested. |
+| NoVR launch through AnkerGames | **Play** opened the NoVR main menu. The mod was installed from a local archive during testing. The download from the dialog was not tested. |
+| NoVR map load | `a1_intro_world` and `a3_hotel_lobby_basement` loaded using launch arguments. |
+| NoVR subtitles | The installed wrapper was invoked with `umu-run` and the AnkerGames prefix. On the loaded map, “Halte weiter Stellung.” appeared once in the flat HUD. |
+
+[Full test log](../../../evidence/12-half-life-alyx-steam.txt)
