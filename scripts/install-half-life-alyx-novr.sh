@@ -96,10 +96,14 @@ for f in hlvr/gameinfo.gi hlvr/cfg/skill_manifest.cfg; do
   cp -p "$g/$f" "$g/$f.before-novr"
 done
 
-# Files the mod adds (not present before) so --restore can remove them.
-if [ ! -f "$g/.novr-files" ]; then
-  ( cd "$src" && find . -type f ! -path './hlvr/gameinfo.gi' ! -path './hlvr/cfg/skill_manifest.cfg' ) > "$g/.novr-files"
-fi
+# Keep tracking files added by every installed revision for --restore.
+manifest=$(mktemp "$g/.novr-files.XXXXXX")
+(
+  if [ -f "$g/.novr-files" ]; then cat "$g/.novr-files"; fi
+  cd "$src"
+  find . -type f ! -path './hlvr/gameinfo.gi' ! -path './hlvr/cfg/skill_manifest.cfg'
+) | LC_ALL=C sort -u > "$manifest"
+mv -f "$manifest" "$g/.novr-files"
 
 cp -a "$src/." "$g/"
 script_dir=$(cd "$(dirname "$0")" && pwd)

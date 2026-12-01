@@ -479,3 +479,18 @@ Subtitles: cc_random displayed "Halte weiter Stellung." once in the
 flat HUD. See 12-half-life-alyx-subtitles-fixed.jpg.
 VR: wrapper dry run produced no NoVR or subtitle arguments and left the
 installed mod script untouched. No headset run was performed.
+
+== Fresh Linux mod installation and launch (2026-12-01) ==
+
+The installed starter selected steam_deck revision
+0d29fc0486f89b3da6fdbb2517c0a50638320e90 from HLANoVR/HLA-NoVR and downloaded
+the archive for that exact commit. The installer reported success and applied
+the subtitle patch. Hashes of all 16 files present in hlvr/save, video.txt,
+and machine_convars.vcfg matched before and immediately after installation.
+
+Game launch: invoked the installed AnkerGames wrapper with umu-run, the
+existing prefix and HLA_STARTER_MODE=novr, bypassing the GUI dialogs.
+The desktop window showed the NoVR version stamp and reached 1920 x 1080
+fullscreen without adding display arguments. A later in-game capture showed
+NoVR's warning about VR save files. Russell's object pickup and progression
+were not verified by this run.

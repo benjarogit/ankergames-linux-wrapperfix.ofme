@@ -13,7 +13,7 @@
 #        VR start      the Steam fix, no NoVR flags        (needs a headset)
 #        NoVR start    adds -novr -vsync +vr_enable_fake_vr 1 and switches
 #                      the subtitles on before the caption panel exists
-#        Install NoVR  downloads and installs HLA-NoVR, then asks again
+#        Install/Update NoVR  installs the current Steam Deck/Linux branch
 #        Apply fix     runs the Steam fix if steam_api64.dll is still Valve's
 #
 # The dialogs are kdialog or zenity. Without either, the game starts with the
@@ -37,7 +37,8 @@
 set -eu
 
 GBE_DLL_SHA256=70d9826a402d3a78b0c07e9f7ea7c6832468a1113013f31ea570fccaa5445ea9
-NOVR_URL="https://github.com/bfeber/HLA-NoVR/archive/refs/heads/steam_deck.zip"
+NOVR_REPO="HLANoVR/HLA-NoVR"
+NOVR_BRANCH="steam_deck"
 # Enable captions on startup. The patched NoVR script positions the extra
 # world-space panel offscreen when it initializes each map.
 NOVR_FLAGS=${HLA_STARTER_NOVR_FLAGS:--novr -vsync +vr_enable_fake_vr 1 +cc_subtitles 1 +closecaption 1 +hlvr_closed_caption_type 1 +cc_spectator_only 1}
@@ -248,38 +249,52 @@ Run it once:
   fi
 }
 
-run_install() {
-  zip=${HLA_STARTER_ZIP:-}
-  if [ -z "$zip" ]; then
-    for f in "$HOME/Downloads/HLA-NoVR-steam_deck.zip" \
-             "$cache/HLA-NoVR-steam_deck.zip"; do
-      [ -f "$f" ] && { zip=$f; break; }
-    done
-  fi
-  if [ -z "$zip" ]; then
-    confirm "HLA-NoVR is not installed. Download the mod from GitHub now?
-$NOVR_URL
-About 130 MB, saved to $cache." || return 1
-    mkdir -p "$cache"
-    command -v curl >/dev/null 2>&1 || { say "curl is required to download the mod."; return 1; }
-    zip="$cache/HLA-NoVR-steam_deck.zip"
-    curl -fL --retry 2 -o "$zip.part" "$NOVR_URL" || { say "Download failed: $NOVR_URL"; return 1; }
-    mv -f "$zip.part" "$zip"
-  fi
-  if [ -f "$script_dir/install-half-life-alyx-novr.sh" ]; then
-    sh "$script_dir/install-half-life-alyx-novr.sh" "$game" "$zip" || return 1
-  else
-    say "The mod installer is not next to this starter:
-$script_dir/install-half-life-alyx-novr.sh
-
-Run it once:
-  ./scripts/install-half-life-alyx-novr.sh \"$game\" \"$zip\""
+run_install() (
+  installer="$script_dir/install-half-life-alyx-novr.sh"
+  if [ ! -f "$installer" ]; then
+    say "The mod installer is missing: $installer"
     return 1
   fi
-  [ -f "$game/novr/pak01_dir.vpk" ] || { say "The installer finished, but novr/pak01_dir.vpk is still missing."; return 1; }
-  novr_ok=1
-  return 0
-}
+
+  zip=${HLA_STARTER_ZIP:-}
+  if [ -z "$zip" ]; then
+    if [ "${HLA_STARTER_MODE:-}" != install ]; then
+      confirm "Download and install the current HLA-NoVR Steam Deck/Linux build from GitHub?" ||
+        return 1
+    fi
+    command -v curl >/dev/null 2>&1 || { say "curl is required to download the mod."; return 1; }
+    if ! branch=$(curl -fsSL --retry 2 -H 'Cache-Control: no-cache' \
+      "https://api.github.com/repos/$NOVR_REPO/branches/$NOVR_BRANCH"); then
+      say "Could not check the current HLA-NoVR revision on GitHub."
+      return 1
+    fi
+    if ! revision=$(printf '%s' "$branch" | python3 -c '
+import json, re, sys
+revision = json.load(sys.stdin)["commit"]["sha"]
+if not re.fullmatch(r"[0-9a-f]{40}", revision):
+    sys.exit("Invalid HLA-NoVR revision")
+print(revision)
+'); then
+      say "GitHub did not return a valid HLA-NoVR revision."
+      return 1
+    fi
+    download_dir=$(mktemp -d "${TMPDIR:-/tmp}/hla-novr-download.XXXXXX") || return 1
+    trap 'rm -rf -- "$download_dir"' EXIT
+    zip="$download_dir/HLA-NoVR-$revision.zip"
+    url="https://codeload.github.com/$NOVR_REPO/zip/$revision"
+    log "downloading HLA-NoVR $NOVR_BRANCH at $revision"
+    curl -fL --retry 2 -o "$zip" "$url" || { say "Download failed: $url"; return 1; }
+  fi
+
+  sh "$installer" "$game" "$zip" || return 1
+  [ -f "$game/novr/pak01_dir.vpk" ] || {
+    say "The installer finished, but novr/pak01_dir.vpk is still missing."
+    return 1
+  }
+  if [ -n "${revision:-}" ]; then
+    log "installed HLA-NoVR $NOVR_BRANCH at $revision"
+  fi
+)
 
 # --- choose ---------------------------------------------------------------
 # 1. language, 2. what to start
@@ -317,6 +332,7 @@ while [ -z "$choice" ]; do
       set -- "$@" install "Install HLA-NoVR first"
     fi
   fi
+  [ "$novr_ok" -eq 0 ] || set -- "$@" install "Update HLA-NoVR"
   [ "$fix_ok" -eq 1 ] || set -- "$@" fix "Apply the Steam fix (game stops on the Valve logo)"
   set -- "$@" quit "Do not start"
   answer=$(menu "How do you want to start? (language: $(lang_name "$lang"))" "$@") \
@@ -354,6 +370,7 @@ $HOME/.local/share/net.ankergames.launcher/logs/games/prefix-265.log"; exit 1; }
     ;;
   install)
     run_install || exit 1
+    if [ "${HLA_STARTER_MODE:-}" = install ]; then exit 0; fi
     restart_with
     ;;
 esac

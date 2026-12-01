@@ -73,7 +73,7 @@ You need an AnkerGames installation of Alyx, `python3`, `curl`, and
 `kdialog` or `zenity` for the dialogs. The Steam fix
 needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
-1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v1/alyx-linux-fix.zip) and extract it.
+1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v2/alyx-linux-fix.zip) and extract it.
    The ZIP contains only the five setup scripts. Open the extracted folder
    containing `scripts/`.
 2. Close AnkerGames completely so the launcher does not overwrite its
@@ -102,7 +102,8 @@ needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
 6. Choose the start mode in the second dialog.
 
-   The mode selection looks like this once HLA-NoVR is installed.
+   The screenshot shows an earlier version of the dialog. With the mod
+   installed, the current starter also shows **Update HLA-NoVR**.
 
    ![Alyx starter dialog with Start in VR and Start without VR](../../../assets/half-life-alyx-starter-dialog.png)
 
@@ -116,7 +117,8 @@ needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 ## Steam fix with HLA-NoVR
 
 1. Choose **Install HLA-NoVR first** and confirm the download if the starter
-   prompts you. The starter downloads and installs the mod.
+   prompts you. The starter resolves the current commit of the official
+   Steam Deck/Linux branch, `steam_deck`, and downloads that exact build.
 2. When the mode selection returns, choose **Start without VR (HLA-NoVR)**.
    On subsequent launches you can choose this mode directly.
 3. Check for **NOVR Version** in the main menu. Start a new game when
@@ -130,9 +132,13 @@ needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
 - Under **Manage → General → Start with**, check that `hlvr.exe` is selected.
   If Gamescope is enabled for Alyx, turn it off for the start dialog.
-- If you already have the matching mod archive, place it at
-  `~/Downloads/HLA-NoVR-steam_deck.zip` and choose **Install HLA-NoVR first**
-  again. The starter can use this archive.
+- **Update HLA-NoVR** downloads the current build, just like a fresh install.
+  If that option is missing, reinstall the starter from the current ZIP with
+  `sh scripts/prepare-half-life-alyx-launcher.sh --starter`.
+- To install a specific archive you have already downloaded, pass it as the
+  second argument to
+  `sh scripts/install-half-life-alyx-novr.sh "/path/to/game" "/path/to/mod.zip"`.
+  This installs the revision contained in that archive.
 - If the Steam error returns after a repair or reinstall, close AnkerGames
   and repeat the shared setup. Choose **Keep my files** at the next prompt.
 
