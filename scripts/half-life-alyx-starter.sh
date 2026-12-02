@@ -11,8 +11,9 @@
 #   1. the language the emulator reports (the languages this build ships)
 #   2. what to start:
 #        VR start      the Steam fix, no NoVR flags        (needs a headset)
-#        NoVR start    adds -novr -vsync +vr_enable_fake_vr 1 and switches
-#                      the subtitles on before the caption panel exists
+#        NoVR start    adds -novr -vsync +vr_enable_fake_vr 1, switches the
+#                      subtitles on before the caption panel exists and keeps
+#                      fake VR on after a quickload
 #        Install/Update NoVR  installs the current Steam Deck/Linux branch
 #        Apply fix     runs the Steam fix if steam_api64.dll is still Valve's
 #
@@ -195,6 +196,25 @@ fix_ok=0
 [ "$(sum "$bin/steam_api64.dll")" = "$GBE_DLL_SHA256" ] && fix_ok=1
 novr_ok=0
 [ -f "$game/novr/pak01_dir.vpk" ] && novr_ok=1
+
+# --- save mode ------------------------------------------------------------
+# A save that NoVR wrote contains novr_precachemodels, which the mod spawns on
+# every map. Checking prop_hmd_avatar instead would mark every NoVR save as VR:
+# with -novr +vr_enable_fake_vr 1 the engine creates that avatar and the VR
+# hands on every map, and the next save stores them. Recorded in the start log
+# so a report shows which progress the player will load.
+save=none
+for candidate in "$game/hlvr/save/quick.sav" "$game/hlvr/save/autosave.sav"; do
+  [ -f "$candidate" ] || continue
+  if LC_ALL=C grep -aq novr_precachemodels "$candidate"; then
+    save="novr:${candidate##*/}"
+  elif LC_ALL=C grep -aq prop_hmd_avatar "$candidate"; then
+    save="vr:${candidate##*/}"
+  else
+    save="unknown:${candidate##*/}"
+  fi
+  break
+done
 
 # --- language -------------------------------------------------------------
 # gbe_fork reads [user::general] language from configs.user.ini and only
@@ -405,7 +425,7 @@ trap - EXIT
 if [ "$choice" = novr ]; then
   if [ "${HLA_STARTER_DRY_RUN:-0}" != 1 ]; then
     python3 "$script_dir/half-life-alyx-novr-subtitles.py" "$game" ||
-      log "could not apply the NoVR subtitle fix"
+      log "could not apply the NoVR patches"
   fi
   # shellcheck disable=SC2086
   set -- "$@" $NOVR_FLAGS
@@ -436,7 +456,7 @@ if [ "$gamemode" -eq 1 ] && command -v gamemoderun >/dev/null 2>&1; then
   prefix="gamemoderun${prefix:+ $prefix}"
 fi
 
-log "mode=$choice novr=$novr_ok fix=$fix_ok lang=$lang"
+log "mode=$choice novr=$novr_ok fix=$fix_ok lang=$lang save=$save"
 
 # One line per start in a file of its own: the launcher's game log is
 # overwritten by the next Play, and a report like "NoVR started the VR build"
@@ -444,9 +464,9 @@ log "mode=$choice novr=$novr_ok fix=$fix_ok lang=$lang"
 state_log="${XDG_CACHE_HOME:-$HOME/.cache}/ankergames-linux/starter.log"
 if mkdir -p "${state_log%/*}" 2>/dev/null; then
   {
-    printf '%s mode=%s lang=%s fix=%s novr=%s gameid=%s cmd=' \
+    printf '%s mode=%s lang=%s fix=%s novr=%s save=%s gameid=%s cmd=' \
       "$(date '+%Y-%m-%d %H:%M:%S')" "$choice" "$lang" "$fix_ok" "$novr_ok" \
-      "${GAMEID:-}"
+      "$save" "${GAMEID:-}"
     for a in "$@"; do printf ' %s' "$a"; done
     printf '\n'
   } >> "$state_log" 2>/dev/null || true

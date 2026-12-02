@@ -103,7 +103,7 @@ set -- "$exe"
 if [ -f "$g/novr/pak01_dir.vpk" ]; then
   script_dir=$(cd "$(dirname "$0")" && pwd)
   python3 "$script_dir/half-life-alyx-novr-subtitles.py" "$g" ||
-    printf '%s\n' 'warning: could not apply the NoVR subtitle fix' >&2
+    printf '%s\n' 'warning: could not apply the NoVR patches' >&2
   set -- "$@" -novr -vsync +vr_enable_fake_vr 1 \
     +cc_subtitles 1 +closecaption 1 +hlvr_closed_caption_type 1 +cc_spectator_only 1
 fi

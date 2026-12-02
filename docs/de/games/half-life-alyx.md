@@ -68,6 +68,58 @@ im vorhandenen `-novr`-Zweig der Mod.
 [Untertitelfix](../../../scripts/half-life-alyx-novr-subtitles.py) ·
 [Screenshot nach dem Fix](../../../evidence/12-half-life-alyx-subtitles-fixed.jpg)
 
+### Warum nach einem Schnellladen nichts mehr aufgenommen wurde
+
+HLA-NoVR belegt F9 mit `vr_enable_fake_vr 0;vr_enable_fake_vr 0;load quick`.
+Die Belegung schaltet Fake-VR vor dem Laden aus, und nichts schaltet es danach
+wieder ein. Ohne Fake-VR behält die flache Kamera die Blickneigung beim
+Tastendruck (im Test 63 Grad nach unten), das feste Fadenkreuz fehlt und die
+Benutzungsspur erzeugt keinen Hinweis. Deshalb lässt sich nichts aufnehmen;
+die Maus änderte nur die Blickrichtung.
+
+Der Starter patcht die installierte `novr.lua`, sodass der vorhandene
+`player_activate`-Handler für Spielkarten Fake-VR wieder einschaltet, wenn es
+aus ist. Das deckt F9, das Laden aus dem Hauptmenü und den Autosave nach einem
+Tod ab; die `startup`-Karte, also das flache Hauptmenü, bleibt unverändert.
+[Patch-Skript](../../../scripts/half-life-alyx-novr-subtitles.py) ·
+[Vor dem Fix](../../../assets/half-life-alyx-novr-quickload-before.jpg) ·
+[Nach dem Fix](../../../assets/half-life-alyx-novr-quickload-after.jpg)
+
+### Warum NoVR vor VR-Spielständen warnte
+
+Die Warnung stammt von der Mod. Sie sucht `prop_hmd_avatar` und zeigt
+`VR_SAVE_NOT_SUPPORTED`. Diese Prüfung kann mit dem Start von NoVR nicht
+funktionieren: Mit `-novr +vr_enable_fake_vr 1` erzeugt die Engine auf jeder
+Karte den HMD-Avatar, beide VR-Hände und `point_hmd_anchor`, und der nächste
+Spielstand speichert sie (auf einer frischen NoVR-Karte geprüft). Jeder von
+NoVR geschriebene Spielstand enthält die Klasse deshalb, und die Warnung kam
+bei jedem Laden eines NoVR-Spielstands zurück.
+
+Der Patch zeigt die Warnung nur, wenn der Avatar vorhanden ist und im
+Spielstand kein `novr_precachemodels` liegt. Diese Entität erzeugt die Mod auf
+jeder Karte, sie steht also in jedem Spielstand, den sie geschrieben hat; ein
+Spielstand aus VR hat sie nicht. Der geprüfte NoVR-Spielstand löste die Warnung danach
+nicht mehr aus. Im Gegentest erschien sie ohne die Stempelprüfung wieder.
+
+### VR-Starts und NoVR-Starts unterscheiden
+
+Der Starter übergibt `-novr` für NoVR. Alle drei Patches laufen innerhalb der
+vorhandenen `-novr`-Prüfung der Mod. Ein Trockenlauf bestätigte den VR-Start
+ohne NoVR-Argumente. Das Laden eines NoVR-Spielstands mit VR-Brille wurde
+hier nicht geprüft.
+
+Der Starter protokolliert die zuerst gefundene Schnell- oder Autosave-Datei
+in `~/.cache/ankergames-linux/starter.log`. Er prüft erst `quick.sav`,
+danach `autosave.sav`. Ein Beispiel aus dem korrigierten Lauf:
+
+```text
+mode=novr lang=german fix=1 novr=1 save=novr:quick.sav
+```
+
+`novr` bedeutet NoVR-Stempel vorhanden, `vr` bedeutet VR-Avatar ohne
+NoVR-Stempel. Ohne beide Merkmale meldet der Starter `unknown`, ohne
+passende Datei `none`.
+
 ## Gemeinsame Einrichtung
 
 Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
@@ -75,7 +127,7 @@ Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
 Steam-Fix brauchst du `7z` oder `bsdtar`. Wenn du NoVR installieren willst,
 brauchst du `bsdtar` aus libarchive.
 
-1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v2/alyx-linux-fix.zip) herunter und entpacke es.
+1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v3/alyx-linux-fix.zip) herunter und entpacke es.
    Das Paket enthält nur die fünf Installationsskripte. Öffne den entpackten
    Ordner, in dem `scripts/` liegt.
 2. Beende AnkerGames vollständig, damit der Launcher seine Konfiguration beim
@@ -125,8 +177,8 @@ brauchst du `bsdtar` aus libarchive.
    (HLA-NoVR)**. Bei späteren Starts kannst du diesen Modus direkt wählen.
 3. Im Hauptmenü erkennst du die aktive Mod an **NOVR Version**. Wenn du von
    VR wechselst, beginne ein neues Spiel. Bestehende NoVR-Spielstände kannst
-   du fortsetzen. Die Korrektur für doppelte Untertitel wird beim NoVR-Start
-   automatisch angewendet.
+   du fortsetzen. Die Korrekturen für doppelte Untertitel und für das
+   Schnellladen werden beim NoVR-Start automatisch angewendet.
 
 ![Alyx-Hauptmenü nach dem Start in NoVR über AnkerGames](../../../assets/half-life-alyx-novr-menu-launcher.jpg)
 
@@ -169,25 +221,28 @@ wieder im Fenster erscheinen.
 <details>
 <summary>E greift keine Gegenstände in Russells Labor</summary>
 
-Der Hinweis zum Aufheben ist Teil des Tutorials. Für das tatsächliche Greifen
-bindet HLA-NoVR die Interaktion beim Laden der Karte an `+useextra`. Gehe
-dicht an einen losen Gegenstand heran, ziele direkt darauf und drücke die
-Interaktionstaste. Wenn keiner der Gegenstände reagiert, prüfe die Belegung
-und lade einen NoVR-Spielstand vor der Aufforderung am Holotisch.
+Im getesteten Fall begann das mit **F9**. Ein Schnellladen schaltet Fake-VR
+aus; in diesem Zustand fehlen Fadenkreuz und Aufnahmehinweis, und die Kamera
+behält die Blickneigung beim Tastendruck. Der aktuelle Starter patcht das bei
+jedem Start heraus
+([warum nach einem Schnellladen nichts mehr aufgenommen wurde](#warum-nach-einem-schnellladen-nichts-mehr-aufgenommen-wurde)).
+Starte NoVR einmal über **Play**, damit das gepatchte Skript installiert wird.
 
-Falls die Konsole verfügbar ist, zeigt `bind e` die aktuelle Belegung. Wenn
-du **E** als Interaktionstaste verwendest und eine andere Funktion gebunden
-ist, stellt `bind e "+useextra"` die NoVR-Belegung wieder her. Fehlt der
-Mod-Befehl, prüfe die Installation. Der Versionsstempel in der getesteten
-Linux-Variante zeigt Monat, Tag und Uhrzeit. Vergleiche bei Verdacht auf einen
-alten Build die lokale `game/hlvr/scripts/vscripts/version.lua` mit dem
-`steam_deck`-Zweig. Sichere `game/hlvr/save` vor einer erneuten Mod-Installation.
+1. Prüfe, ob das Fadenkreuz in der Bildmitte gezeichnet wird. Fehlt es, ist
+   noch das alte Skript installiert: Installiere den Starter aus dem aktuellen
+   ZIP mit `sh scripts/prepare-half-life-alyx-launcher.sh --starter` erneut
+   und starte NoVR noch einmal.
+2. Gehe dicht an einen losen Gegenstand heran, ziele direkt darauf und drücke
+   **E**. Vor dem Tastendruck muss der Hinweis `[E] Pick Up/Drop Object`
+   erscheinen.
+3. Mit verfügbarer Konsole zeigt `bind e` die Belegung. Hat **E** eine andere
+   Funktion, stellt `bind e "+useextra"` die NoVR-Belegung wieder her.
 
-Wenn die Szene im bestehenden Spielstand weiter hängt, spiele ab einem
-früheren NoVR-Spielstand oder starte Kapitel 1 im Menü neu. So laufen die
-Laborsequenz und die anschließenden Ausrüstungstrigger regulär ab.
+Die Warnung **VR save not supported** allein sagt nichts darüber aus, ob der
+Spielstand im Headset-Modus entstanden ist. Bei einem vorhandenen NoVR-Stempel
+unterdrückt der aktuelle Patch diesen Fehlalarm.
 [Versionsdatei](https://github.com/HLANoVR/HLA-NoVR/blob/steam_deck/game/hlvr/scripts/vscripts/version.lua) ·
-[NoVR-Interaktion im Quellcode](https://github.com/HLANoVR/HLA-NoVR/blob/0d29fc0486f89b3da6fdbb2517c0a50638320e90/game/hlvr/scripts/vscripts/novr.lua#L1225)
+[NoVR-Schnellladen im Quellcode](https://github.com/HLANoVR/HLA-NoVR/blob/0d29fc0486f89b3da6fdbb2517c0a50638320e90/game/hlvr/scripts/vscripts/novr.lua#L1233)
 
 </details>
 
@@ -199,15 +254,23 @@ Laborsequenz und die anschließenden Ausrüstungstrigger regulär ab.
 | NoVR-Start über AnkerGames | **Play** öffnete das NoVR-Hauptmenü. Die Mod wurde im Test aus einem lokalen Archiv installiert. Der Download im Dialog wurde nicht getestet. |
 | NoVR-Kartenladen | Die Karten `a1_intro_world` und `a3_hotel_lobby_basement` wurden per Startargument geladen. |
 | NoVR-Untertitel | Der installierte Wrapper wurde mit `umu-run` und dem AnkerGames-Prefix aufgerufen. Auf der geladenen Karte erschien „Halte weiter Stellung.“ einmal im Bildschirm-HUD. |
+| VR-Start nach den Patches | Der Trockenlauf des Wrappers übergab `hlvr.exe` ohne NoVR-Optionen und führte das Patch-Skript nicht aus. Spielen mit Brille wurde nicht getestet. |
+| NoVR-Schnellladen auf einem NoVR-Spielstand | `quick.sav` in `a1_intro_world_2` wurde mit F9 geladen. `vr_enable_fake_vr` war 0, der Blick blieb 63 Grad nach unten, Fadenkreuz und Aufnahmehinweis fehlten. Nach `vr_enable_fake_vr 1` war der Blick waagerecht, das Fadenkreuz wurde gezeichnet und `[E] Pick Up/Drop Object` erschien an der Tasse. Das Aufnehmen selbst wurde in diesem Test nicht ausgelöst. |
+| VR-Warnung | Der installierte Patch wurde auf einer frischen `a1_intro_world` und auf einem NoVR-Spielstand geprüft: keine Warnungsentität. Ohne die `novr_precachemodels`-Bedingung, nur für diesen Test entfernt, erschien die Warnung wieder; ein Spielstand ohne NoVR-Stempel warnt also weiterhin. |
+| Von NoVR geschriebener Spielstand | `save novr_fresh_test` auf einer frischen NoVR-Karte speicherte `prop_hmd_avatar`, `hl_prop_vr_hand` und `point_hmd_anchor`; deshalb stufte die alte Prüfung NoVR-Spielstände als VR ein. |
 
 <details>
-<summary>Screenshots der geladenen Karte und des Untertitelfixes</summary>
+<summary>Screenshots der geladenen Karte, des Untertitelfixes und des Schnellladefixes</summary>
 
 ![Geladene erste Karte a1_intro_world im NoVR-Modus](../../../assets/half-life-alyx-novr-gameplay.jpg)
 
 ![Doppelte Untertitel vor dem Fix](../../../evidence/12-half-life-alyx-subtitles-double.jpg)
 
 ![Eine sichtbare Untertitelzeile nach dem Fix](../../../evidence/12-half-life-alyx-subtitles-fixed.jpg)
+
+![Nach F9: kein Fadenkreuz, kein Aufnahmehinweis, Kamera auf dem Boden](../../../assets/half-life-alyx-novr-quickload-before.jpg)
+
+![Gleicher Spielstand mit Fake-VR: Fadenkreuz und Aufnahmehinweis an der Tasse](../../../assets/half-life-alyx-novr-quickload-after.jpg)
 
 </details>
 

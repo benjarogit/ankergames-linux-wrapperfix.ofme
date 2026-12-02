@@ -494,3 +494,169 @@ The desktop window showed the NoVR version stamp and reached 1920 x 1080
 fullscreen without adding display arguments. A later in-game capture showed
 NoVR's warning about VR save files. Russell's object pickup and progression
 were not verified by this run.
+
+== Nothing could be picked up after F9 (2026-12-01 22:50-23:10) ==
+
+Report from the player: F9 loaded the save, Russell's lab could not be
+interacted with, and NoVR showed its VR-save warning. The session was already
+running with a Source 2 console port, so the state could be read live:
+
+  hlvr.exe -novid -netconport 22168 -netconpassword <redacted>
+           +sv_autosave 0 -novr -vsync +vr_enable_fake_vr 1
+           +cc_subtitles 1 +closecaption 1 +hlvr_closed_caption_type 1
+           +cc_spectator_only 1
+
+umu-run with the AnkerGames prefix, UMU-Proton-11.0-2e. Map a1_intro_world_2
+(Russell's lab). Save: hlvr/save/quick.sav, 8,507,922 B, 22:21.
+
+First reading (corrected below): the save is a VR save, because loading it
+restores three entity types that the map itself does not contain:
+
+  ent_find prop_hmd_avatar   'prop_hmd_avatar':'hmd_avatar' (entindex 684)
+                             model models/controller/vr_hmd.vmdl
+  ent_find point_hmd_anchor  'point_hmd_anchor':'' (entindex 683)
+  ent_find hl_prop_vr_hand   'hl_prop_vr_hand':'' (entindex 685 and 692)
+
+  grep -c in hlvr/maps/a1_intro_world_2.vpk:
+    prop_physics 2, prop_hmd_avatar 0, hl_prop_vr_hand 0, prop_handpose 0
+
+So the rig comes from the save, not from the map file. NoVR's
+player_activate handler finds prop_hmd_avatar and shows VR_SAVE_NOT_SUPPORTED;
+it does not change or remove the entity.
+
+Correction (23:24): the save is not a VR save. The class list alone cannot
+show that, because the fake-VR engine creates the same rig on every NoVR map.
+Two checks:
+
+  a) Fresh NoVR map, loaded from the menu with map a1_intro_world, no save:
+
+       ent_find prop_hmd_avatar   1 match (entindex 1666)
+       ent_find hl_prop_vr_hand   2 matches (1667, 1674)
+       ent_find point_hmd_anchor  1 match (1665)
+
+     The map introduced nothing and no save was loaded, so the engine created
+     them. They appear after player_activate: on that fresh map no unnamed
+     env_message exists (14 matches, all text_* from the mod), so the warning
+     did not fire.
+
+  b) save novr_fresh_test on that fresh map, then grep the new file:
+
+       prop_hmd_avatar 2, hl_prop_vr_hand 8, point_hmd_anchor 2,
+       novr_precachemodels 4
+
+     A save written by NoVR stores the engine's rig, so every NoVR save
+     contains prop_hmd_avatar. Every save in hlvr/save contains
+     novr_precachemodels (quick01 6, quick02 6, quick 13, autosave 13), i.e.
+     they were all written by NoVR - the warning on them was a false alarm
+     caused by the rig, not a VR origin.
+
+State after the load, read with the console:
+
+  vr_enable_fake_vr       0        <- the command line asked for 1
+  hud_draw_fixed_reticle  1
+  crosshair               0
+  mouse_disableinput      0
+  player_use_radius       34.554379
+  bind e                  "+useextra"
+  getpos                  setpos -1899.832886 -6.921143 147.094879;
+                          setang 63.667763 -93.844475 0.000000
+
+The pitch stayed at 63 degrees down while the yaw followed the mouse, the
+fixed reticle was not drawn and no use prompt appeared over the cup on the
+table (assets/half-life-alyx-novr-quickload-before.jpg).
+
+Cause, from novr.lua at 0d29fc0: the mod binds QUICK_LOAD to
+
+  vr_enable_fake_vr 0;vr_enable_fake_vr 0;load quick        (line 1233)
+
+and only GoToMainMenu (line 1236) touches the cvar as well. Nothing sets it
+back to 1, so every quickload leaves the flat player without fake VR.
+
+Setting it again in the running session:
+
+  vr_enable_fake_vr 1
+  -> getpos setang 0.00 -93.84 0, reticle drawn,
+     "[E] Pick Up/Drop Object" over the cup
+     (assets/half-life-alyx-novr-quickload-after.jpg)
+  -> vr_enable_fake_vr 1 a second time: no error, no change
+
+Sending +useextra and -useextra through the netconsole did not pick the cup
+up; a console command is not a held input, so this run did not verify the
+pickup itself.
+
+The installed novr.lua was byte-identical to the 0d29fc0 file except for the
+subtitle patch (diff: one hunk at cc_spectator_only), so the defect is in the
+current upstream Linux branch.
+
+Fix: the starter patch now also adds, to the gameplay branch of the same
+player_activate handler,
+
+  if not Convars:GetBool("vr_enable_fake_vr") then
+      SendToConsole("vr_enable_fake_vr 1")
+  end
+
+and changes the VR-save warning to
+
+  if Entities:FindByClassname(nil, "prop_hmd_avatar") and
+      not Entities:FindByName(nil, "novr_precachemodels") then
+
+Checked: the patch applies to the 0d29fc0 file and to the installed copy, a
+second run leaves the file unchanged (cmp), and `luac -p` reports the same
+pre-existing error in both the unpatched and the patched file (the mod uses a
+construct stock Lua 5.1 rejects), shifted by the nine inserted lines. Not
+checked: a playthrough with the patched script and a pickup by key press.
+
+== VR and NoVR starts, save modes (2026-12-01 23:13) ==
+
+The quickload patch must not reach a VR start, and a save from either mode has
+to load. Checked on the installed game:
+
+  novr.lua starts with the guard
+    if GlobalSys:CommandLineCheck("-novr") then
+  so the whole mod and its Linux patches only run in a NoVR start.
+  The addon (hlvr_addons/novr) is enabled only in the mod's -novr branch.
+
+Wrapper dry run, HLA_STARTER_DRY_RUN=1, same game copy:
+
+  HLA_STARTER_MODE=vr
+    command: [gamemoderun] [umu-run] [.../bin/win64/hlvr.exe]
+    -> no NoVR arguments, the patch script is not called
+
+  HLA_STARTER_MODE=novr
+    command: [gamemoderun] [umu-run] [.../bin/win64/hlvr.exe] [-novr] [-vsync]
+             [+vr_enable_fake_vr] [1] [+cc_subtitles] [1] [+closecaption] [1]
+             [+hlvr_closed_caption_type] [1] [+cc_spectator_only] [1]
+
+An initial save classification used prop_hmd_avatar. The following test
+corrected it to use the NoVR marker. Loading a genuine VR save in NoVR or
+loading a NoVR save with a headset was not verified.
+
+== VR save warning after the NoVR save check (2026-12-01 23:25-23:30) ==
+
+Patch: the warning now also requires that the save has no
+novr_precachemodels entity, which the mod spawns on every map after the check
+and which is therefore stored in every save NoVR wrote. A save from VR has
+the rig but not that entity.
+
+End-to-end, with the patched script installed and the game running:
+
+  vr_enable_fake_vr 0;load novr_fresh_test
+  -> player_activate ran with fake VR off
+  -> vr_enable_fake_vr = 1 afterwards (quickload patch works)
+  -> ent_find env_message: 14 matches, all named text_*, no warning entity
+
+Negative control, same save and script with only the novr_precachemodels
+condition removed:
+
+  -> 15 matches, including env_message with an empty name: the warning fired
+
+The control confirmed that the added condition suppresses the warning on
+the stamped NoVR save. An actual VR save was not used for this control.
+
+Starter: save classification corrected to the same marker. Before, every NoVR
+save was reported as VR because of the rig.
+
+  mode=novr ... save=novr:quick.sav
+
+Cleanup: the test save (novr_fresh_test.sav/.jpg) and the screenshots written
+during the tests were removed. video.txt is untouched (1920x1080 fullscreen).
