@@ -67,23 +67,12 @@ inside the mod’s existing `-novr` branch.
 [Subtitle fix](../../../scripts/half-life-alyx-novr-subtitles.py) ·
 [Screenshot after the fix](../../../evidence/12-half-life-alyx-subtitles-fixed.jpg)
 
-### Why a quickload stopped all pickups
+### Pickup problems after F9
 
-HLA-NoVR binds F9 to `vr_enable_fake_vr 0;vr_enable_fake_vr 0;load quick`.
-The binding switches fake VR off before the load and nothing switches it on
-again. Without fake VR the flat camera keeps the
-pitch it had when the key was pressed (63 degrees down in the test), the fixed
-reticle is not drawn and the use trace produces no prompt, so nothing can be
-picked up. Moving the mouse only changed the yaw.
-
-The starter changes the F9 binding in `novr.lua` to
-`vr_enable_fake_vr 1;load quick`. Fake VR is already active when the
-engine reads the save. Enabling it later during player activation in v3
-could move the camera outside the saved room. The starter removes that
-older patch when upgrading.
-[Patch script](../../../scripts/half-life-alyx-novr-subtitles.py) ·
-[Before the fix](../../../assets/half-life-alyx-novr-quickload-before.jpg) ·
-[After the fix](../../../assets/half-life-alyx-novr-quickload-after.jpg)
+One test after F9 showed problems with the camera and reticle. The camera
+changes in v3 and v4 were withdrawn. When upgrading, v5 restores the mod’s
+original F9 binding. Picking up objects is a separate issue and was not
+verified as fixed. [Test log](../../../evidence/12-half-life-alyx-steam.txt)
 
 ### Why NoVR warned about VR save files
 
@@ -102,7 +91,7 @@ warning with the marker check removed.
 
 ### Telling VR starts and NoVR starts apart
 
-The starter passes `-novr` for NoVR. All three patches run inside the mod’s
+The starter passes `-novr` for NoVR. The subtitle and warning patches run inside the mod’s
 existing `-novr` guard. A dry run confirmed that the VR launch has no NoVR
 arguments. Loading a NoVR save with a headset was not tested.
 
@@ -124,7 +113,7 @@ You need an AnkerGames installation of Alyx, `python3`, `curl`, and
 `kdialog` or `zenity` for the dialogs. The Steam fix
 needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
-1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v4/alyx-linux-fix.zip) and extract it.
+1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v5/alyx-linux-fix.zip) and extract it.
    The ZIP contains only the five setup scripts. Open the extracted folder
    containing `scripts/`.
 2. Close AnkerGames completely so the launcher does not overwrite its
@@ -216,21 +205,11 @@ you press **Play**.
 <details>
 <summary>E does not pick up objects in Russell’s lab</summary>
 
-In the tested case this started with **F9**. A quickload switches fake VR
-off, and in that state the reticle and the pickup prompt disappear and the
-camera keeps the pitch it had when the key was pressed. The current starter
-updates the F9 binding on launch
-([why a quickload stopped all pickups](#why-a-quickload-stopped-all-pickups)).
-Start NoVR once through **Play** so the patched script is installed.
-
-1. Check that the reticle is drawn in the middle of the screen. If it is
-   missing, check that you have the current starter. You can reinstall it
-   from the current ZIP with `sh scripts/prepare-half-life-alyx-launcher.sh --starter`
-   and start NoVR again.
-2. Move close to a loose object, aim directly at it and press **E**. The
-   prompt `[E] Pick Up/Drop Object` must appear before the key does anything.
-3. With the console available, `bind e` shows the binding. If **E** has
-   another binding, `bind e "+useextra"` restores the NoVR binding.
+Check that you can move and look around normally. Move close to a loose
+object, aim at it and press **E**. If the prompt appears and nothing happens,
+try the same object from a NoVR save made before Russell’s request. If the
+console is available, `bind e` shows the binding. The mod uses `+useextra`
+by default.
 
 The **VR save not supported** warning alone does not establish how the
 save was created. The patch suppresses this false warning when the save

@@ -68,23 +68,13 @@ im vorhandenen `-novr`-Zweig der Mod.
 [Untertitelfix](../../../scripts/half-life-alyx-novr-subtitles.py) ·
 [Screenshot nach dem Fix](../../../evidence/12-half-life-alyx-subtitles-fixed.jpg)
 
-### Warum nach einem Schnellladen nichts mehr aufgenommen wurde
+### Greifproblem nach F9
 
-HLA-NoVR belegt F9 mit `vr_enable_fake_vr 0;vr_enable_fake_vr 0;load quick`.
-Die Belegung schaltet Fake-VR vor dem Laden aus, und nichts schaltet es danach
-wieder ein. Ohne Fake-VR behält die flache Kamera die Blickneigung beim
-Tastendruck (im Test 63 Grad nach unten), das feste Fadenkreuz fehlt und die
-Benutzungsspur erzeugt keinen Hinweis. Deshalb lässt sich nichts aufnehmen;
-die Maus änderte nur die Blickrichtung.
-
-Der Starter ändert die F9-Belegung in `novr.lua` auf
-`vr_enable_fake_vr 1;load quick`. Fake-VR ist damit bereits aktiv, wenn
-die Engine den Spielstand liest. Das nachträgliche Einschalten bei der
-Spieleraktivierung in v3 konnte die Kamera aus dem gespeicherten Raum
-versetzen. Beim Aktualisieren entfernt der Starter diesen älteren Patch.
-[Patch-Skript](../../../scripts/half-life-alyx-novr-subtitles.py) ·
-[Vor dem Fix](../../../assets/half-life-alyx-novr-quickload-before.jpg) ·
-[Nach dem Fix](../../../assets/half-life-alyx-novr-quickload-after.jpg)
+Bei einem Test nach F9 waren Blick und Fadenkreuz gestört. Die
+Kamera-Eingriffe aus v3 und v4 wurden zurückgenommen. V5 stellt beim
+Aktualisieren die ursprüngliche F9-Belegung der Mod wieder her. Das Greifen
+selbst ist ein eigener Fehler und wurde nicht als behoben bestätigt.
+[Testprotokoll](../../../evidence/12-half-life-alyx-steam.txt)
 
 ### Warum NoVR vor VR-Spielständen warnte
 
@@ -104,7 +94,7 @@ nicht mehr aus. Im Gegentest erschien sie ohne die Stempelprüfung wieder.
 
 ### VR-Starts und NoVR-Starts unterscheiden
 
-Der Starter übergibt `-novr` für NoVR. Alle drei Patches laufen innerhalb der
+Der Starter übergibt `-novr` für NoVR. Die Untertitel- und Warnungspatches laufen innerhalb der
 vorhandenen `-novr`-Prüfung der Mod. Ein Trockenlauf bestätigte den VR-Start
 ohne NoVR-Argumente. Das Laden eines NoVR-Spielstands mit VR-Brille wurde
 hier nicht geprüft.
@@ -128,7 +118,7 @@ Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
 Steam-Fix brauchst du `7z` oder `bsdtar`. Wenn du NoVR installieren willst,
 brauchst du `bsdtar` aus libarchive.
 
-1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v4/alyx-linux-fix.zip) herunter und entpacke es.
+1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v5/alyx-linux-fix.zip) herunter und entpacke es.
    Das Paket enthält nur die fünf Installationsskripte. Öffne den entpackten
    Ordner, in dem `scripts/` liegt.
 2. Beende AnkerGames vollständig, damit der Launcher seine Konfiguration beim
@@ -222,22 +212,12 @@ wieder im Fenster erscheinen.
 <details>
 <summary>E greift keine Gegenstände in Russells Labor</summary>
 
-Im getesteten Fall begann das mit **F9**. Die ursprüngliche F9-Belegung
-schaltet Fake-VR aus. In diesem Zustand kann die Kamera ihre Blickneigung
-behalten und der Aufnahmehinweis ausbleiben. Der aktuelle Starter korrigiert
-die F9-Belegung
-([warum nach einem Schnellladen nichts mehr aufgenommen wurde](#warum-nach-einem-schnellladen-nichts-mehr-aufgenommen-wurde)).
-Starte NoVR einmal über **Play**, damit das gepatchte Skript installiert wird.
-
-1. Prüfe, ob das Fadenkreuz in der Bildmitte gezeichnet wird. Fehlt es,
-   prüfe, ob der aktuelle Starter installiert ist. Du kannst ihn aus dem
-   aktuellen ZIP mit `sh scripts/prepare-half-life-alyx-launcher.sh --starter` erneut
-   und starte NoVR noch einmal.
-2. Gehe dicht an einen losen Gegenstand heran, ziele direkt darauf und drücke
-   **E**. Vor dem Tastendruck muss der Hinweis `[E] Pick Up/Drop Object`
-   erscheinen.
-3. Mit verfügbarer Konsole zeigt `bind e` die Belegung. Hat **E** eine andere
-   Funktion, stellt `bind e "+useextra"` die NoVR-Belegung wieder her.
+Prüfe zuerst, ob du dich normal bewegen und umsehen kannst. Gehe dicht an
+einen losen Gegenstand heran, ziele direkt darauf und drücke **E**. Wenn der
+Hinweis erscheint und trotzdem nichts passiert, probiere denselben Gegenstand
+mit einem früheren NoVR-Spielstand vor der Aufforderung. Falls die Konsole
+verfügbar ist, zeigt `bind e` die Belegung. Die Mod verwendet standardmäßig
+`+useextra`.
 
 Die Warnung **VR save not supported** allein sagt nichts darüber aus, ob der
 Spielstand im Headset-Modus entstanden ist. Bei einem vorhandenen NoVR-Stempel

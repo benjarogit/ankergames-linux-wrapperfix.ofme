@@ -11,9 +11,8 @@
 #   1. the language the emulator reports (the languages this build ships)
 #   2. what to start:
 #        VR start      the Steam fix, no NoVR flags        (needs a headset)
-#        NoVR start    adds -novr -vsync +vr_enable_fake_vr 1, switches the
-#                      subtitles on before the caption panel exists and keeps
-#                      fake VR on after a quickload
+#        NoVR start    adds -novr -vsync +vr_enable_fake_vr 1 and applies the
+#                      subtitle and save-warning patches
 #        Install/Update NoVR  installs the current Steam Deck/Linux branch
 #        Apply fix     runs the Steam fix if steam_api64.dll is still Valve's
 #

@@ -674,3 +674,17 @@ and removes the previous player_activate change when upgrading from v3.
 A fresh patch and an upgrade from v3 produced byte-identical Lua on both
 LF and CRLF copies of upstream 0d29fc0. The subtitle and save marker patches
 are retained.
+
+== Rollback of quickload camera changes (2026-12-02) ==
+
+The v3 and v4 changes to fake-VR activation and the F9 binding were
+withdrawn. A live test restored the saved room when fake VR was kept on,
+but startup had left the fake-VR movement cvars at zero. A console
+position test also enabled noclip in the diagnostic session. Noclip was
+turned off before closing the session. Picking up the lab object and
+completing Russell's sequence were not verified.
+
+v5 still applies the subtitle fix and the NoVR-marker check for the
+save warning. It restores the upstream quickload binding on upgrade from
+v3 or v4. A fresh patch and upgrades from both releases produced identical
+Lua with LF and CRLF line endings.

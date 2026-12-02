@@ -1,13 +1,8 @@
 """Apply the AnkerGames fixes to an installed HLA-NoVR mod.
 
-All three changes are made inside the mod's existing -novr branch, so VR mode keeps
-the stock behaviour:
-
-* single subtitle HUD - the spectator and the VR panel both drew the caption
-* fake VR during a quickload - keep it enabled before the save is loaded so
-  the engine restores the camera in the right place
-* the VR save warning - the fake-VR engine creates prop_hmd_avatar on every
-  NoVR map and the save stores it, so the mod warned on its own saves
+Keep the screen subtitle HUD and avoid a false VR-save warning when a
+save carries the NoVR marker. Remove quickload changes from older versions
+of this wrapper. All edits are inside the existing -novr branch.
 """
 
 import os
@@ -42,14 +37,9 @@ def fix_subtitles(content):
     return patched
 
 
-def fix_quickload(content):
-    """Enable fake VR before restoring the saved camera and player state."""
-    if QUICKLOAD_MARKER in content:
-        return content
-
+def restore_quickload(content):
+    """Remove earlier wrapper changes to F9 and fake-VR activation."""
     if OLD_QUICKLOAD_MARKER in content:
-        # v3 toggled fake VR during player activation. That can move the camera
-        # out of the saved room. Remove only the block that v3 inserted.
         old_patch = re.compile(
             rb'^[ \t]*' + re.escape(OLD_QUICKLOAD_MARKER) + rb'\r?\n'
             rb'(?:[ \t]*--[^\r\n]*\r?\n){3}'
@@ -60,18 +50,17 @@ def fix_quickload(content):
         if count != 1:
             raise ValueError("the previous quickload patch does not match v3")
 
-    original = re.compile(
-        rb'^([ \t]*)(SendToConsole\("bind " \.\. QUICK_LOAD \.\. " \\")'
-        rb'vr_enable_fake_vr 0;vr_enable_fake_vr 0;load quick(\\""\))(\r?\n)',
-        re.M)
-    replacement = (
-        rb'\1' + QUICKLOAD_MARKER + rb'\4'
-        rb'\1\2vr_enable_fake_vr 1;load quick\3\4'
-    )
-    patched, count = original.subn(replacement, content)
-    if count != 1:
-        raise ValueError("the mod does not have the expected quickload binding")
-    return patched
+    if QUICKLOAD_MARKER in content:
+        old_binding = re.compile(
+            rb'^[ \t]*' + re.escape(QUICKLOAD_MARKER) + rb'\r?\n'
+            rb'([ \t]*SendToConsole\("bind " \.\. QUICK_LOAD \.\. " \\")'
+            rb'vr_enable_fake_vr 1;load quick(\\""\)\r?\n)', re.M)
+        content, count = old_binding.subn(
+            rb'\1vr_enable_fake_vr 0;vr_enable_fake_vr 0;load quick\2', content)
+        if count != 1:
+            raise ValueError("the previous quickload binding does not match v4")
+
+    return content
 
 
 def fix_vr_save_check(content):
@@ -111,7 +100,7 @@ def fix_scripts(game):
         raise ValueError(f"{script} does not have the expected NoVR guard")
 
     try:
-        patched = fix_vr_save_check(fix_quickload(fix_subtitles(content)))
+        patched = fix_vr_save_check(fix_subtitles(restore_quickload(content)))
     except ValueError as error:
         raise ValueError(f"{script}: {error}") from error
     if patched == content:
