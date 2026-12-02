@@ -959,3 +959,31 @@ without another check. Declining, offline lookup and a damaged download
 all reached the launcher stub using v10. The damaged download showed an
 error and was not activated. The forced NoVR dry run skipped the check.
 Game launch: launcher command simulated. Map load: not exercised.
+
+== Crouch-jump prompt at the Quarantine Zone window (v11) ==
+
+The original window route uses traversal_window_mantle_hint_trigger.
+The map enables it while the green puzzle crate overlaps the filtered
+trigger. HLA-NoVR connected its callback only on a fresh map start.
+The window approach now starts the desktop hint on fresh and restored
+maps regardless of crate placement. The previous lab hint also uses
+the corrected display path. In the runtime check, an entity created with
+a message key was present without visible custom text. The display is
+now populated with SetText before Display and uses channel 5. The mod
+refreshes the wrist-pocket HUD on channel 4.
+
+Game launch: v11 starter, forced German NoVR mode, real AnkerGames Wine
+prefix and UMU runtime. The game reached the desktop main menu.
+Map load: with autosaving disabled, loaded the existing quick.sav into
+a2_quarantine_entrance. The new hint entity was absent at the saved
+location inside the building. In the test session the console placed
+the player on the balcony without moving the crate. The German prompt
+with Leertaste and Strg appeared in the game window. See
+12-half-life-alyx-window-hint.jpg. SHA-256 matched for all nine save
+files present before the diagnostic launches.
+
+LuaJIT checks covered the exterior and interior sides, the lower
+floor, the English and German choices, custom key labels, retry after
+entity creation failure, a fresh upstream script, an upgrade from v10,
+and repeated application with LF and CRLF. The lab hint uses the same
+display function. Russell's scene and the crate pickup were not replayed.

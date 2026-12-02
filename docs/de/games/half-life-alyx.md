@@ -5,7 +5,8 @@
 Diese Seite dokumentiert einen Fix für Half-Life: Alyx (AnkerGames-Spiel 265)
 unter Linux. AnkerGames kann den Befund und die getestete Lösung als Vorlage
 für eine eigene Umsetzung nutzen. Mit den Skripten aus diesem Repository
-können Spieler Alyx über **Play** starten.
+können Spieler Alyx über **Play** starten. Die Skripte korrigieren außerdem
+einzelne Interaktionen und Spielhinweise in HLA-NoVR.
 
 | Du möchtest | Abschnitt |
 | --- | --- |
@@ -111,6 +112,16 @@ mode=novr lang=german fix=1 novr=1 save=novr:quick.sav
 NoVR-Stempel. Ohne beide Merkmale meldet der Starter `unknown`, ohne
 passende Datei `none`.
 
+### Warum der Hinweis am Fenster in der Quarantänezone fehlte
+
+HLA-NoVR verbindet den Hinweis zum Ducksprung beim frischen Kartenstart mit
+dem Auslöser der Karte. Die Karte schaltet diesen Auslöser nur frei, wenn
+die grüne Kiste unter dem Fenster steht. Ab v11 zeigt der Starter auf dem
+Balkon vor dem Fenster einen NoVR-Hinweis mit den eingestellten Tasten an.
+Er erscheint auf Deutsch oder Englisch und auch nach dem Laden eines
+bestehenden Spielstands in der Nähe. Die Kiste muss dafür nicht bewegt werden.
+[Screenshot aus dem Spiel](../../../evidence/12-half-life-alyx-window-hint.jpg)
+
 ## Gemeinsame Einrichtung
 
 Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
@@ -118,7 +129,7 @@ Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
 Steam-Fix brauchst du `7z` oder `bsdtar`. Wenn du NoVR installieren willst,
 brauchst du `bsdtar` aus libarchive.
 
-1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v10/alyx-linux-fix.zip) herunter und entpacke es.
+1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v11/alyx-linux-fix.zip) herunter und entpacke es.
    Das Paket enthält nur die fünf Installationsskripte. Öffne den entpackten
    Ordner, in dem `scripts/` liegt.
 2. Beende AnkerGames vollständig, damit der Launcher seine Konfiguration beim
@@ -187,8 +198,18 @@ Update-Prüfung gilt für die Skripte des Linux-Fixes. Die Mod installierst du
    (HLA-NoVR)**. Bei späteren Starts kannst du diesen Modus direkt wählen.
 3. Im Hauptmenü erkennst du die aktive Mod an **NOVR Version**. Wenn du von
    VR wechselst, beginne ein neues Spiel. Bestehende NoVR-Spielstände kannst
-   du fortsetzen. Die Korrekturen für doppelte Untertitel und für das
-   Schnellladen werden beim NoVR-Start automatisch angewendet.
+   du fortsetzen.
+
+Bei **Start without VR (HLA-NoVR)** wendet der Starter diese Korrekturen
+automatisch an.
+
+- Eine Untertitelanzeige und keine falsche VR-Warnung bei NoVR-Spielständen.
+- Ursprüngliche **F9**-Belegung der Mod nach früheren Fixes wiederherstellen.
+- Greifhilfe und Spielhinweis für die Scout-Figur in Russells Labor.
+- Korrigierter Ursprung der Pistolenschüsse im getesteten Alyx-Build.
+- Hinweis zum Ducksprung am Fenster in Kapitel 2. Drücke bei Standardbelegung
+  zuerst **Leertaste** und halte dann in der Luft **Strg**, während du dich
+  durch das Fenster bewegst.
 
 ![Alyx-Hauptmenü nach dem Start in NoVR über AnkerGames](../../../assets/half-life-alyx-novr-menu-launcher.jpg)
 

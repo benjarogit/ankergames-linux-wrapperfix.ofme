@@ -5,7 +5,7 @@
 This page documents a Linux fix for Half-Life: Alyx (AnkerGames game 265).
 AnkerGames can use the findings and tested fix as a reference for its own
 implementation. The scripts in this repository let players start Alyx
-from **Play**.
+from **Play** and apply fixes for specific HLA-NoVR interactions and prompts.
 
 | What you want to do | Section |
 | --- | --- |
@@ -107,13 +107,23 @@ mode=novr lang=german fix=1 novr=1 save=novr:quick.sav
 avatar without the NoVR marker. The starter logs `unknown` when neither is
 present and `none` when there is no matching file.
 
+### Why the Quarantine Zone window hint was missing
+
+HLA-NoVR connects its crouch-jump tutorial during a fresh map start.
+The map enables that tutorial trigger only while the green crate is in
+position below the window. In v11 the starter adds a NoVR hint on the
+balcony outside the window. It displays the configured jump and crouch
+keys in German or English, works when loading an existing save nearby,
+and does not require the crate to be moved.
+[In-game screenshot](../../../evidence/12-half-life-alyx-window-hint.jpg)
+
 ## Shared setup
 
 You need an AnkerGames installation of Alyx, `python3`, `curl`, and
 `kdialog` or `zenity` for the dialogs. The Steam fix
 needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
-1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v10/alyx-linux-fix.zip) and extract it.
+1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v11/alyx-linux-fix.zip) and extract it.
    The ZIP contains only the five setup scripts. Open the extracted folder
    containing `scripts/`.
 2. Close AnkerGames completely so the launcher does not overwrite its
@@ -180,9 +190,17 @@ through **Install HLA-NoVR first**.
 2. When the mode selection returns, choose **Start without VR (HLA-NoVR)**.
    On subsequent launches you can choose this mode directly.
 3. Check for **NOVR Version** in the main menu. Start a new game when
-   switching from VR. You can continue an existing NoVR save. The patches for
-   duplicate subtitles and for the quickload are applied automatically when
-   starting NoVR.
+   switching from VR. You can continue an existing NoVR save.
+
+The starter applies these HLA-NoVR fixes automatically when you choose
+**Start without VR (HLA-NoVR)**.
+
+- Use one subtitle display and avoid the false VR warning for NoVR saves.
+- Restore the mod's original **F9** quickload binding after older fixes.
+- Provide a pickup fallback and a prompt for the Scout figure in Russell's lab.
+- Correct the pistol shot origin on the tested Alyx build.
+- Show the crouch-jump prompt at the chapter 2 window. With the default
+  bindings, press **Space**, then hold **Ctrl** in the air as you move through.
 
 ![Alyx main menu after starting NoVR through AnkerGames](../../../assets/half-life-alyx-novr-menu-launcher.jpg)
 

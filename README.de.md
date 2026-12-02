@@ -4,7 +4,7 @@
 
 ## Aktuelles Linux-Problem
 
-- [Half-Life: Alyx (265)](docs/de/games/half-life-alyx.md) · Bricht auf dem Valve-Logo mit „Steam networking sockets“ ab. Lokaler Steam-API-Fix, die NoVR-Mod und ein Play-Dialog, der bei jedem Start VR oder NoVR und die Sprache fragt. [Download und Installation](docs/de/games/half-life-alyx.md#gemeinsame-einrichtung)
+- [Half-Life: Alyx (265)](docs/de/games/half-life-alyx.md) · Behebt den Fehler „Steam networking sockets“ am Valve-Logo. Enthält eine Sprach- und VR/NoVR-Auswahl über **Play**, die optionale Installation von HLA-NoVR sowie Korrekturen an einzelnen NoVR-Interaktionen und Spielhinweisen. [Download und Installation](docs/de/games/half-life-alyx.md#gemeinsame-einrichtung)
 
 <details>
 <summary>Umgesetzt in Anker Launcher 0.1.34</summary>

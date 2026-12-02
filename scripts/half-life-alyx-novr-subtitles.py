@@ -2,7 +2,8 @@
 
 Keep the screen subtitle HUD and avoid a false VR-save warning when a
 save carries the NoVR marker. Restore the upstream quickload binding and
-provide an interaction fallback for the Scout figure in Russell's lab.
+provide an interaction fallback for the Scout figure in Russell's lab
+and a crouch-jump hint at the Quarantine Zone window.
 All edits are inside the existing -novr branch.
 """
 
@@ -28,6 +29,7 @@ OLD_QUICKLOAD_MARKER = b'-- AnkerGames quickload fix: F9 switches vr_enable_fake
 VR_SAVE_MARKER = b'-- AnkerGames NoVR save check'
 SCOUT_MARKER = b'-- AnkerGames Russell lab pickup'
 SCOUT_HINT_MARKER = b'-- AnkerGames Russell lab hint'
+WINDOW_HINT_MARKER = b'-- AnkerGames Quarantine Zone window hint'
 
 # Windows server.dll from the Alyx build used to reproduce the NoVR issue.
 # The pistol calls the player virtual method at +0xa88 for its shot origin.
@@ -132,6 +134,16 @@ SCOUT_SCRIPT = br'''
         trackScout(player, figure, holder)
     end, "", 0)
 '''
+LEGACY_SCOUT_HINT_DISPLAY = br'''                local hint = SpawnEntityFromTableSynchronous("game_text", {
+                    message = message, spawnflags = 1, channel = 4,
+                    x = -1, y = 0.68, effect = 0, color = "230 230 230",
+                    fadein = 0.1, fadeout = 0.3, holdtime = 7
+                })
+                if hint then
+                    DoEntFireByInstanceHandle(hint, "Display", "", 0, player, player)
+                    DoEntFireByInstanceHandle(hint, "Kill", "", 8, nil, nil)
+                end
+                hintShown = true'''
 SCOUT_HINT_SCRIPT = br'''
     -- AnkerGames Russell lab hint
     local function watchScoutScene(player)
@@ -149,19 +161,52 @@ SCOUT_HINT_SCRIPT = br'''
                 if GlobalSys:CommandLineCheck("-ankergames-german") then
                     message = key .. " Scout-Figur aufnehmen und auf den Holotisch legen."
                 end
-                local hint = SpawnEntityFromTableSynchronous("game_text", {
-                    message = message, spawnflags = 1, channel = 4,
-                    x = -1, y = 0.68, effect = 0, color = "230 230 230",
-                    fadein = 0.1, fadeout = 0.3, holdtime = 7
-                })
-                if hint then
-                    DoEntFireByInstanceHandle(hint, "Display", "", 0, player, player)
-                    DoEntFireByInstanceHandle(hint, "Kill", "", 8, nil, nil)
-                end
-                hintShown = true
+                hintShown = showNoVRHint(player, message, 7)
             end
             return 0.25
         end, "WatchScoutScene", 0.25)
+    end
+'''
+WINDOW_HINT_SCRIPT = br'''
+    -- AnkerGames Quarantine Zone window hint
+    local function showNoVRHint(player, message, seconds)
+        -- NoVR refreshes the wrist-pocket HUD on channel 4.
+        local hint = SpawnEntityFromTableSynchronous("game_text", {
+            targetname = "ankergames_guidance_hint", spawnflags = "1", channel = 5,
+            x = -1, y = 0.68, effect = 0, color = "230 230 230",
+            fadein = 0.1, fadeout = 0.3, holdtime = seconds
+        })
+        if not hint then return false end
+        DoEntFireByInstanceHandle(hint, "SetText", message, 0, player, player)
+        DoEntFireByInstanceHandle(hint, "Display", "", 0.05, player, player)
+        DoEntFireByInstanceHandle(hint, "Kill", "", seconds + 1, nil, nil)
+        return true
+    end
+
+    local function watchQuarantineWindow(player)
+        -- Use the map's traversal window and its exterior direction. The
+        -- original hint volume is enabled only while the puzzle crate is in place.
+        local window = Vector(-2219, 2808, 192)
+        player:SetThink(function()
+            local offset = player:GetOrigin() - window
+            if offset.z < -32 or offset.z > 76 or
+                offset.x * offset.x + offset.y * offset.y > 160 * 160 or
+                offset.x * 76 + offset.y * 92 <= 0 then
+                return 0.25
+            end
+
+            local jump = string.upper(JUMP)
+            local crouch = string.upper(CROUCH)
+            local message
+            if GlobalSys:CommandLineCheck("-ankergames-german") then
+                if jump == "SPACE" then jump = "Leertaste" end
+                if crouch == "CTRL" then crouch = "Strg" end
+                message = "Ins Fenster springen mit [" .. jump .. "] und in der Luft [" .. crouch .. "] halten."
+            else
+                message = "Jump through the window with [" .. jump .. "] and hold [" .. crouch .. "] in midair."
+            end
+            if not showNoVRHint(player, message, 8) then return 0.25 end
+        end, "WatchQuarantineWindow", 0.25)
     end
 '''
 
@@ -290,6 +335,40 @@ def fix_russell_hint(content):
     return content.replace(activation, activation_with_hint, 1)
 
 
+def fix_quarantine_window_hint(content):
+    """Display the window hint on approach, including after loading a save."""
+    if WINDOW_HINT_MARKER in content:
+        return content
+
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    early_hint = b'    ' + SCOUT_HINT_MARKER
+    callback = b'    function ShowCrouchJumpTutorial()'
+    setup = newline.join((
+        b'                if GetMapName() == "a2_quarantine_entrance" then',
+        b'                    if not loading_save_file then',
+        b'                        -- Default Junction Rotations',
+    ))
+    redirect = newline.join((
+        b'                        ent = Entities:FindByName(nil, "28677_hint_mantle_delay")',
+        b'                        ent:RedirectOutput("OnTrigger", "ShowCrouchJumpTutorial", ent)',
+        b'', b'',
+    ))
+    if any(content.count(anchor) != 1 for anchor in (early_hint, callback, setup, redirect)):
+        raise ValueError("the mod does not have the expected Quarantine Zone window tutorial")
+
+    hint = WINDOW_HINT_SCRIPT.strip(b'\n').replace(b'\n', newline)
+    # An existing save may still connect the original callback to the relay.
+    skip_saved_redirect = b'        if GetMapName() == "a2_quarantine_entrance" then return end'
+    content = content.replace(early_hint, hint + newline * 2 + early_hint, 1)
+    content = content.replace(
+        LEGACY_SCOUT_HINT_DISPLAY.replace(b'\n', newline),
+        b'                hintShown = showNoVRHint(player, message, 7)', 1)
+    content = content.replace(callback, callback + newline + skip_saved_redirect, 1)
+    content = content.replace(redirect, b'', 1)
+    start = b'                    watchQuarantineWindow(Entities:GetLocalPlayer())'
+    return content.replace(setup, setup.replace(newline, newline + start + newline, 1), 1)
+
+
 def fix_scripts(game):
     script = game / "hlvr/scripts/vscripts/novr.lua"
     content = script.read_bytes()
@@ -302,6 +381,7 @@ def fix_scripts(game):
         patched = fix_vr_save_check(patched)
         patched = fix_russell_pickup(patched)
         patched = fix_russell_hint(patched)
+        patched = fix_quarantine_window_hint(patched)
     except ValueError as error:
         raise ValueError(f"{script}: {error}") from error
     if patched == content:
