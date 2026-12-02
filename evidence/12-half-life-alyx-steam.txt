@@ -939,3 +939,10 @@ console, and infinite ammo was disabled for the final shots.
 The starter verifies the server module SHA-256 and the original call
 instruction before changing the mapped code in its own NoVR launch.
 The installed server.dll and the original save files were unchanged.
+
+Player confirmation: with v9, the player replayed Russell's lab,
+picked up the pistol and magazine, and broke the courtyard padlock on
+their first regular shot. The game log records the subsequent transition
+to a2_quarantine_entrance. The player still reported the floating glove
+and intermittent magazine pickup. The transition confirms progression
+past the gate. It does not verify the later rail crossing.

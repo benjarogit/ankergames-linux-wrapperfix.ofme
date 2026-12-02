@@ -167,6 +167,11 @@ needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
    duplicate subtitles and for the quickload are applied automatically when
    starting NoVR.
 
+The normal start uses the installed scripts and does not check GitHub for
+updates. To install a newer Linux fix release, close AnkerGames, extract
+the new script package from [step 1](#shared-setup), and run
+`sh scripts/prepare-half-life-alyx-launcher.sh --starter` from it.
+
 ![Alyx main menu after starting NoVR through AnkerGames](../../../assets/half-life-alyx-novr-menu-launcher.jpg)
 
 <details>

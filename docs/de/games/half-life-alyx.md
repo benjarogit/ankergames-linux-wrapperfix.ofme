@@ -172,6 +172,12 @@ brauchst du `bsdtar` aus libarchive.
    du fortsetzen. Die Korrekturen für doppelte Untertitel und für das
    Schnellladen werden beim NoVR-Start automatisch angewendet.
 
+Der normale Spielstart verwendet die bereits installierten Skripte und
+prüft GitHub nicht auf Updates. Um ein neues Linux-Fix-Release zu
+installieren, beende AnkerGames, entpacke das neue Skriptpaket aus
+[Schritt 1](#gemeinsame-einrichtung) und führe daraus
+`sh scripts/prepare-half-life-alyx-launcher.sh --starter` aus.
+
 ![Alyx-Hauptmenü nach dem Start in NoVR über AnkerGames](../../../assets/half-life-alyx-novr-menu-launcher.jpg)
 
 <details>
