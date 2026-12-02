@@ -1193,3 +1193,24 @@ The test did not fix switching back to a weapon with 0/0 ammo.
 
 Shutdown. The diagnostic game exited. All 25 save and thumbnail hashes
 matched.
+
+== Empty weapon selection and multitool release (2026-12-02) ==
+
+Launch. The standalone HLA-NoVR wrapper proposed in upstream PR 327
+started through UMU-Proton without the AnkerGames dialogs. Both
+hash-checked weapon-selection patches and both earlier patch groups applied.
+
+Map load. The user's quicksave loaded a2_headcrabs_tunnel. The empty
+pistol icon was visible in the selector after key 2. At 0/0 the weapon
+could be held again. The slot and attack commands selected both the
+empty pistol and the empty shotgun from the multitool. Physical
+confirmation with the mouse sometimes still left the multitool active.
+The screenshot and runtime viewmodel confirmed the empty shotgun.
+
+The regular native mouse-release alias remained installed after a
+multitool press and an input release during a KDE desktop switch.
+This covers the removed one-shot alias override. It does not identify
+every cause of the reported intermittent selector problem.
+
+Shutdown. The diagnostic game exited. All 25 save and thumbnail hashes
+matched.

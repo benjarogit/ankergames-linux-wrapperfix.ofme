@@ -65,6 +65,10 @@ WEAPON_ORIGIN_PATCHES = tuple(
     (offset, WEAPON_SHOT_ORIGINAL, WEAPON_SHOT_EYE)
     for offset in (0xa27516, 0x854551, 0x854a17)
 )
+# Player weapon switching can continue past the empty-ammo check.
+EMPTY_WEAPON_SWITCH_PATCH = (0x324d32, bytes.fromhex("75 66"), bytes.fromhex("eb 66"))
+# Keep the client weapon selection visibility check and allow an empty entry.
+EMPTY_WEAPON_SELECTION_PATCH = (0x533036, bytes.fromhex("74 08"), bytes.fromhex("90 90"))
 
 # Windows client.dll for the same build. A NoVR save can restore a VR
 # avatar while the active weapon still uses the desktop ammo counter.
@@ -665,6 +669,13 @@ def fix_health_station_hint(content):
     return content.replace(setup, setup.replace(start, start + newline + watch, 1), 1)
 
 
+def fix_multitool_attack_release(content):
+    # The multitool already releases +iv_attack immediately. Keep the next
+    # physical release paired even if an intervening focus change lost a key-up.
+    reset_alias = br'SendToConsole("alias -customattack \"alias -customattack -iv_attack\"")'
+    return re.sub(rb"^[ \t]*" + re.escape(reset_alias) + rb"\r?\n", b"", content, flags=re.M)
+
+
 def fix_duplicate_resin_pickup_notice(content):
     """Hide the pickup count when the restored spectator HUD shows polymer."""
     guard = b'if not GlobalSys:CommandLineCheck("-ankergames-polymer-hud") or'
@@ -710,6 +721,7 @@ def fix_scripts(game):
         patched = fix_supply_pickup(patched)
         patched = fix_train_bar_hint(patched)
         patched = fix_health_station_hint(patched)
+        patched = fix_multitool_attack_release(patched)
     except ValueError as error:
         raise ValueError(f"{script}: {error}") from error
     use = script.with_name("useextra.lua")
@@ -941,18 +953,25 @@ def launch_with_novr_fixes(game, command):
     modules = game / "hlvr/bin/win64"
     fixes = (
         ("weapon origins", modules / "server.dll", WEAPON_SERVER_HASH, WEAPON_ORIGIN_PATCHES),
+        ("empty weapon switching", modules / "server.dll", WEAPON_SERVER_HASH,
+         (EMPTY_WEAPON_SWITCH_PATCH,)),
+        ("empty weapon selection", modules / "client.dll", HUD_CLIENT_HASH,
+         (EMPTY_WEAPON_SELECTION_PATCH,)),
         ("gameplay HUD", modules / "client.dll", HUD_CLIENT_HASH, HUD_PATCHES),
     )
     pending = {}
+    identities = {}
     for label, module, expected, patches in fixes:
-        try:
-            with module.open("rb") as file:
-                file_stat = os.fstat(file.fileno())
-                identity = (os.major(file_stat.st_dev), os.minor(file_stat.st_dev), file_stat.st_ino)
-                digest = hashlib.sha256(file.read()).hexdigest()
-        except OSError:
-            continue
-        if digest == expected:
+        if module not in identities:
+            identities[module] = None
+            try:
+                with module.open("rb") as file:
+                    file_stat = os.fstat(file.fileno())
+                    if hashlib.sha256(file.read()).hexdigest() == expected:
+                        identities[module] = (os.major(file_stat.st_dev), os.minor(file_stat.st_dev), file_stat.st_ino)
+            except OSError:
+                continue
+        if (identity := identities[module]) is not None:
             pending[label] = (module, identity, patches)
     if not pending:
         os.execvpe(command[0], command, os.environ)
