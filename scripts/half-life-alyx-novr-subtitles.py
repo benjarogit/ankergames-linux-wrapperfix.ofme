@@ -55,13 +55,16 @@ HUD_PACK_FILES = {
 }
 
 # Windows server.dll from the Alyx build used to reproduce the NoVR issue.
-# The pistol calls the player virtual method at +0xa88 for its shot origin.
-# In the reproduced NoVR state that VR-hand lookup returned the map origin.
-# The engine's own diagnostic shot uses the eye-position method at +0x5a0.
-PISTOL_SERVER_HASH = "d42176738b96e66a6a233dd0dc4d35f421cbe7de37c30e0db25339165f38d082"
-PISTOL_SHOT_RVA = 0xa27516
-PISTOL_SHOT_ORIGINAL = bytes.fromhex("ff 90 88 0a 00 00")
-PISTOL_SHOT_EYE = bytes.fromhex("ff 90 a0 05 00 00")
+# The pistol and both shotgun firing paths ask the player for a VR-hand
+# position at +0xa88. In NoVR that can return the map origin. Use the same
+# eye-position method (+0x5a0) that the diagnostic shot uses.
+WEAPON_SERVER_HASH = "d42176738b96e66a6a233dd0dc4d35f421cbe7de37c30e0db25339165f38d082"
+WEAPON_SHOT_ORIGINAL = bytes.fromhex("ff 90 88 0a 00 00")
+WEAPON_SHOT_EYE = bytes.fromhex("ff 90 a0 05 00 00")
+WEAPON_ORIGIN_PATCHES = tuple(
+    (offset, WEAPON_SHOT_ORIGINAL, WEAPON_SHOT_EYE)
+    for offset in (0xa27516, 0x854551, 0x854a17)
+)
 
 # Windows client.dll for the same build. A NoVR save can restore a VR
 # avatar while the active weapon still uses the desktop ammo counter.
@@ -662,6 +665,34 @@ def fix_health_station_hint(content):
     return content.replace(setup, setup.replace(start, start + newline + watch, 1), 1)
 
 
+def fix_duplicate_resin_pickup_notice(content):
+    """Hide the pickup count when the restored spectator HUD shows polymer."""
+    guard = b'if not GlobalSys:CommandLineCheck("-ankergames-polymer-hud") or'
+    if guard in content:
+        return content
+
+    pickup = b'elseif vlua.find(class, "item_hlvr_crafting_currency_") then'
+    start = content.find(pickup)
+    if start == -1:
+        return content
+    end = content.find(b'elseif class == "item_hlvr_clip_energygun"', start)
+    if end == -1:
+        return content
+    block = content[start:end]
+    notice = re.search(rb'^    -- Show resin count(\r?\n)    player:SetThink\(function\(\).*?'
+                       rb'^    end, "", 0\.02\)(?=\r?$)', block, re.M | re.S)
+    if notice is None:
+        return content
+    newline = notice[1]
+    wrapped = newline.join((
+        b'    ' + guard,
+        b'       Convars:GetInt("hlvr_spectator_hud_size") == 0 then',
+        *(b'    ' + line for line in notice[0].split(newline)),
+        b'    end',
+    ))
+    return content[:start] + block[:notice.start()] + wrapped + block[notice.end():] + content[end:]
+
+
 def fix_scripts(game):
     script = game / "hlvr/scripts/vscripts/novr.lua"
     content = script.read_bytes()
@@ -681,6 +712,14 @@ def fix_scripts(game):
         patched = fix_health_station_hint(patched)
     except ValueError as error:
         raise ValueError(f"{script}: {error}") from error
+    use = script.with_name("useextra.lua")
+    if use.is_file():
+        use_content = use.read_bytes()
+        write_script_if_changed(use, use_content, fix_duplicate_resin_pickup_notice(use_content))
+    write_script_if_changed(script, content, patched)
+
+
+def write_script_if_changed(script, content, patched):
     if patched == content:
         return
 
@@ -901,8 +940,7 @@ def fix_novr_process(proc, module, identity, patches):
 def launch_with_novr_fixes(game, command):
     modules = game / "hlvr/bin/win64"
     fixes = (
-        ("pistol origin", modules / "server.dll", PISTOL_SERVER_HASH,
-         ((PISTOL_SHOT_RVA, PISTOL_SHOT_ORIGINAL, PISTOL_SHOT_EYE),)),
+        ("weapon origins", modules / "server.dll", WEAPON_SERVER_HASH, WEAPON_ORIGIN_PATCHES),
         ("gameplay HUD", modules / "client.dll", HUD_CLIENT_HASH, HUD_PATCHES),
     )
     pending = {}
@@ -919,6 +957,8 @@ def launch_with_novr_fixes(game, command):
     if not pending:
         os.execvpe(command[0], command, os.environ)
 
+    if "gameplay HUD" in pending:
+        command = [*command, "-ankergames-polymer-hud"]
     child = subprocess.Popen(command)
 
     def forward(signum, _frame):
@@ -928,7 +968,8 @@ def launch_with_novr_fixes(game, command):
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, forward)
 
-    deadline = time.monotonic() + 60
+    # UMU can spend over a minute refreshing the Wine prefix before Alyx starts.
+    deadline = time.monotonic() + 180
     while pending and child.poll() is None and time.monotonic() < deadline:
         for proc in launcher_processes(child.pid):
             for label, (module, identity, patches) in list(pending.items()):
