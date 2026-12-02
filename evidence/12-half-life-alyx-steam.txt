@@ -709,3 +709,22 @@ failure, and a cancelled confirmation. The progress dialog was closed, the
 result was reported, and the launcher returned to mode selection. The
 already-installed mode had no update entry or GitHub request. The native
 KDialog progress methods were also exercised offscreen via D-Bus.
+
+== Movement and interaction check on the installed v6 wrapper (2026-12-02) ==
+
+Game launch: the installed Linux wrapper reached the NoVR main menu with
+the local SDL audio choice. Comparing the installed novr.lua to upstream
+0d29fc0 showed only the two expected changes for subtitles and the save
+warning. The F9 and movement bindings matched upstream.
+
+Map load: quick.sav contained the NoVR marker and loaded into
+a1_intro_world_2. A physical F9 key event triggered another load of quick.sav.
+After the client reconnected, vr_enable_fake_vr was 0, host_timescale was 1,
+and mouse input was enabled. A held S key changed the player position on
+both sides of F9. No save conversion or position command was used.
+
+Interaction: the aim trace selected a prop_physics teacup. A physical E
+keypress showed no physgun_pickup event in that attempt. Pickup and
+Russell's sequence are still open. The diagnostic listener was removed
+and sv_autosave was restored to 1. All seven existing .sav files matched
+the pre-test backup when checked, including quick.sav.
