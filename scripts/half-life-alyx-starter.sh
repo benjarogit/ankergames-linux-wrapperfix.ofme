@@ -90,7 +90,7 @@ case "${APPDIR:-}:${LD_LIBRARY_PATH:-}:${PATH:-}" in
 esac
 
 GBE_DLL_SHA256=70d9826a402d3a78b0c07e9f7ea7c6832468a1113013f31ea570fccaa5445ea9
-FIX_RELEASE=15
+FIX_RELEASE=16
 NOVR_REPO="HLANoVR/HLA-NoVR"
 NOVR_BRANCH="steam_deck"
 # Enable captions on startup. The patched NoVR script positions the extra
@@ -673,7 +673,7 @@ if [ -n "$prefix" ]; then
   set -- $prefix "$@"
 fi
 if [ "$choice" = novr ]; then
-  set -- python3 "$starter_helper" --launch-pistol-origin "$game" "$@"
+  set -- python3 "$starter_helper" --launch-novr "$game" "$@"
 fi
 if [ "${HLA_STARTER_DRY_RUN:-0}" = 1 ]; then
   printf 'command:'
