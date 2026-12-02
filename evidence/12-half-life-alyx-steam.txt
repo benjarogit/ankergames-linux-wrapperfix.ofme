@@ -873,3 +873,25 @@ against the backup. A separate checkpoint preserves the player's state
 before the gate. A second checkpoint was saved beyond it after reloading
 the first one and repeating the diagnostic shot, with the test ammo
 grants absent. The temporary diagnostics were removed.
+
+== Repeat diagnosis with the gate still locked (2026-12-02) ==
+
+The player replayed the lab and courtyard in NoVR. The Scout worked.
+The outdoor glove still stayed suspended, and the thrown magazine
+required a second press of E to collect. The locked gate again blocked
+progress after normal pistol shots.
+
+Map load: the pre-gate checkpoint loaded into a1_intro_world_2 and the
+physical padlock had 1 health. Five different VScript trace masks
+identified the same padlock from the original player view. Normal
+mouse fire produced world decals and left the padlock at 1 health,
+including with an empty damage filter name passed to SetDamageFilter.
+Testing a visually scaled lock gave the same result. Separate trials
+with +attack and +iv_attack produced world impacts, and the gate
+remained locked. A temporary physics prop directly in front of the
+lock did not establish a reliable hit path.
+
+The tests did not identify why the engine's shot and the VScript aim
+trace diverge. No changes were made to the shooting binding or the
+gate in the published patch. The temporary entities and diagnostics
+were discarded without saving the test state.
