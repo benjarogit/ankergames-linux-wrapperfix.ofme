@@ -728,3 +728,23 @@ sent with xdotool showed no physgun_pickup event in that attempt. Pickup and
 Russell's sequence are still open. The diagnostic listener was removed
 and sv_autosave was restored to 1. All seven existing .sav files matched
 the pre-test backup when checked, including quick.sav.
+
+== Russell's hologram table recovery (2026-12-02) ==
+
+The restored NoVR save was in a1_intro_world_2, waiting for the object
+at the hologram table. The scene's loose Scout figurine was figure_player.
+Standing aim hit the figurine at a distance of 61.0 units, above the
+40.6-unit interaction radius at that look angle. A crouched aim reached it
+at 37.7 units, but a normal pickup via E was not verified. Sending the
+physics prop's Use input emitted physgun_pickup for figure_player, but
+did not establish a stable carry.
+
+For this save only, a temporary point_teleport moved the existing figurine
+over the center of trigger_map_figure. The figure settled on the table.
+The trigger_once disappeared after firing, and the saved screenshot showed
+Russell's following dialogue. No scene output was fired manually and no map
+change was issued. A new named save was created after the trigger and
+contained the NoVR marker. All seven prior .sav files matched their backup.
+The temporary VScript files and teleporter were removed, and sv_autosave
+was restored to 1. This is a recovery for the lab checkpoint. It does not
+establish a general repair for the E pickup input.
