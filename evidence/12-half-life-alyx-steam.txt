@@ -718,13 +718,13 @@ the local SDL audio choice. Comparing the installed novr.lua to upstream
 warning. The F9 and movement bindings matched upstream.
 
 Map load: quick.sav contained the NoVR marker and loaded into
-a1_intro_world_2. A physical F9 key event triggered another load of quick.sav.
+a1_intro_world_2. An F9 key event sent with xdotool triggered another load of quick.sav.
 After the client reconnected, vr_enable_fake_vr was 0, host_timescale was 1,
 and mouse input was enabled. A held S key changed the player position on
 both sides of F9. No save conversion or position command was used.
 
-Interaction: the aim trace selected a prop_physics teacup. A physical E
-keypress showed no physgun_pickup event in that attempt. Pickup and
+Interaction: the aim trace selected a prop_physics teacup. An E keypress
+sent with xdotool showed no physgun_pickup event in that attempt. Pickup and
 Russell's sequence are still open. The diagnostic listener was removed
 and sv_autosave was restored to 1. All seven existing .sav files matched
 the pre-test backup when checked, including quick.sav.
