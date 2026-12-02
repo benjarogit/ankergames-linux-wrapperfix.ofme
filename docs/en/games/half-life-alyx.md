@@ -113,7 +113,7 @@ You need an AnkerGames installation of Alyx, `python3`, `curl`, and
 `kdialog` or `zenity` for the dialogs. The Steam fix
 needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
-1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v9/alyx-linux-fix.zip) and extract it.
+1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v10/alyx-linux-fix.zip) and extract it.
    The ZIP contains only the five setup scripts. Open the extracted folder
    containing `scripts/`.
 2. Close AnkerGames completely so the launcher does not overwrite its
@@ -140,11 +140,28 @@ needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
    ![Alyx starter language selection with German as the current language](../../../assets/half-life-alyx-starter-language.png)
 
-6. Choose the start mode in the second dialog.
+6. Choose the start mode. The starter can offer a Linux fix update before
+   showing the mode selection.
 
    This is the mode selection after HLA-NoVR has been installed.
 
    ![Alyx starter dialog with Start in VR and Start without VR](../../../assets/half-life-alyx-starter-dialog.png)
+
+### Linux fix updates
+
+Starting with v10, the starter checks the repository's published Alyx fix
+releases on GitHub at most once every 24 hours when you press **Play**.
+It compares the release number with the installed version. If a newer release
+is available, a dialog shows both versions and asks whether to install it.
+After confirmation, the starter shows that the download is running, verifies the ZIP
+against the checksum from GitHub and reports the result. If you decline or
+GitHub is unavailable, you can start the game with the installed version.
+
+If you already use v9 or earlier, close AnkerGames, extract the package in
+[step 1](#shared-setup), and run
+`sh scripts/prepare-half-life-alyx-launcher.sh --starter` once from it.
+This update check covers the Linux fix scripts. The HLA-NoVR mod is installed
+through **Install HLA-NoVR first**.
 
 ## Steam fix for VR
 
@@ -166,11 +183,6 @@ needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
    switching from VR. You can continue an existing NoVR save. The patches for
    duplicate subtitles and for the quickload are applied automatically when
    starting NoVR.
-
-The normal start uses the installed scripts and does not check GitHub for
-updates. To install a newer Linux fix release, close AnkerGames, extract
-the new script package from [step 1](#shared-setup), and run
-`sh scripts/prepare-half-life-alyx-launcher.sh --starter` from it.
 
 ![Alyx main menu after starting NoVR through AnkerGames](../../../assets/half-life-alyx-novr-menu-launcher.jpg)
 

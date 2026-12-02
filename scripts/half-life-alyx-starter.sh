@@ -37,6 +37,7 @@
 set -eu
 
 GBE_DLL_SHA256=70d9826a402d3a78b0c07e9f7ea7c6832468a1113013f31ea570fccaa5445ea9
+FIX_RELEASE=10
 NOVR_REPO="HLANoVR/HLA-NoVR"
 NOVR_BRANCH="steam_deck"
 # Enable captions on startup. The patched NoVR script positions the extra
@@ -44,7 +45,9 @@ NOVR_BRANCH="steam_deck"
 NOVR_FLAGS=${HLA_STARTER_NOVR_FLAGS:--novr -vsync +vr_enable_fake_vr 1 +cc_subtitles 1 +closecaption 1 +hlvr_closed_caption_type 1 +cc_spectator_only 1}
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/ankergames-linux"
 mode_file="${XDG_CONFIG_HOME:-$HOME/.config}/ankergames-linux/half-life-alyx-mode"
+update_root="${XDG_DATA_HOME:-$HOME/.local/share}/ankergames-linux"
 script_dir=$(cd "$(dirname "$0")" && pwd)
+starter_helper="$script_dir/half-life-alyx-novr-subtitles.py"
 
 log() { printf '[half-life-alyx-starter] %s\n' "$*" >&2; }
 die() { log "error: $*"; exit 1; }
@@ -115,6 +118,7 @@ lang_order() {
 
 # the launcher's own icon, copied next to the script by prepare-…; optional
 icon="$script_dir/anker-launcher.png"
+[ -f "$icon" ] || icon="$update_root/anker-launcher.png"
 [ -f "$icon" ] || icon=
 
 kdialog_dialog() {
@@ -176,6 +180,14 @@ exe=$2
 case "$(basename "$exe")" in
   hlvr.exe|HLVR.EXE) ;;
   *) shift 2; exec "$cmd" "$exe" "$@" ;;
+esac
+check_updates=0
+case "$script_dir" in
+  "$update_root"|"$update_root"/alyx-releases/alyx-linux-v*)
+    check_updates=1
+    active_starter=$(python3 "$starter_helper" --active-fix-starter "$update_root" "$FIX_RELEASE") || active_starter=
+    if [ -n "$active_starter" ]; then exec "$active_starter" "$@"; fi
+    ;;
 esac
 shift 2
 
@@ -272,6 +284,49 @@ mod_text() {
   if [ "$lang" = german ]; then printf '%s' "$1"; else printf '%s' "$2"; fi
 }
 
+close_progress() {
+  if [ -n "$progress_service" ]; then
+    "$dbus" "$progress_service" "$progress_object" close >/dev/null 2>&1 || true
+    progress_service=
+  elif [ -n "$progress_pid" ]; then
+    exec 3>&-
+    kill "$progress_pid" 2>/dev/null || true
+    wait "$progress_pid" 2>/dev/null || true
+    progress_pid=
+  fi
+}
+
+start_progress() {
+  [ "$interactive" -eq 1 ] || return 0
+  dbus=$(command -v qdbus6 || command -v qdbus || command -v qdbus-qt5 || true)
+  if [ -n "$dbus" ] && command -v kdialog >/dev/null 2>&1; then
+    if progress_ref=$(kdialog_dialog --progressbar "$1" 0 2>/dev/null); then
+      read -r progress_service progress_object <<EOF
+$progress_ref
+EOF
+      [ -n "$progress_object" ] && return 0
+      progress_service=
+    fi
+  fi
+  if command -v zenity >/dev/null 2>&1 && mkfifo "$work/progress"; then
+    exec 3<>"$work/progress"
+    zenity --progress --title="Half-Life: Alyx" --text="$1" \
+      --pulsate --no-cancel --width=440 <"$work/progress" 3>&- >/dev/null 2>&1 &
+    progress_pid=$!
+  elif command -v kdialog >/dev/null 2>&1; then
+    kdialog_dialog --passivepopup "$1" 8 >/dev/null 2>&1 || true
+  fi
+}
+
+progress() {
+  log "$1"
+  if [ -n "$progress_service" ]; then
+    "$dbus" "$progress_service" "$progress_object" setLabelText "$1" >/dev/null 2>&1 || true
+  elif [ -n "$progress_pid" ]; then
+    printf '# %s\n' "$1" >&3
+  fi
+}
+
 run_install() (
   installer="$script_dir/install-half-life-alyx-novr.sh"
   if [ ! -f "$installer" ]; then
@@ -297,55 +352,12 @@ $installer"
   progress_object=
   progress_pid=
 
-  close_progress() {
-    if [ -n "$progress_service" ]; then
-      "$dbus" "$progress_service" "$progress_object" close >/dev/null 2>&1 || true
-      progress_service=
-    elif [ -n "$progress_pid" ]; then
-      exec 3>&-
-      kill "$progress_pid" 2>/dev/null || true
-      wait "$progress_pid" 2>/dev/null || true
-      progress_pid=
-    fi
-  }
-
   cleanup_install() {
     close_progress
     rm -rf -- "$work"
   }
   trap cleanup_install EXIT
   trap 'exit 1' HUP INT TERM
-
-  start_progress() {
-    [ "$interactive" -eq 1 ] || return 0
-    dbus=$(command -v qdbus6 || command -v qdbus || command -v qdbus-qt5 || true)
-    if [ -n "$dbus" ] && command -v kdialog >/dev/null 2>&1; then
-      if progress_ref=$(kdialog_dialog --progressbar "$1" 0 2>/dev/null); then
-        read -r progress_service progress_object <<EOF
-$progress_ref
-EOF
-        [ -n "$progress_object" ] && return 0
-        progress_service=
-      fi
-    fi
-    if command -v zenity >/dev/null 2>&1 && mkfifo "$work/progress"; then
-      exec 3<>"$work/progress"
-      zenity --progress --title="Half-Life: Alyx" --text="$1" \
-        --pulsate --no-cancel --width=440 <"$work/progress" 3>&- >/dev/null 2>&1 &
-      progress_pid=$!
-    elif command -v kdialog >/dev/null 2>&1; then
-      kdialog_dialog --passivepopup "$1" 8 >/dev/null 2>&1 || true
-    fi
-  }
-
-  progress() {
-    log "$1"
-    if [ -n "$progress_service" ]; then
-      "$dbus" "$progress_service" "$progress_object" setLabelText "$1" >/dev/null 2>&1 || true
-    elif [ -n "$progress_pid" ]; then
-      printf '# %s\n' "$1" >&3
-    fi
-  }
 
   install_error() {
     close_progress
@@ -406,6 +418,56 @@ $url"
   fi
 )
 
+# start over with the same command; the state (fix/mod) is read again, so the
+# menu after "install" or "fix" shows the new options. The language was
+# already answered, so it is not asked a second time.
+restart_with() {
+  next_starter=${1:-$0}
+  set -- "$cmd" "$exe"
+  while IFS= read -r a; do
+    set -- "$@" "$a"
+  done < "$args"
+  rm -f "$args"
+  trap - EXIT
+  HLA_STARTER_LANGUAGE_ASKED=1
+  export HLA_STARTER_LANGUAGE_ASKED
+  exec "$next_starter" "$@"
+}
+
+run_fix_update() (
+  work=$(mktemp -d "${TMPDIR:-/tmp}/hla-fix-update.XXXXXX") || return 1
+  interactive=1
+  progress_service=
+  progress_object=
+  progress_pid=
+  trap 'close_progress; rm -rf -- "$work"' EXIT
+  trap 'exit 1' HUP INT TERM
+  message=$(mod_text "Linux-Fix $1 wird heruntergeladen und geprüft …" \
+    "Downloading and verifying Linux fix $1…")
+  start_progress "$message"
+  progress "$message"
+  python3 "$starter_helper" --install-fix-update "$update_root" "$@"
+)
+
+offer_fix_update() {
+  candidate=$(python3 "$starter_helper" --check-fix-update "$cache" "$FIX_RELEASE" 2>/dev/null) || return 0
+  [ -n "$candidate" ] || return 0
+  IFS=' ' read -r tag checksum size <<EOF
+$candidate
+EOF
+  label="v${tag#alyx-linux-v}"
+  confirm "$(mod_text \
+    "Linux-Fix $label ist verfügbar. Du verwendest v$FIX_RELEASE. Update installieren?" \
+    "Linux fix $label is available. You are using v$FIX_RELEASE. Install the update?")" || return 0
+  if updated_starter=$(run_fix_update "$tag" "$checksum" "$size"); then
+    say "$(mod_text "Linux-Fix $label ist installiert." "Linux fix $label is installed.")" || true
+    restart_with "$updated_starter"
+  fi
+  say "$(mod_text \
+    "Das Update konnte nicht installiert werden. Du kannst mit v$FIX_RELEASE weiterspielen." \
+    "The update could not be installed. You can continue with v$FIX_RELEASE.")" || true
+}
+
 # --- choose ---------------------------------------------------------------
 # 1. language, 2. what to start
 choice=${HLA_STARTER_MODE:-}
@@ -422,6 +484,9 @@ if [ -z "$choice" ] && ! command -v kdialog >/dev/null 2>&1 \
 fi
 if [ -z "$choice" ] && [ "${HLA_STARTER_LANGUAGE_ASKED:-0}" != 1 ]; then
   ask_language || { log "cancelled"; exit 0; }
+fi
+if [ "$check_updates" -eq 1 ] && [ -z "$choice" ] && [ "${HLA_STARTER_DRY_RUN:-0}" != 1 ]; then
+  offer_fix_update
 fi
 # The last choice comes first: kdialog pre-selects the first row, and its OK
 # button sits where the language dialog had one, so a second Enter would
@@ -452,21 +517,6 @@ while [ -z "$choice" ]; do
   esac
 done
 case "$choice" in vr|novr) remember "$choice" ;; esac
-
-# start over with the same command; the state (fix/mod) is read again, so the
-# menu after "install" or "fix" shows the new options. The language was
-# already answered, so it is not asked a second time.
-restart_with() {
-  set -- "$cmd" "$exe"
-  while IFS= read -r a; do
-    set -- "$@" "$a"
-  done < "$args"
-  rm -f "$args"
-  trap - EXIT
-  HLA_STARTER_LANGUAGE_ASKED=1
-  export HLA_STARTER_LANGUAGE_ASKED
-  exec "$0" "$@"
-}
 
 case "$choice" in
   none|quit) log "cancelled"; exit 0 ;;
@@ -514,7 +564,7 @@ rm -f "$kept" "$args"
 trap - EXIT
 if [ "$choice" = novr ]; then
   if [ "${HLA_STARTER_DRY_RUN:-0}" != 1 ]; then
-    python3 "$script_dir/half-life-alyx-novr-subtitles.py" "$game" ||
+    python3 "$starter_helper" "$game" ||
       log "could not apply the NoVR patches"
   fi
   # shellcheck disable=SC2086
@@ -581,7 +631,7 @@ if [ -n "$prefix" ]; then
   set -- $prefix "$@"
 fi
 if [ "$choice" = novr ]; then
-  set -- python3 "$script_dir/half-life-alyx-novr-subtitles.py" --launch-pistol-origin "$game" "$@"
+  set -- python3 "$starter_helper" --launch-pistol-origin "$game" "$@"
 fi
 if [ "${HLA_STARTER_DRY_RUN:-0}" = 1 ]; then
   printf 'command:'

@@ -6,7 +6,11 @@ provide an interaction fallback for the Scout figure in Russell's lab.
 All edits are inside the existing -novr branch.
 """
 
+import errno
+import fcntl
 import hashlib
+import io
+import json
 import os
 from pathlib import Path
 import re
@@ -16,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 
 SUBTITLE_MARKER = b'-- AnkerGames single subtitle HUD'
 QUICKLOAD_MARKER = b'-- AnkerGames quickload fix: enable fake VR before loading'
@@ -32,6 +37,21 @@ PISTOL_SERVER_HASH = "d42176738b96e66a6a233dd0dc4d35f421cbe7de37c30e0db25339165f
 PISTOL_SHOT_RVA = 0xa27516
 PISTOL_SHOT_ORIGINAL = bytes.fromhex("ff 90 88 0a 00 00")
 PISTOL_SHOT_EYE = bytes.fromhex("ff 90 a0 05 00 00")
+
+FIX_REPO = "benjarogit/ankergames-linux-wrapperfix.ofme"
+FIX_TAG = re.compile(r"alyx-linux-v([1-9][0-9]{0,8})")
+FIX_ARCHIVE = "alyx-linux-fix.zip"
+FIX_FILES = (
+    "fix-half-life-alyx.sh",
+    "prepare-half-life-alyx-launcher.sh",
+    "half-life-alyx-starter.sh",
+    "install-half-life-alyx-novr.sh",
+    "half-life-alyx-novr-subtitles.py",
+)
+STARTER = "half-life-alyx-starter.sh"
+FIX_HELPER = "half-life-alyx-novr-subtitles.py"
+FIX_MAX_BYTES = 2 * 1024 * 1024
+FIX_CHECK_INTERVAL = 24 * 60 * 60
 SCOUT_SCRIPT = br'''
     -- AnkerGames Russell lab pickup
     local scoutHolderName = "ankergames_scout_holder"
@@ -387,10 +407,126 @@ def launch_with_pistol_fix(game, command):
     return status if status >= 0 else 128 - status
 
 
+def release_version(tag):
+    match = FIX_TAG.fullmatch(tag)
+    return int(match[1]) if match else 0
+
+
+def download_fix_file(url, seconds, limit):
+    return subprocess.check_output(
+        ["curl", "-q", "-fsSL", "--proto", "=https", "--proto-redir", "=https",
+         "--connect-timeout", "2", "--max-time", str(seconds), "--max-filesize", str(limit),
+         url], stderr=subprocess.DEVNULL)
+
+
+def fix_asset_url(tag):
+    return f"https://github.com/{FIX_REPO}/releases/download/{tag}/{FIX_ARCHIVE}"
+
+
+def select_fix_release(releases, installed):
+    candidates = []
+    for release in releases:
+        tag = release["tag_name"]
+        version = release_version(tag)
+        if version <= installed or release["draft"] or release["prerelease"]:
+            continue
+        for asset in release["assets"]:
+            digest = asset.get("digest") or ""
+            if (asset["name"] == FIX_ARCHIVE and asset["browser_download_url"] == fix_asset_url(tag)
+                    and re.fullmatch(r"sha256:[0-9a-f]{64}", digest)
+                    and 0 < asset["size"] <= FIX_MAX_BYTES):
+                candidates.append((version, tag, digest[7:], asset["size"]))
+    return max(candidates, default=None)
+
+
+def check_fix_update(cache, installed):
+    cache.mkdir(parents=True, exist_ok=True)
+    with (cache / "half-life-alyx-release-check").open("a+") as check:
+        try:
+            fcntl.flock(check, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        stat_result = os.fstat(check.fileno())
+        now = time.time()
+        if stat_result.st_size and 0 <= now - stat_result.st_mtime < FIX_CHECK_INTERVAL:
+            return
+        check.seek(0)
+        check.truncate()
+        check.write("checked\n")
+        check.flush()
+        releases = json.loads(download_fix_file(
+            f"https://api.github.com/repos/{FIX_REPO}/releases?per_page=50", 3, FIX_MAX_BYTES))
+        update = select_fix_release(releases, installed)
+        if update:
+            print(*update[1:])
+
+
+def active_fix_starter(root, installed):
+    releases = root / "alyx-releases"
+    candidates = [p for p in releases.glob("alyx-linux-v*")
+                  if release_version(p.name) > installed and (p / STARTER).is_file()
+                  and all((p / name).is_file() for name in FIX_FILES)]
+    if candidates:
+        print(max(candidates, key=lambda p: release_version(p.name)) / STARTER)
+
+
+def install_fix_update(root, tag, digest, size):
+    version = release_version(tag)
+    if not version or not re.fullmatch(r"[0-9a-f]{64}", digest) or not 0 < size <= FIX_MAX_BYTES:
+        raise ValueError("invalid fix release metadata")
+    package = download_fix_file(fix_asset_url(tag), 20, FIX_MAX_BYTES)
+    if len(package) != size or hashlib.sha256(package).hexdigest() != digest:
+        raise ValueError("the fix archive does not match the GitHub release")
+
+    releases = root / "alyx-releases"
+    releases.mkdir(parents=True, exist_ok=True)
+    destination = releases / tag
+    with tempfile.TemporaryDirectory(prefix=".alyx-update-", dir=releases) as work:
+        staged = Path(work) / tag
+        staged.mkdir()
+        with zipfile.ZipFile(io.BytesIO(package)) as archive:
+            members = [item for item in archive.infolist() if not item.is_dir()]
+            expected = {f"scripts/{name}" for name in FIX_FILES}
+            if len(members) != len(expected) or {item.filename for item in members} != expected:
+                raise ValueError("the fix archive has an unexpected file list")
+            if sum(item.file_size for item in members) > FIX_MAX_BYTES:
+                raise ValueError("the expanded fix archive is too large")
+            for item in members:
+                target = staged / Path(item.filename).name
+                target.write_bytes(archive.read(item))
+                target.chmod(0o755)
+        starter = (staged / STARTER).read_bytes()
+        if re.search(rb"^FIX_RELEASE=" + str(version).encode() + rb"$", starter, re.M) is None:
+            raise ValueError("the starter version does not match the GitHub tag")
+        for name in FIX_FILES:
+            if name.endswith(".sh"):
+                subprocess.run(["sh", "-n", str(staged / name)], check=True)
+        helper = staged / FIX_HELPER
+        compile(helper.read_bytes(), str(helper), "exec")
+        try:
+            staged.rename(destination)
+        except OSError as error:
+            if error.errno not in (errno.EEXIST, errno.ENOTEMPTY) or any(
+                (staged / name).read_bytes() != (destination / name).read_bytes()
+                for name in FIX_FILES
+            ):
+                raise
+    print(destination / STARTER)
+
+
 if __name__ == "__main__":
     try:
-        if sys.argv[1] == "--launch-pistol-origin":
+        operation = sys.argv[1]
+        if operation == "--launch-pistol-origin":
             sys.exit(launch_with_pistol_fix(Path(sys.argv[2]).resolve(), sys.argv[3:]))
-        fix_scripts(Path(sys.argv[1]))
-    except (OSError, ValueError) as error:
+        if operation == "--check-fix-update":
+            check_fix_update(Path(sys.argv[2]), int(sys.argv[3]))
+        elif operation == "--active-fix-starter":
+            active_fix_starter(Path(sys.argv[2]), int(sys.argv[3]))
+        elif operation == "--install-fix-update":
+            install_fix_update(Path(sys.argv[2]), sys.argv[3], sys.argv[4], int(sys.argv[5]))
+        else:
+            fix_scripts(Path(operation))
+    except (OSError, ValueError, KeyError, TypeError, SyntaxError,
+            subprocess.CalledProcessError, zipfile.BadZipFile) as error:
         sys.exit(f"[half-life-alyx-novr-subtitles] {error}")

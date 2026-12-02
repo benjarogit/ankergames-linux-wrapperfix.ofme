@@ -946,3 +946,16 @@ their first regular shot. The game log records the subsequent transition
 to a2_quarantine_entrance. The player still reported the floating glove
 and intermittent magazine pickup. The transition confirms progression
 past the gate. It does not verify the later rail crossing.
+
+== Linux fix v10 release check ==
+
+Ran the installed starter through its regular language and mode selection
+using an isolated XDG setup, mock KDialog and GitHub responses, and a
+launcher stub. From v10 it offered stable Alyx v11. Older, unrelated,
+draft, pre-release, and invalid candidates in the response were ignored.
+Acceptance showed progress and a completion dialog, installed the five
+scripts, and launched through v11. The next invocation reused v11
+without another check. Declining, offline lookup and a damaged download
+all reached the launcher stub using v10. The damaged download showed an
+error and was not activated. The forced NoVR dry run skipped the check.
+Game launch: launcher command simulated. Map load: not exercised.
