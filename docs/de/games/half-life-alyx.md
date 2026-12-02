@@ -129,7 +129,7 @@ Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
 Steam-Fix brauchst du `7z` oder `bsdtar`. Wenn du NoVR installieren willst,
 brauchst du `bsdtar` aus libarchive.
 
-1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v14/alyx-linux-fix.zip) herunter und entpacke es.
+1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v15/alyx-linux-fix.zip) herunter und entpacke es.
    Das Paket enthält nur die fünf Installationsskripte. Öffne den entpackten
    Ordner, in dem `scripts/` liegt.
 2. Beende AnkerGames vollständig, damit der Launcher seine Konfiguration beim
@@ -174,10 +174,13 @@ den Download an, prüft die ZIP-Datei anhand der Prüfsumme von GitHub und
 meldet das Ergebnis. Wenn du ablehnst oder GitHub gerade unerreichbar ist,
 kannst du mit der installierten Version starten.
 
-Wenn du bereits v9 oder älter verwendest, beende AnkerGames, entpacke das
-Paket aus [Schritt 1](#gemeinsame-einrichtung) und führe daraus einmal
-`sh scripts/prepare-half-life-alyx-launcher.sh --starter` aus. Die
-Update-Prüfung gilt für die Skripte des Linux-Fixes. Die Mod installierst du
+Wenn du das AnkerGames-AppImage nutzt und **Play** vor dem Sprachdialog
+abbricht, installiere v15 manuell. Das gilt auch, wenn du v9 oder älter nutzt.
+Beende AnkerGames, entpacke das Paket aus [Schritt 1](#gemeinsame-einrichtung)
+und führe daraus einmal `sh scripts/prepare-half-life-alyx-launcher.sh --starter`
+aus. v15 hält die mitgelieferten AppImage-Bibliotheken von den Dialogprogrammen
+des Systems, Python und UMU fern.
+Die Update-Prüfung gilt für die Skripte des Linux-Fixes. Die Mod installierst du
 über **Install HLA-NoVR first**.
 
 ## Steam-Fix für VR

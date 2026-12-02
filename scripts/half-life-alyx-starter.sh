@@ -36,8 +36,61 @@
 # ---------------------------------------------------------------------------
 set -eu
 
+log() { printf '[half-life-alyx-starter] %s\n' "$*" >&2; }
+die() { log "error: $*"; exit 1; }
+
+# The launcher supplies the runner and executable before the game arguments.
+[ $# -ge 2 ] || { log "unexpected call with $# arguments"; exit 2; }
+cmd=$1
+exe=$2
+case "${exe##*/}" in
+  hlvr.exe|HLVR.EXE) ;;
+  *) shift 2; exec "$cmd" "$exe" "$@" ;;
+esac
+
+strip_anker_appimage_paths() {
+  rest=$1
+  paths=
+  while [ -n "$rest" ]; do
+    entry=${rest%%:*}
+    case "$entry" in
+      ''|*/.mount_Anker*) ;;
+      *) paths="${paths:+$paths:}$entry" ;;
+    esac
+    [ "$entry" != "$rest" ] || break
+    rest=${rest#*:}
+  done
+  printf '%s' "$paths"
+}
+
+# Keep host dialog tools, Python and UMU off the AppImage's bundled libraries.
+# Other search paths and the desktop session are passed through as supplied.
+case "${APPDIR:-}:${LD_LIBRARY_PATH:-}:${PATH:-}" in
+  */.mount_Anker*)
+    for path_var in PATH LD_LIBRARY_PATH PYTHONPATH PYTHONHOME PERLLIB \
+                    QT_PLUGIN_PATH QT_QPA_PLATFORM_PLUGIN_PATH GTK_PATH GTK_DATA_PREFIX \
+                    GTK_EXE_PREFIX GIO_MODULE_DIR GIO_EXTRA_MODULES GSETTINGS_SCHEMA_DIR \
+                    XDG_DATA_DIRS XDG_CONFIG_DIRS; do
+      # The variable name comes from the fixed list above.
+      eval 'path_value=${'"$path_var"'-}'
+      case "$path_value" in
+        */.mount_Anker*)
+          clean_path=$(strip_anker_appimage_paths "$path_value")
+          if [ -n "$clean_path" ]; then
+            export "$path_var=$clean_path"
+          else
+            unset "$path_var"
+          fi
+          ;;
+      esac
+    done
+    export PATH="${PATH:-/usr/local/bin:/usr/bin:/bin}"
+    case "${APPDIR:-}" in */.mount_Anker*) unset APPDIR APPIMAGE ;; esac
+    ;;
+esac
+
 GBE_DLL_SHA256=70d9826a402d3a78b0c07e9f7ea7c6832468a1113013f31ea570fccaa5445ea9
-FIX_RELEASE=14
+FIX_RELEASE=15
 NOVR_REPO="HLANoVR/HLA-NoVR"
 NOVR_BRANCH="steam_deck"
 # Enable captions on startup. The patched NoVR script positions the extra
@@ -48,9 +101,6 @@ mode_file="${XDG_CONFIG_HOME:-$HOME/.config}/ankergames-linux/half-life-alyx-mod
 update_root="${XDG_DATA_HOME:-$HOME/.local/share}/ankergames-linux"
 script_dir=$(cd "$(dirname "$0")" && pwd)
 starter_helper="$script_dir/half-life-alyx-novr-subtitles.py"
-
-log() { printf '[half-life-alyx-starter] %s\n' "$*" >&2; }
-die() { log "error: $*"; exit 1; }
 
 remember() {
   mkdir -p "${mode_file%/*}" 2>/dev/null || true
@@ -173,14 +223,6 @@ menu() {
 
 sum() { sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }
 
-# --- the command the launcher prepared ------------------------------------
-[ $# -ge 2 ] || { log "unexpected call with $# arguments"; exit 2; }
-cmd=$1
-exe=$2
-case "$(basename "$exe")" in
-  hlvr.exe|HLVR.EXE) ;;
-  *) shift 2; exec "$cmd" "$exe" "$@" ;;
-esac
 check_updates=0
 case "$script_dir" in
   "$update_root"|"$update_root"/alyx-releases/alyx-linux-v*)

@@ -123,7 +123,7 @@ You need an AnkerGames installation of Alyx, `python3`, `curl`, and
 `kdialog` or `zenity` for the dialogs. The Steam fix
 needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
-1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v14/alyx-linux-fix.zip) and extract it.
+1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v15/alyx-linux-fix.zip) and extract it.
    The ZIP contains only the five setup scripts. Open the extracted folder
    containing `scripts/`.
 2. Close AnkerGames completely so the launcher does not overwrite its
@@ -167,9 +167,12 @@ After confirmation, the starter shows that the download is running, verifies the
 against the checksum from GitHub and reports the result. If you decline or
 GitHub is unavailable, you can start the game with the installed version.
 
-If you already use v9 or earlier, close AnkerGames, extract the package in
-[step 1](#shared-setup), and run
+If you use the AnkerGames AppImage and **Play** stops before the language
+dialog, install v15 manually. Use the same steps if you already use v9 or
+earlier. Close AnkerGames, extract the package in [step 1](#shared-setup), and run
 `sh scripts/prepare-half-life-alyx-launcher.sh --starter` once from it.
+v15 keeps the AppImage's bundled libraries out of the system dialog tools,
+Python and UMU.
 This update check covers the Linux fix scripts. The HLA-NoVR mod is installed
 through **Install HLA-NoVR first**.
 

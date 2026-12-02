@@ -1094,3 +1094,34 @@ full-health, closed, empty, ready and depleted states.
 The missing ammo counter remained reproducible on the original save after
 the icon repair. The reported simultaneous loss of the complete HUD and
 weapon was not reproduced during this run. No diagnostic save was written.
+
+== Starter dialogs after the AnkerGames AppImage update (v15, 2026-12-02) ==
+
+The local AnkerGames log recorded an update from 0.1.35 to 0.1.36
+before the failed Play attempt. Its game log showed the wrapped start
+ending with "cancelled" before launching Alyx. The AppImage had supplied
+its own library, executable and plugin directories to the wrapper.
+
+With the failed start's library path, the host KDialog executable reported
+a missing XZ_5.4 symbol version, Zenity failed resolving a GLib symbol,
+and Python's ssl module found an incompatible libcrypto. The v15 starter
+strips AnkerGames AppImage paths for hlvr.exe and keeps the remaining
+user paths and session environment. Other executables are passed through.
+
+The isolated regression test reproduced the missing dialog on v14 and
+passed on v15. The native dialog test invoked the installed starter with
+GameMode, the recorded AppImage environment and the same game executable.
+On a private X display, real KDialog windows accepted German then NoVR
+and the dry run produced the NoVR UMU command. There were no forced
+language or mode variables. The graphical AnkerGames Play button itself
+was not used for this test.
+
+Game launch: a second test on the regular desktop ran the installed
+wrapper with the 0.1.36 AppImage environment, GameMode, the real UMU
+runner and the AnkerGames prefix. Both KDialog menus appeared and the
+German NoVR main menu was reached. The launch used a diagnostic window
+and disabled autosaving. A private-display run had started UMU but had
+not reached the main menu because the runtime reported no display.
+
+Map load: no gameplay map was loaded. The hashes of all files in the
+top-level save directory matched before and after the desktop run.
