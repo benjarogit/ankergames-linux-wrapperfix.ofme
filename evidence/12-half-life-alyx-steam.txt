@@ -826,3 +826,22 @@ launch. The console again logged CHandUseController already holding an
 object. It also logged a swap-chain present wait during the later
 fullscreen interruption, which does not establish a connection to the
 glove.
+
+== Startup recovery with v8 (2026-12-02) ==
+
+The player reported an unresponsive F9 attempt, difficulty closing the
+game and a failed subsequent Play attempt. By the time the process was
+checked, no hlvr.exe or umu-run process for Alyx remained. The previous
+game console log recorded shutdown. The launcher log recorded that UMU
+had invoked the executable again, but did not identify why the new window
+failed to reach a playable state.
+
+Game launch: invoking the installed starter with the same Wine prefix
+and UMU game ID, the local SDL audio choice, -novid and -condebug reached
+the German NoVR main menu. The mode was selected with HLA_STARTER_MODE
+and GameMode was skipped for this recovery run. This does not isolate a
+cause for the failed start via Play. quick.sav matched its pre-test hash.
+
+The player also reported that the pistol appeared to fire without visible
+impacts. Ammo consumption, impacts and the gate were not verified during
+the startup recovery.
