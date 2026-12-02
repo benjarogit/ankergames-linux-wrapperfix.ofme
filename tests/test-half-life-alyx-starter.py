@@ -9,6 +9,51 @@ STARTER = Path(__file__).resolve().parents[1] / "scripts/half-life-alyx-starter.
 
 
 class AlyxStarterTest(unittest.TestCase):
+    def test_wayland_fullscreen_uses_desktop_size(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            game = root / "game"
+            exe = game / "bin/win64/hlvr.exe"
+            exe.parent.mkdir(parents=True)
+            exe.touch()
+            (game / "novr").mkdir()
+            (game / "novr/pak01_dir.vpk").touch()
+            video = game / "hlvr/cfg/video.txt"
+            video.parent.mkdir(parents=True)
+            xrandr = root / "xrandr"
+            xrandr.write_text('#!/bin/sh\nprintf "%s\\n" "$MONITORS"\n')
+            xrandr.chmod(0o755)
+            outputs = "Monitors: 1\n 0: +*DP-3 1920/598x1080/336+0+0 DP-3"
+            native = "[-windowed] [-noborder] [-w] [1920] [-h] [1080]"
+            for session, fullscreen, monitors, args, expected in (
+                ("wayland", 1, outputs, [], native),
+                ("wayland", 1, outputs, ["-w", "1280", "-h", "720"], None),
+                ("wayland", 1, outputs, ["-fullscreen"], None),
+                ("wayland", 0, outputs, [], None),
+                ("x11", 1, outputs, [], None),
+                ("wayland", 1, "", [], "[-coop_fullscreen]"),
+                ("wayland", 1, outputs.replace("Monitors: 1", "Monitors: 2"), [],
+                 "[-coop_fullscreen]"),
+            ):
+                with self.subTest(session=session, fullscreen=fullscreen,
+                                  monitors=monitors, args=args):
+                    video.write_text(f'"setting.fullscreen" "{fullscreen}"\n')
+                    env = {
+                        "PATH": f"{root}:{os.defpath}", "HOME": str(root),
+                        "MONITORS": monitors, "XDG_SESSION_TYPE": session,
+                        "HLA_STARTER_MODE": "novr", "HLA_STARTER_LANGUAGE": "german",
+                        "HLA_STARTER_DRY_RUN": "1",
+                    }
+                    result = subprocess.run(
+                        ["sh", STARTER, "/usr/bin/umu-run", exe, *args], env=env,
+                        check=True, capture_output=True, text=True, timeout=10,
+                    )
+                    self.assertEqual(native in result.stdout, expected == native)
+                    self.assertEqual("[-coop_fullscreen]" in result.stdout,
+                                     expected == "[-coop_fullscreen]")
+                    if args:
+                        self.assertIn(" ".join(f"[{arg}]" for arg in args), result.stdout)
+
     def test_dialogs_with_anker_appimage_environment(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

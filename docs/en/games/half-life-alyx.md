@@ -236,17 +236,17 @@ The starter applies these HLA-NoVR fixes automatically when you choose
 <details>
 <summary>NoVR opens in a small window or shows black borders</summary>
 
-Alyx stores its last display mode in `game/hlvr/cfg/video.txt`. If it was
-started in a window earlier, it can open in a window again the next time
-you press **Play**.
+On Wayland, a saved fullscreen mode can carry over a smaller resolution
+from an earlier session. For NoVR the starter requests a borderless window
+at the desktop resolution reported by XWayland on single-monitor setups.
+With multiple monitors or unavailable dimensions, it requests cooperative
+fullscreen (`-coop_fullscreen`). Explicit display arguments take priority.
 
-1. Exit Alyx.
-2. In AnkerGames, open **Manage → General → Launch arguments** for Alyx.
-   Remove `-windowed` if present and add `-fullscreen`. If Alyx still uses
-   the old window resolution, include the desired resolution. For a
-   1920 × 1080 display, use `-fullscreen -w 1920 -h 1080`.
-3. Start Alyx again through **Play → Start without VR (HLA-NoVR)**. The
-   starter passes these display options to Alyx.
+1. Exit Alyx and open **Manage → General → Launch arguments** in AnkerGames.
+2. Remove old display arguments to use the automatic setting with a saved
+   fullscreen mode. To choose the size yourself, enter the dimensions of
+   your desktop, for example `-windowed -noborder -w 1920 -h 1080`.
+3. Start Alyx through **Play → Start without VR (HLA-NoVR)**.
 
 </details>
 
