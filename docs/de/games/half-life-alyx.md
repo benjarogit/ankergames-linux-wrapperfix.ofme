@@ -302,8 +302,8 @@ unterdrückt der aktuelle Patch diesen Fehlalarm.
 
 1. Nimm die Pistole und das Magazin, die Russell in den Hof wirft.
    Geh dicht an das Magazin heran, ziel darauf und drücke **E**.
-2. Lade die Pistole mit **R** nach. Prüfe, ob die Munitionsanzeige
-   Schuss im Magazin anzeigt.
+2. Lade die Pistole mit **R** nach. Wenn der Munitionszähler sichtbar ist,
+   zeigt er die Schusszahl im Magazin an.
 3. Stell dich vor das Gittertor und schieß gezielt auf das Vorhängeschloss.
    Öffne danach das Tor mit **E**, falls es noch geschlossen ist.
 
@@ -317,6 +317,26 @@ und ändert die Pistolenroutine nur im laufenden Prozess.
 Der schwebende Handschuh kann nach dem Einsatz der Gravitationshandschuhe
 weiterhin auftreten.
 [Valve-Entwicklerkommentar zum Schloss](https://combineoverwiki.net/wiki/Developer_commentary/Half-Life:_Alyx) ·
+[Testprotokoll](../../../evidence/12-half-life-alyx-steam.txt)
+
+</details>
+
+<details>
+<summary>Gesundheit, Polymer oder Munition fehlen im NoVR-HUD</summary>
+
+Alyx’ Monitor-HUD zeigt unten links Gesundheit und Polymer und unten rechts
+die Munition. Die große Zahl zeigt die Schusszahl im Magazin, die kleine
+die Reserve. `HPHV` zeigt an, dass in den Handgelenk-Taschen eine Heilspritze
+und eine Kartusche für die Heilstation stecken.
+
+**v16** stellt das untere HUD bei der geprüften Windows-Spielversion unter
+Proton wieder her. Starte NoVR über den Linux-Starter und lade deinen
+bestehenden Spielstand. Der Starter prüft die Spielversion und wendet die
+Korrektur im laufenden Spiel an. Spielstand und Originaldateien bleiben
+erhalten. Der Patch blendet auch den Platzhalter über der Munitionsanzeige
+aus, weil die Mod dort kein Symbol hinterlegt.
+
+[Valves Anleitung zum Monitor-HUD](https://help.steampowered.com/de/faqs/view/0903-351B-CFB0-FB08) ·
 [Testprotokoll](../../../evidence/12-half-life-alyx-steam.txt)
 
 </details>

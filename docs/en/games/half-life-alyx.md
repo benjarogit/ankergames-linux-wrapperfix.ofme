@@ -286,8 +286,8 @@ contains the NoVR marker.
 
 1. Pick up the pistol and the magazine Russell throws into the courtyard.
    Walk close to the magazine, aim at it and press **E**.
-2. Press **R** to reload. Check the ammo indicator for rounds in the
-   magazine.
+2. Press **R** to reload. If the ammo counter is visible, it shows the
+   rounds in the magazine.
 3. Stand in front of the chain-link gate and shoot the padlock. If the
    gate is still closed, open it with **E**.
 
@@ -299,6 +299,25 @@ the game build and applies the correction in the running process.
 
 The floating glove can still appear after using the gravity gloves.
 [Valve developer commentary on the padlock](https://combineoverwiki.net/wiki/Developer_commentary/Half-Life:_Alyx) ·
+[Test log](../../../evidence/12-half-life-alyx-steam.txt)
+
+</details>
+
+<details>
+<summary>Health, resin or ammo is missing from the NoVR HUD</summary>
+
+Alyx’s monitor HUD shows health and resin at lower left and ammo at lower
+right. The larger ammo number is the rounds in the magazine. The smaller
+number is the reserve. `HPHV` means the wrist pockets contain a health
+syringe and a health station canister.
+
+**v16** restores the lower HUD on the verified Windows Alyx build under
+Proton. Start NoVR through the Linux starter and load the existing save.
+The starter checks the game build and applies the correction in memory.
+The save and original game files stay intact. The patch also hides the
+placeholder above the ammo counter because NoVR leaves the symbol blank.
+
+[Valve’s monitor HUD guide](https://help.steampowered.com/en/faqs/view/0903-351B-CFB0-FB08) ·
 [Test log](../../../evidence/12-half-life-alyx-steam.txt)
 
 </details>

@@ -1125,3 +1125,48 @@ not reached the main menu because the runtime reported no display.
 
 Map load: no gameplay map was loaded. The hashes of all files in the
 top-level save directory matched before and after the desktop run.
+
+Player follow-up on v15: the live play session reached a gameplay map.
+Two screenshots show the pistol and multitool selector icons, the pistol
+viewmodel, the reticle and the wrist-pocket label. Neither shot shows the
+health and resin display or the ammo counter. NoVR's basic wrist-pocket
+HUD uses HP for a health syringe and HV for a health station canister.
+The saved hlvr_spectator_hud_size setting was 100, Valve's default. The
+engine's live value and the display state after closing the selector were
+not checked. No runtime commands were sent to the active player session.
+
+== Gameplay HUD after loading a NoVR save (v16, 2026-12-02) ==
+
+Game launch: the repository Linux starter reached the NoVR startup map
+through UMU and the actual AnkerGames prefix with UMU-Proton-11.0-2e. The
+diagnostic invocation set German and NoVR through environment options,
+enabled a temporary local game console connection and disabled autosaving.
+It bypassed the AnkerGames Play button and the two selection dialogs. The
+Valve intro displayed no gameplay HUD with the final visibility check.
+The installed v16 starter also reached startup and logged both the pistol
+origin and gameplay HUD corrections after the rollback checks were added.
+
+Map load: the existing quick.sav restored a2_hideout with fake VR at 0.
+The monitor hearts and resin were visible alongside the desktop ammo
+counter. The game reported 100 health and 6 resin and the HUD showed full
+hearts, 6 resin and 10 rounds in the magazine with 47 in reserve. The test
+reduced health to 55, added one resin and fired two shots. The HUD showed
+partial hearts, 7 resin and 8/47. An F9 key event sent with xdotool to the
+focused game reloaded the save and restored full hearts, 6 resin and 10/47. See
+12-half-life-alyx-gameplay-hud.jpg. The hashes of all 20 save files and
+thumbnails matched before and after the diagnostic session.
+
+The Windows client uses the presence of a VR avatar to hide the desktop
+ammo panel. The monitor HUD separately looks for a live glove, which the
+saved NoVR avatar can lack. The wrapper verifies the game DLL before it
+updates the in-memory rendering instructions. The hearts and resin use
+the active player's values and the ammo panel uses the active weapon. An
+unassigned ammo glyph rendered as a rectangle clipped by the panel edge.
+The patch skips that draw call while keeping both numbers. The original
+game binaries were used on disk. VR hardware was unavailable for testing.
+
+Input spot check: the installed bindings.lua matched both main and
+steam_deck upstream. The game used mouse_pitchyaw_sensitivity 50. A series
+of slow, single-unit relative events in the focused Wayland game window
+changed yaw by about 0.052 degrees per step after focus settled. The check
+did not establish a difference from an earlier build.
