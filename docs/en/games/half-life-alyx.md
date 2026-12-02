@@ -113,7 +113,7 @@ You need an AnkerGames installation of Alyx, `python3`, `curl`, and
 `kdialog` or `zenity` for the dialogs. The Steam fix
 needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
-1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v8/alyx-linux-fix.zip) and extract it.
+1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v9/alyx-linux-fix.zip) and extract it.
    The ZIP contains only the five setup scripts. Open the extracted folder
    containing `scripts/`.
 2. Close AnkerGames completely so the launcher does not overwrite its
@@ -246,10 +246,14 @@ contains the NoVR marker.
 3. Stand in front of the chain-link gate and shoot the padlock. If the
    gate is still closed, open it with **E**.
 
-The floating glove during the courtyard’s distance-grab tutorial remains
-an open issue. In a separate NoVR test, the padlock stayed intact during
-normal pistol shots even though the gun produced impacts. The cause of
-the missed padlock hits is still open.
+In the tested Windows game build under Proton, NoVR pistol shots started
+at the map origin. **v9** corrects the shot origin at NoVR startup for
+that build. After restarting, load your existing save and shoot the
+intact padlock with the regular left mouse button. The starter verifies
+the game build and applies the correction in the running process.
+
+The floating glove and the need to press **E** repeatedly on the
+magazine remain separate issues.
 [Valve developer commentary on the padlock](https://combineoverwiki.net/wiki/Developer_commentary/Half-Life:_Alyx) ·
 [Test log](../../../evidence/12-half-life-alyx-steam.txt)
 

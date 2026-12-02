@@ -6,12 +6,16 @@ provide an interaction fallback for the Scout figure in Russell's lab.
 All edits are inside the existing -novr branch.
 """
 
+import hashlib
 import os
 from pathlib import Path
 import re
+import signal
 import stat
+import subprocess
 import sys
 import tempfile
+import time
 
 SUBTITLE_MARKER = b'-- AnkerGames single subtitle HUD'
 QUICKLOAD_MARKER = b'-- AnkerGames quickload fix: enable fake VR before loading'
@@ -19,6 +23,15 @@ OLD_QUICKLOAD_MARKER = b'-- AnkerGames quickload fix: F9 switches vr_enable_fake
 VR_SAVE_MARKER = b'-- AnkerGames NoVR save check'
 SCOUT_MARKER = b'-- AnkerGames Russell lab pickup'
 SCOUT_HINT_MARKER = b'-- AnkerGames Russell lab hint'
+
+# Windows server.dll from the Alyx build used to reproduce the NoVR issue.
+# The pistol calls the player virtual method at +0xa88 for its shot origin.
+# In the reproduced NoVR state that VR-hand lookup returned the map origin.
+# The engine's own diagnostic shot uses the eye-position method at +0x5a0.
+PISTOL_SERVER_HASH = "d42176738b96e66a6a233dd0dc4d35f421cbe7de37c30e0db25339165f38d082"
+PISTOL_SHOT_RVA = 0xa27516
+PISTOL_SHOT_ORIGINAL = bytes.fromhex("ff 90 88 0a 00 00")
+PISTOL_SHOT_EYE = bytes.fromhex("ff 90 a0 05 00 00")
 SCOUT_SCRIPT = br'''
     -- AnkerGames Russell lab pickup
     local scoutHolderName = "ankergames_scout_holder"
@@ -285,8 +298,99 @@ def fix_scripts(game):
             temporary.unlink(missing_ok=True)
 
 
+def launcher_processes(pid):
+    """Follow the owned launch through UMU and its Wine runtime."""
+    pending = [pid]
+    seen = set()
+    while pending:
+        process = pending.pop()
+        if process in seen:
+            continue
+        seen.add(process)
+        proc = Path("/proc") / str(process)
+        yield proc
+        for children in (proc / "task").glob("*/children"):
+            try:
+                pending.extend(map(int, children.read_text().split()))
+            except (OSError, ValueError):
+                continue
+
+
+def fix_pistol_process(proc, server):
+    """Correct the one pistol call after verifying the loaded game module."""
+    if (proc / "comm").read_text().strip() != "hlvr.exe":
+        return False
+    arguments = (proc / "cmdline").read_bytes().split(b'\0')
+    if b'-novr' not in arguments:
+        return False
+
+    server_inode = server.stat().st_ino
+    for line in (proc / "maps").read_text().splitlines():
+        address, _permissions, offset, _device, inode, *path = line.split(maxsplit=5)
+        if offset != "00000000" or int(inode) != server_inode or not path:
+            continue
+        if Path(path[0]) != server:
+            continue
+        call = int(address.split("-", 1)[0], 16) + PISTOL_SHOT_RVA
+        with (proc / "mem").open("r+b", buffering=0) as memory:
+            fd = memory.fileno()
+            instruction = os.pread(fd, len(PISTOL_SHOT_ORIGINAL), call)
+            if instruction == PISTOL_SHOT_EYE:
+                return True
+            if instruction != PISTOL_SHOT_ORIGINAL:
+                return False
+            written = os.pwrite(fd, PISTOL_SHOT_EYE[2:4], call + 2)
+            if written == 2 and os.pread(fd, len(PISTOL_SHOT_EYE), call) == PISTOL_SHOT_EYE:
+                return True
+            os.pwrite(fd, PISTOL_SHOT_ORIGINAL[2:4], call + 2)
+            raise OSError("the pistol origin correction could not be verified")
+    return False
+
+
+def launch_with_pistol_fix(game, command):
+    server = game / "hlvr/bin/win64/server.dll"
+    try:
+        digest = hashlib.sha256(server.read_bytes()).hexdigest()
+    except OSError:
+        digest = None
+    if digest != PISTOL_SERVER_HASH:
+        os.execvpe(command[0], command, os.environ)
+
+    child = subprocess.Popen(command)
+
+    def forward(signum, _frame):
+        if child.poll() is None:
+            child.send_signal(signum)
+
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, forward)
+
+    deadline = time.monotonic() + 60
+    while child.poll() is None and time.monotonic() < deadline:
+        applied = False
+        for proc in launcher_processes(child.pid):
+            try:
+                if fix_pistol_process(proc, server):
+                    applied = True
+                    break
+            except OSError:
+                continue
+        if applied:
+            print("[half-life-alyx-starter] NoVR pistol origin fix applied", file=sys.stderr, flush=True)
+            break
+        time.sleep(0.1)
+    else:
+        if child.poll() is None:
+            print("[half-life-alyx-starter] could not apply the NoVR pistol origin fix",
+                  file=sys.stderr, flush=True)
+    status = child.wait()
+    return status if status >= 0 else 128 - status
+
+
 if __name__ == "__main__":
     try:
+        if sys.argv[1] == "--launch-pistol-origin":
+            sys.exit(launch_with_pistol_fix(Path(sys.argv[2]).resolve(), sys.argv[3:]))
         fix_scripts(Path(sys.argv[1]))
     except (OSError, ValueError) as error:
         sys.exit(f"[half-life-alyx-novr-subtitles] {error}")

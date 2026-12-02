@@ -118,7 +118,7 @@ Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
 Steam-Fix brauchst du `7z` oder `bsdtar`. Wenn du NoVR installieren willst,
 brauchst du `bsdtar` aus libarchive.
 
-1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v8/alyx-linux-fix.zip) herunter und entpacke es.
+1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v9/alyx-linux-fix.zip) herunter und entpacke es.
    Das Paket enthält nur die fünf Installationsskripte. Öffne den entpackten
    Ordner, in dem `scripts/` liegt.
 2. Beende AnkerGames vollständig, damit der Launcher seine Konfiguration beim
@@ -255,10 +255,15 @@ unterdrückt der aktuelle Patch diesen Fehlalarm.
 3. Stell dich vor das Gittertor und schieß gezielt auf das Vorhängeschloss.
    Öffne danach das Tor mit **E**, falls es noch geschlossen ist.
 
-Der schwebende Handschuh beim Distanzgreifen im Hof ist ein offener
-Fehler. In einem weiteren NoVR-Test blieb auch das Schloss bei normalen
-Pistolenschüssen intakt, obwohl die Waffe Einschläge erzeugte. Die
-Ursache ist noch offen.
+Bei der getesteten Windows-Spielversion unter Proton starteten normale
+NoVR-Pistolenschüsse am Kartenursprung. **v9** korrigiert die Startposition
+beim NoVR-Start für den geprüften Build. Nach dem Neustart kannst du deinen
+bestehenden Spielstand laden und das intakte Schloss mit der normalen
+linken Maustaste selbst aufschießen. Der Starter prüft die Spielversion
+und ändert die Pistolenroutine nur im laufenden Prozess.
+
+Der schwebende Handschuh und das wiederholte Drücken von **E** beim
+Magazin bleiben separate Fehler.
 [Valve-Entwicklerkommentar zum Schloss](https://combineoverwiki.net/wiki/Developer_commentary/Half-Life:_Alyx) ·
 [Testprotokoll](../../../evidence/12-half-life-alyx-steam.txt)
 

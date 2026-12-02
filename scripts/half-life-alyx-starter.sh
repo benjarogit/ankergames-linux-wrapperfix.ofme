@@ -576,18 +576,17 @@ if mkdir -p "${state_log%/*}" 2>/dev/null; then
   } >> "$state_log" 2>/dev/null || true
 fi
 
+if [ -n "$prefix" ]; then
+  # shellcheck disable=SC2086
+  set -- $prefix "$@"
+fi
+if [ "$choice" = novr ]; then
+  set -- python3 "$script_dir/half-life-alyx-novr-subtitles.py" --launch-pistol-origin "$game" "$@"
+fi
 if [ "${HLA_STARTER_DRY_RUN:-0}" = 1 ]; then
-  if [ -n "$prefix" ]; then
-    # shellcheck disable=SC2086
-    set -- $prefix "$@"
-  fi
   printf 'command:'
   for a in "$@"; do printf ' [%s]' "$a"; done
   printf '\n'
   exit 0
-fi
-if [ -n "$prefix" ]; then
-  # shellcheck disable=SC2086
-  exec $prefix "$@"
 fi
 exec "$@"

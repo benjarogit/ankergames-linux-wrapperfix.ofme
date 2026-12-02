@@ -895,3 +895,47 @@ The tests did not identify why the engine's shot and the VScript aim
 trace diverge. No changes were made to the shooting binding or the
 gate in the published patch. The temporary entities and diagnostics
 were discarded without saving the test state.
+
+== Native pistol origin trace (2026-12-02) ==
+
+Inspected the installed Windows server.dll with SHA-256
+d42176738b96e66a6a233dd0dc4d35f421cbe7de37c30e0db25339165f38d082.
+An offline Ghidra inspection resolved the shootbullet handler at image
+RVA 0xaf9b40 and the shared engine bullet path at RVA 0x226490.
+The installed REA bridge did not accept the host's Ghidra 12.2, so the
+inspection used the local Ghidra headless runner directly.
+
+A debugger attached to a diagnostic instance recorded the parameters
+on entry to the same bullet path. The original pre-gate save was loaded
+with NoVR active. The native diagnostic shot started at approximately
+(-1987.215, -582.320, -7.969), the recorded eye position. Ordinary mouse
+shots started at (0, 0, 0). The aiming direction tracked the input
+correctly, both at the floor and at the lock. The ordinary pistol's ammo
+type was 3, while the diagnostic shot used type 1. This explains the
+wrong apparent impact even with the padlock under the reticle.
+
+Replacing the missing legacy world model in the diagnostic instance
+with the stock Alyx pistol model provided a valid muzzle attachment but
+did not change the ordinary shot origin. Turning fake VR on temporarily
+also did not make the regular shot originate at the player. These
+tests were discarded.
+
+Observed the ordinary pistol caller return address at RVA 0xa27894.
+In its call path, the player method at virtual slot 0xa88 supplies the
+origin. The correctly placed diagnostic shot uses virtual slot 0x5a0.
+For a controlled test, replacing only the zero origin at the bullet
+entry allowed an ordinary MOUSE1 shot to break the original lock with
+infinite ammo off. This confirmed that the origin was causal.
+
+The startup correction changes the pistol call at RVA 0xa27516 to the
+eye-position method. After testing a one-time debugger patch and
+detaching, ordinary mouse fire broke the lock. The v9 starter then
+applied the same correction without a debugger. The v9 launch reached
+the German NoVR menu and loaded the existing pre-gate save. The lock
+was confirmed intact before the test and absent after the regular
+pistol shots. The test pistol and ammo were supplied through the
+console, and infinite ammo was disabled for the final shots.
+
+The starter verifies the server module SHA-256 and the original call
+instruction before changing the mapped code in its own NoVR launch.
+The installed server.dll and the original save files were unchanged.
