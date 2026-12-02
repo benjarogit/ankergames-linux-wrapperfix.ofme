@@ -18,6 +18,7 @@ QUICKLOAD_MARKER = b'-- AnkerGames quickload fix: enable fake VR before loading'
 OLD_QUICKLOAD_MARKER = b'-- AnkerGames quickload fix: F9 switches vr_enable_fake_vr off before'
 VR_SAVE_MARKER = b'-- AnkerGames NoVR save check'
 SCOUT_MARKER = b'-- AnkerGames Russell lab pickup'
+SCOUT_HINT_MARKER = b'-- AnkerGames Russell lab hint'
 SCOUT_SCRIPT = br'''
     -- AnkerGames Russell lab pickup
     local scoutHolderName = "ankergames_scout_holder"
@@ -97,6 +98,38 @@ SCOUT_SCRIPT = br'''
         figure:SetLocalOrigin(Vector(0, 0, 0))
         trackScout(player, figure, holder)
     end, "", 0)
+'''
+SCOUT_HINT_SCRIPT = br'''
+    -- AnkerGames Russell lab hint
+    local function watchScoutScene(player)
+        local hintShown = false
+        player:SetThink(function()
+            local tableTrigger = Entities:FindByName(nil, "trigger_map_figure")
+            if not tableTrigger or not Entities:FindByName(nil, "figure_player") then
+                SendToConsole("alias +useextra \"+use;useextra\"")
+                return nil
+            end
+
+            if not hintShown and VectorDistanceSq(player:GetOrigin(), tableTrigger:GetOrigin()) <= 192 * 192 then
+                local key = "[" .. string.upper(INTERACT) .. "]"
+                local message = key .. " Pick up the Scout figure and place it on the hologram table."
+                if GlobalSys:CommandLineCheck("-ankergames-german") then
+                    message = key .. " Scout-Figur aufnehmen und auf den Holotisch legen."
+                end
+                local hint = SpawnEntityFromTableSynchronous("game_text", {
+                    message = message, spawnflags = 1, channel = 4,
+                    x = -1, y = 0.68, effect = 0, color = "230 230 230",
+                    fadein = 0.1, fadeout = 0.3, holdtime = 7
+                })
+                if hint then
+                    DoEntFireByInstanceHandle(hint, "Display", "", 0, player, player)
+                    DoEntFireByInstanceHandle(hint, "Kill", "", 8, nil, nil)
+                end
+                hintShown = true
+            end
+            return 0.25
+        end, "WatchScoutScene", 0.25)
+    end
 '''
 
 
@@ -201,6 +234,29 @@ def fix_russell_pickup(content):
     return content.replace(binding, setup.replace(b'\n', newline), 1)
 
 
+def fix_russell_hint(content):
+    """Add the lab instruction to new installations and to v7 installations."""
+    if SCOUT_HINT_MARKER in content:
+        return content
+
+    command = b'    Convars:RegisterCommand("ankergames_scout_interact", function()'
+    setup = br'''                if GetMapName() == "a1_intro_world_2" then
+                    SendToConsole("alias +useextra ankergames_scout_interact")'''
+    scoped_setup = br'''                if GetMapName() == "a1_intro_world_2" and Entities:FindByName(nil, "trigger_map_figure") then
+                    SendToConsole("alias +useextra ankergames_scout_interact")'''
+    player = b'                    local player = Entities:GetLocalPlayer()'
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    activation = newline.join((setup.replace(b'\n', newline), player, b''))
+    if content.count(command + newline) != 1 or content.count(activation) != 1:
+        raise ValueError("the mod does not have the expected lab interaction setup")
+
+    hint = SCOUT_HINT_SCRIPT.strip(b'\n').replace(b'\n', newline)
+    activation_with_hint = newline.join((scoped_setup.replace(b'\n', newline), player,
+                                         b'                    watchScoutScene(player)', b''))
+    content = content.replace(command, hint + newline * 2 + command, 1)
+    return content.replace(activation, activation_with_hint, 1)
+
+
 def fix_scripts(game):
     script = game / "hlvr/scripts/vscripts/novr.lua"
     content = script.read_bytes()
@@ -212,6 +268,7 @@ def fix_scripts(game):
         patched = fix_subtitles(patched)
         patched = fix_vr_save_check(patched)
         patched = fix_russell_pickup(patched)
+        patched = fix_russell_hint(patched)
     except ValueError as error:
         raise ValueError(f"{script}: {error}") from error
     if patched == content:

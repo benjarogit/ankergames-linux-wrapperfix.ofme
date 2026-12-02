@@ -777,3 +777,34 @@ Scope: the new handler acts on the Scout in the lab before the table
 trigger fires. It delegates other interactions to the stock NoVR commands.
 The patch and its idempotence were checked against Linux NoVR 0d29fc0
 with LF and CRLF line endings, and the patched Lua parsed with Lua 5.1.
+
+== Player confirmation, lab hint and follow-up pickup report (2026-12-02) ==
+
+The player reported reloading the existing quicksave with F9, moving in
+the lab, picking up the Scout and placing it on the hologram table.
+Other loose objects could still not be picked up there.
+
+After leaving the lab, the player reported a visible glove suspended
+near the truck while holding a red object during the next tutorial.
+The capture shows that glove and the outdoor scene. The running game
+logged "Ignoring PickupObject() call, CHandUseController is already
+holding an object!" twice before the capture. The process remained
+alive. Spectacle was running when the player reported losing control.
+The engine message does not establish why the glove was left visible
+or why the player temporarily lost control.
+
+The visible frame remained identical after refocusing the window and
+sending Escape and the console key. Minimizing and restoring the same
+fullscreen window advanced the scene without a save load or restart.
+A subsequent W input was accepted and the pistol became visible.
+This recovered the live session. It did not establish the cause of
+the stall or whether the earlier glove problem can recur.
+
+The lab update shows a pickup hint in range of the table and restores
+the upstream +useextra alias after the table trigger disappears. Lua 5.1
+simulation checked proximity, single display per activation, the configured
+interaction key, English and German text, and restoration of the alias.
+Starter dry runs exercised German NoVR, English NoVR and German VR.
+The hint and alias changes were checked against clean upstream Lua and a
+v7 installation with LF and CRLF. The hint was not rendered in the game
+during this test, and the outdoor glove behavior was not retested.

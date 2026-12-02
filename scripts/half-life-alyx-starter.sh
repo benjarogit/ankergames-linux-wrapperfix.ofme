@@ -519,6 +519,8 @@ if [ "$choice" = novr ]; then
   fi
   # shellcheck disable=SC2086
   set -- "$@" $NOVR_FLAGS
+  # VScript can read command-line switches without altering the game's language.
+  [ "$lang" != german ] || set -- "$@" -ankergames-german
 
   # Some Linux audio setups need SDL. Keep this opt-in and honor any audio
   # backend already selected in AnkerGames or HLA_STARTER_NOVR_FLAGS.

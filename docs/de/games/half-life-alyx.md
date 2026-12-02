@@ -118,7 +118,7 @@ Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
 Steam-Fix brauchst du `7z` oder `bsdtar`. Wenn du NoVR installieren willst,
 brauchst du `bsdtar` aus libarchive.
 
-1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v7/alyx-linux-fix.zip) herunter und entpacke es.
+1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v8/alyx-linux-fix.zip) herunter und entpacke es.
    Das Paket enthält nur die fünf Installationsskripte. Öffne den entpackten
    Ordner, in dem `scripts/` liegt.
 2. Beende AnkerGames vollständig, damit der Launcher seine Konfiguration beim
@@ -222,14 +222,16 @@ dann über **Play → Start without VR (HLA-NoVR)**.
 
 1. Lade mit **F9** deinen vorhandenen Schnellspielstand, in dem Russell
    auf einen Gegenstand wartet.
-2. Geh zur kleinen Scout-Figur in der Nähe des Holotisches, ziele direkt auf sie
-   und drücke **E**. Die Figur folgt deinem Blick, während du sie trägst.
+2. Nahe dem Holotisch erscheint ein Hinweis auf die kleine Scout-Figur.
+   Ziel direkt auf sie und drücke **E**. Die Figur folgt deinem Blick,
+   während du sie trägst.
 3. Geh an den Holotisch heran, ziele auf die Mitte der Holokarte
    und drücke erneut **E**, um die Figur abzulegen. Sobald die Figur dort
    liegt, geht Russells Dialog weiter.
 
-Der Fix greift für diese Figur in der Laborszene von Kapitel 1. Er
-funktioniert mit dem bestehenden Spielstand.
+Der Fix greift für diese Figur in der Laborszene von Kapitel 1 und
+funktioniert mit dem bestehenden Spielstand. Sobald der Tischtrigger
+ausgelöst hat, verwendet **E** wieder die normale NoVR-Belegung.
 
 Die Warnung **VR save not supported** allein sagt nichts darüber aus, ob der
 Spielstand im Headset-Modus entstanden ist. Bei einem vorhandenen NoVR-Stempel
