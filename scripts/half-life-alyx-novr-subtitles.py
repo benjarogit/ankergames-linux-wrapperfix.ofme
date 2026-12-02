@@ -5,6 +5,7 @@ save carries the NoVR marker. Restore the upstream quickload binding and
 provide an interaction fallback for the Scout figure in Russell's lab
 and a crouch-jump hint at the Quarantine Zone window.
 Restore the multitool on Quarantine Zone saves that do not contain it.
+Collect loose ammo and resin within reach and show the train-door bar hint.
 All edits are inside the existing -novr branch.
 """
 
@@ -32,6 +33,8 @@ SCOUT_MARKER = b'-- AnkerGames Russell lab pickup'
 SCOUT_HINT_MARKER = b'-- AnkerGames Russell lab hint'
 WINDOW_HINT_MARKER = b'-- AnkerGames Quarantine Zone window hint'
 MULTITOOL_MARKER = b'-- AnkerGames Quarantine Zone multitool recovery'
+SUPPLY_PICKUP_MARKER = b'-- AnkerGames direct ammo and resin pickup'
+TRAIN_BAR_HINT_MARKER = b'-- AnkerGames train-door bar hint'
 
 # Windows server.dll from the Alyx build used to reproduce the NoVR issue.
 # The pistol calls the player virtual method at +0xa88 for its shot origin.
@@ -398,6 +401,138 @@ def fix_quarantine_multitool(content):
         newline + b'                end', newline + recovery + newline + b'                end', 1), 1)
 
 
+SUPPLY_PICKUP_SCRIPT = br'''
+    -- AnkerGames direct ammo and resin pickup
+    local supplyClasses = {
+        item_hlvr_crafting_currency_small = true,
+        item_hlvr_crafting_currency_large = true,
+        item_hlvr_clip_energygun = true,
+        item_hlvr_clip_generic_pistol = true,
+        item_hlvr_clip_energygun_multiple = true,
+        item_hlvr_clip_generic_pistol_multiple = true,
+        item_hlvr_clip_shotgun_multiple = true,
+        item_hlvr_clip_shotgun_single = true,
+        item_hlvr_clip_rapidfire = true
+    }
+
+    local function canCollectSupply(ent)
+        if not ent then return false end
+        local class = ent:GetClassname()
+        -- This magazine is held by a scripted barnacle until its release.
+        return supplyClasses[class] and not ent:GetMoveParent() and
+            ent:GetName() ~= "base_dropdown_barnacle_2_ammo" and
+            ((class ~= "item_hlvr_clip_energygun_multiple" and
+              class ~= "item_hlvr_clip_generic_pistol_multiple") or ent:Attribute_GetIntValue("used", 0) == 0)
+    end
+
+    local function findSupplyInReach(player)
+        local reach = 80
+        local trace = scoutTrace(player, reach)
+        local target = trace.enthit
+        if canCollectSupply(target) then return target end
+        -- Keep a direct hit on any other entity available to the normal Use path.
+        if target and target:GetClassname() ~= "worldent" then return nil end
+
+        -- Give small items on the floor a narrow margin around the reticle.
+        local eye = trace.startpos
+        local aim = (trace.endpos - eye) * (1 / reach)
+        local best, bestOffset = nil, 8 * 8
+        for _, ent in pairs(Entities:FindAllInSphere(trace.pos or trace.endpos, 16)) do
+            if canCollectSupply(ent) then
+                local center = ent:GetCenter()
+                local delta = center - eye
+                local depth = delta.x * aim.x + delta.y * aim.y + delta.z * aim.z
+                local offset = VectorDistanceSq(center, eye + aim * depth)
+                if depth > 0 and VectorDistanceSq(center, eye) <= reach * reach and offset < bestOffset then
+                    local sight = {startpos = eye, endpos = center, ignore = player, mask = -1}
+                    TraceLine(sight)
+                    if sight.enthit == ent then
+                        best, bestOffset = ent, offset
+                    end
+                end
+            end
+        end
+        return best
+    end
+
+    Convars:RegisterCommand("ankergames_collect_or_use", function()
+        local player = Entities:GetLocalPlayer()
+        if not player or player:GetHealth() <= 0 then return end
+        local supply = findSupplyInReach(player)
+        if supply then
+            -- Run NoVR's pickup handler before native Use can pull or drop the item.
+            DoEntFireByInstanceHandle(supply, "RunScriptFile", "useextra", 0, player, player)
+        else
+            SendToConsole("+use;useextra")
+        end
+    end, "", 0)
+'''
+
+TRAIN_BAR_HINT_SCRIPT = br'''
+    -- AnkerGames train-door bar hint
+    local function watchTrainDoorBars(player)
+        if GetMapName() ~= "a2_pistol" then return end
+        local bars = {["9074"] = true, ["9075"] = true}
+
+        player:SetThink(function()
+            local eye = player:EyePosition()
+            for id in pairs(bars) do
+                local bar = Entities:FindByName(nil, id .. "_rebar")
+                -- The loose pipe can still exist after the door has been freed.
+                if not bar or not Entities:FindByName(nil, id .. "_constraint_rebar") then
+                    bars[id] = nil
+                elseif VectorDistanceSq(eye, bar:GetCenter()) <= 120 * 120 then
+                    if scoutTrace(player, 120).enthit == bar then
+                        local message = "Shoot the bar to free the train door."
+                        if GlobalSys:CommandLineCheck("-ankergames-german") then
+                            message = "Schie\195\159e auf die Stange, um die Zugt\195\188r freizugeben."
+                        end
+                        if showNoVRHint(player, message, 5) then bars[id] = nil end
+                        break
+                    end
+                end
+            end
+            if next(bars) then return 0.25 end
+        end, "WatchTrainDoorBars", 0.25)
+    end
+'''
+
+
+def fix_supply_pickup(content):
+    """Prefer the existing inventory action for loose ammo and resin within reach."""
+    if SUPPLY_PICKUP_MARKER in content:
+        return content
+
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    anchor = b'    Convars:RegisterCommand("useextra", function()'
+    binding = br'SendToConsole("alias +useextra \"+use;useextra\"")'
+    scout_fallback = b'SendToConsole("+use;useextra")'
+    if content.count(anchor) != 1 or content.count(binding) != 2 or content.count(scout_fallback) != 2:
+        raise ValueError("the mod does not have the expected NoVR interaction bindings")
+    content = content.replace(binding, b'SendToConsole("alias +useextra ankergames_collect_or_use")')
+    content = content.replace(scout_fallback, b'SendToConsole("ankergames_collect_or_use")')
+    return content.replace(anchor, SUPPLY_PICKUP_SCRIPT.replace(b'\n', newline) + newline + anchor, 1)
+
+
+def fix_train_bar_hint(content):
+    """Explain how to free the train doors on a fresh map and after loading."""
+    if TRAIN_BAR_HINT_MARKER in content:
+        return content
+
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    reminder = b'    ' + SCOUT_HINT_MARKER
+    setup = newline.join((
+        b'                elseif GetMapName() == "a2_pistol" then',
+        b'                    if not loading_save_file then',
+        b'                        ent = Entities:FindByName(nil, "trigger_if_player_navs_over_boards")',
+    ))
+    if content.count(setup) != 1 or content.count(reminder) != 1:
+        raise ValueError("the mod does not have the expected Quarantine Zone train setup")
+    content = content.replace(reminder, TRAIN_BAR_HINT_SCRIPT.replace(b'\n', newline) + newline + reminder, 1)
+    start = b'                    watchTrainDoorBars(Entities:GetLocalPlayer())'
+    return content.replace(setup, setup.replace(newline, newline + start + newline, 1), 1)
+
+
 def fix_scripts(game):
     script = game / "hlvr/scripts/vscripts/novr.lua"
     content = script.read_bytes()
@@ -412,6 +547,8 @@ def fix_scripts(game):
         patched = fix_russell_hint(patched)
         patched = fix_quarantine_window_hint(patched)
         patched = fix_quarantine_multitool(patched)
+        patched = fix_supply_pickup(patched)
+        patched = fix_train_bar_hint(patched)
     except ValueError as error:
         raise ValueError(f"{script}: {error}") from error
     if patched == content:

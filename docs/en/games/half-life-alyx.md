@@ -123,7 +123,7 @@ You need an AnkerGames installation of Alyx, `python3`, `curl`, and
 `kdialog` or `zenity` for the dialogs. The Steam fix
 needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
-1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v12/alyx-linux-fix.zip) and extract it.
+1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v13/alyx-linux-fix.zip) and extract it.
    The ZIP contains only the five setup scripts. Open the extracted folder
    containing `scripts/`.
 2. Close AnkerGames completely so the launcher does not overwrite its
@@ -204,6 +204,9 @@ The starter applies these HLA-NoVR fixes automatically when you choose
 - Restore the missing multitool when loading a save from the start of
   the Quarantine Zone. Press **1** on the main keyboard to equip it.
   Aim at a round Combine socket and use **left click** to activate it.
+- Collect loose ammo and resin within reach with one press of **E**.
+- Show how to free the blocked train doors in Chapter 2 when you aim
+  at the metal bar holding a door shut.
 
 ![Alyx main menu after starting NoVR through AnkerGames](../../../assets/half-life-alyx-novr-menu-launcher.jpg)
 
@@ -263,7 +266,7 @@ The fix unblocks the Chapter 1 hologram table. Picking up and placing the
 Scout figure was confirmed after loading an existing NoVR quicksave with
 **F9**. Russell asks for an object during the scene. The fix lets you
 complete the task with the Scout figure. After the table trigger fires,
-**E** returns to the standard NoVR binding.
+**E** returns to the regular interaction controls.
 
 The **VR save not supported** warning alone does not establish how the
 save was created. The patch suppresses this false warning when the save
@@ -277,8 +280,7 @@ contains the NoVR marker.
 <summary>Continue through the gate after Russell’s lab</summary>
 
 1. Pick up the pistol and the magazine Russell throws into the courtyard.
-   Walk close to a magazine on the ground and press **E**. If it only
-   lifts briefly from a standing position, try crouching (**Ctrl**).
+   Walk close to the magazine, aim at it and press **E**.
 2. Press **R** to reload. Check the ammo indicator for rounds in the
    magazine.
 3. Stand in front of the chain-link gate and shoot the padlock. If the
@@ -290,10 +292,21 @@ that build. After restarting, load your existing save and shoot the
 intact padlock with the regular left mouse button. The starter verifies
 the game build and applies the correction in the running process.
 
-The floating glove and the need to press **E** repeatedly on the
-magazine remain separate issues.
+The floating glove can still appear after using the gravity gloves.
 [Valve developer commentary on the padlock](https://combineoverwiki.net/wiki/Developer_commentary/Half-Life:_Alyx) ·
 [Test log](../../../evidence/12-half-life-alyx-steam.txt)
+
+</details>
+
+<details>
+<summary>Pick up ammo and resin or free a train door in Chapter 2</summary>
+
+- Move close to a loose magazine or piece of resin, aim at it and press **E** once.
+  At close range the fix sends it straight to the inventory. NoVR's
+  gravity-glove interaction still applies at a distance.
+- Aim at the metal bar across the train door. The hint tells you to shoot the
+  bar to free the door. The hint also works after loading a save with the
+  bar still in place.
 
 </details>
 

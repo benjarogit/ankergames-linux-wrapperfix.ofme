@@ -129,7 +129,7 @@ Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
 Steam-Fix brauchst du `7z` oder `bsdtar`. Wenn du NoVR installieren willst,
 brauchst du `bsdtar` aus libarchive.
 
-1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v12/alyx-linux-fix.zip) herunter und entpacke es.
+1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v13/alyx-linux-fix.zip) herunter und entpacke es.
    Das Paket enthält nur die fünf Installationsskripte. Öffne den entpackten
    Ordner, in dem `scripts/` liegt.
 2. Beende AnkerGames vollständig, damit der Launcher seine Konfiguration beim
@@ -214,6 +214,10 @@ automatisch an.
   zur Quarantänezone wiederherstellen. Drücke **1** in der oberen
   Ziffernreihe, um es auszurüsten. Ziel auf den runden Combine-Anschluss
   und aktiviere ihn mit **Linksklick**.
+- Lose Munition und loses Polymer in Griffweite mit einem Druck auf **E**
+  aufnehmen.
+- Hinweis an den blockierten Zugtüren in Kapitel 2 anzeigen, sobald du auf
+  die Metallstange zielst, die eine Tür zuhält.
 
 ![Alyx-Hauptmenü nach dem Start in NoVR über AnkerGames](../../../assets/half-life-alyx-novr-menu-launcher.jpg)
 
@@ -276,8 +280,8 @@ Der Fix behebt die Blockade am Holotisch in Kapitel 1. Das Aufnehmen und
 Ablegen der Scout-Figur wurde nach **F9** mit einem vorhandenen
 NoVR-Schnellspielstand bestätigt. Russell fordert im Spiel einen Gegenstand
 an. Der Fix stellt sicher, dass du die Aufgabe mit der Scout-Figur
-abschließen kannst. Sobald der Tischtrigger ausgelöst hat, verwendet **E**
-wieder die normale NoVR-Belegung.
+abschließen kannst. Sobald der Tischtrigger ausgelöst hat, funktioniert
+**E** wieder wie bei den übrigen Interaktionen.
 
 Die Warnung **VR save not supported** allein sagt nichts darüber aus, ob der
 Spielstand im Headset-Modus entstanden ist. Bei einem vorhandenen NoVR-Stempel
@@ -291,8 +295,7 @@ unterdrückt der aktuelle Patch diesen Fehlalarm.
 <summary>Nach Russells Labor geht es am Gittertor weiter</summary>
 
 1. Nimm die Pistole und das Magazin, die Russell in den Hof wirft.
-   Geh dicht an ein Magazin am Boden heran und drücke **E**. Wenn es im
-   Stehen nur kurz angehoben wird, versuche es aus der Hocke (**Strg**).
+   Geh dicht an das Magazin heran, ziel darauf und drücke **E**.
 2. Lade die Pistole mit **R** nach. Prüfe, ob die Munitionsanzeige
    Schuss im Magazin anzeigt.
 3. Stell dich vor das Gittertor und schieß gezielt auf das Vorhängeschloss.
@@ -305,10 +308,22 @@ bestehenden Spielstand laden und das intakte Schloss mit der normalen
 linken Maustaste selbst aufschießen. Der Starter prüft die Spielversion
 und ändert die Pistolenroutine nur im laufenden Prozess.
 
-Der schwebende Handschuh und das wiederholte Drücken von **E** beim
-Magazin bleiben separate Fehler.
+Der schwebende Handschuh kann nach dem Einsatz der Gravitationshandschuhe
+weiterhin auftreten.
 [Valve-Entwicklerkommentar zum Schloss](https://combineoverwiki.net/wiki/Developer_commentary/Half-Life:_Alyx) ·
 [Testprotokoll](../../../evidence/12-half-life-alyx-steam.txt)
+
+</details>
+
+<details>
+<summary>Munition und Polymer aufnehmen oder eine Zugtür in Kapitel 2 freigeben</summary>
+
+- Geh dicht an ein loses Magazin oder Stück Polymer heran, ziel darauf und
+  drücke einmal **E**. In Griffweite landet es direkt im Inventar.
+  Auf Distanz greifen weiterhin die NoVR-Gravitationshandschuhe.
+- Ziel auf die Metallstange quer vor der Zugtür. Der Hinweis sagt dir,
+  dass du auf die Stange schießen musst, um die Tür freizugeben. Er erscheint
+  auch nach dem Laden eines Spielstands mit noch blockierter Tür.
 
 </details>
 

@@ -1030,3 +1030,37 @@ with -console alone also failed to show a console. The separate
 and did not reach the menu during the check. That diagnostic instance
 was closed. The temporary bind and convar changes were reverted before
 closing the final test instance.
+
+== Loose ammo, resin and the train-door hint (v13, 2026-12-02) ==
+
+Game launch: the v13 candidate used the Linux starter with UMU and the
+AnkerGames prefix. It reached the German NoVR menu. This diagnostic
+launch selected NoVR and German through the starter's environment
+options and disabled autosaving. The normal launcher dialog was bypassed.
+
+Map load: the existing quick.sav restored a2_pistol. The two metal bars
+still existed as loose entities and their door constraints were gone.
+For the hint test, a fresh a2_pistol and a separate temporary save made
+on that map loaded with both constraints intact.
+
+Pickup: at a steep downward aim, the original Use radius was 35.3 units
+with a loose resin fixture 70.8 units from the eye. One physical E press
+removed the resin and increased the count from 10 to 11. One E press at
+a loose pistol magazine 72.8 units away removed the magazine and changed
+the pistol magazine state from 0 to 10 rounds. The stock NoVR pickup
+script handled both. The console positioned the view for these checks.
+Earlier v12 trials did not yield a controlled, matched input comparison.
+
+Hint: one can still see the loose bar after the original relay removes
+the constraints. The patch checks for a constraint before showing the
+hint. The German hint appeared when aiming at the fixed bar on a fresh
+map and after reloading the temporary save. Triggering the stock relay
+through the diagnostic console removed the constraints. The bar stayed
+in the map and the hint did not reappear when aiming at it.
+
+LuaJIT checks covered both upstream Lua versions, main and steam_deck,
+with LF and CRLF, including idempotent application. Eight selector
+cases covered direct hits, aim tolerance, occlusion, an unrelated door,
+range, the scripted barnacle magazine, used ammo boxes and parented items.
+Large physics props, closing hinged doors and the blank multitool
+selector icon were not changed by v13.
