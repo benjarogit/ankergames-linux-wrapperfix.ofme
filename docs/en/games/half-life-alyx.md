@@ -76,10 +76,11 @@ pitch it had when the key was pressed (63 degrees down in the test), the fixed
 reticle is not drawn and the use trace produces no prompt, so nothing can be
 picked up. Moving the mouse only changed the yaw.
 
-The starter patches the installed `novr.lua` so the mod’s existing
-`player_activate` handler for gameplay maps restores fake VR when it is off.
-That covers F9, a load from the main menu and the autosave after a death; the
-`startup` map, the flat main menu, is left alone.
+The starter changes the F9 binding in `novr.lua` to
+`vr_enable_fake_vr 1;load quick`. Fake VR is already active when the
+engine reads the save. Enabling it later during player activation in v3
+could move the camera outside the saved room. The starter removes that
+older patch when upgrading.
 [Patch script](../../../scripts/half-life-alyx-novr-subtitles.py) ·
 [Before the fix](../../../assets/half-life-alyx-novr-quickload-before.jpg) ·
 [After the fix](../../../assets/half-life-alyx-novr-quickload-after.jpg)
@@ -123,7 +124,7 @@ You need an AnkerGames installation of Alyx, `python3`, `curl`, and
 `kdialog` or `zenity` for the dialogs. The Steam fix
 needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
-1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v3/alyx-linux-fix.zip) and extract it.
+1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v4/alyx-linux-fix.zip) and extract it.
    The ZIP contains only the five setup scripts. Open the extracted folder
    containing `scripts/`.
 2. Close AnkerGames completely so the launcher does not overwrite its
@@ -218,13 +219,13 @@ you press **Play**.
 In the tested case this started with **F9**. A quickload switches fake VR
 off, and in that state the reticle and the pickup prompt disappear and the
 camera keeps the pitch it had when the key was pressed. The current starter
-patches this out on every start
+updates the F9 binding on launch
 ([why a quickload stopped all pickups](#why-a-quickload-stopped-all-pickups)).
 Start NoVR once through **Play** so the patched script is installed.
 
 1. Check that the reticle is drawn in the middle of the screen. If it is
-   missing, the old script is still installed: reinstall the starter from the
-   current ZIP with `sh scripts/prepare-half-life-alyx-launcher.sh --starter`
+   missing, check that you have the current starter. You can reinstall it
+   from the current ZIP with `sh scripts/prepare-half-life-alyx-launcher.sh --starter`
    and start NoVR again.
 2. Move close to a loose object, aim directly at it and press **E**. The
    prompt `[E] Pick Up/Drop Object` must appear before the key does anything.

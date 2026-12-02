@@ -77,10 +77,11 @@ Tastendruck (im Test 63 Grad nach unten), das feste Fadenkreuz fehlt und die
 Benutzungsspur erzeugt keinen Hinweis. Deshalb lässt sich nichts aufnehmen;
 die Maus änderte nur die Blickrichtung.
 
-Der Starter patcht die installierte `novr.lua`, sodass der vorhandene
-`player_activate`-Handler für Spielkarten Fake-VR wieder einschaltet, wenn es
-aus ist. Das deckt F9, das Laden aus dem Hauptmenü und den Autosave nach einem
-Tod ab; die `startup`-Karte, also das flache Hauptmenü, bleibt unverändert.
+Der Starter ändert die F9-Belegung in `novr.lua` auf
+`vr_enable_fake_vr 1;load quick`. Fake-VR ist damit bereits aktiv, wenn
+die Engine den Spielstand liest. Das nachträgliche Einschalten bei der
+Spieleraktivierung in v3 konnte die Kamera aus dem gespeicherten Raum
+versetzen. Beim Aktualisieren entfernt der Starter diesen älteren Patch.
 [Patch-Skript](../../../scripts/half-life-alyx-novr-subtitles.py) ·
 [Vor dem Fix](../../../assets/half-life-alyx-novr-quickload-before.jpg) ·
 [Nach dem Fix](../../../assets/half-life-alyx-novr-quickload-after.jpg)
@@ -127,7 +128,7 @@ Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
 Steam-Fix brauchst du `7z` oder `bsdtar`. Wenn du NoVR installieren willst,
 brauchst du `bsdtar` aus libarchive.
 
-1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v3/alyx-linux-fix.zip) herunter und entpacke es.
+1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v4/alyx-linux-fix.zip) herunter und entpacke es.
    Das Paket enthält nur die fünf Installationsskripte. Öffne den entpackten
    Ordner, in dem `scripts/` liegt.
 2. Beende AnkerGames vollständig, damit der Launcher seine Konfiguration beim
@@ -221,16 +222,16 @@ wieder im Fenster erscheinen.
 <details>
 <summary>E greift keine Gegenstände in Russells Labor</summary>
 
-Im getesteten Fall begann das mit **F9**. Ein Schnellladen schaltet Fake-VR
-aus; in diesem Zustand fehlen Fadenkreuz und Aufnahmehinweis, und die Kamera
-behält die Blickneigung beim Tastendruck. Der aktuelle Starter patcht das bei
-jedem Start heraus
+Im getesteten Fall begann das mit **F9**. Die ursprüngliche F9-Belegung
+schaltet Fake-VR aus. In diesem Zustand kann die Kamera ihre Blickneigung
+behalten und der Aufnahmehinweis ausbleiben. Der aktuelle Starter korrigiert
+die F9-Belegung
 ([warum nach einem Schnellladen nichts mehr aufgenommen wurde](#warum-nach-einem-schnellladen-nichts-mehr-aufgenommen-wurde)).
 Starte NoVR einmal über **Play**, damit das gepatchte Skript installiert wird.
 
-1. Prüfe, ob das Fadenkreuz in der Bildmitte gezeichnet wird. Fehlt es, ist
-   noch das alte Skript installiert: Installiere den Starter aus dem aktuellen
-   ZIP mit `sh scripts/prepare-half-life-alyx-launcher.sh --starter` erneut
+1. Prüfe, ob das Fadenkreuz in der Bildmitte gezeichnet wird. Fehlt es,
+   prüfe, ob der aktuelle Starter installiert ist. Du kannst ihn aus dem
+   aktuellen ZIP mit `sh scripts/prepare-half-life-alyx-launcher.sh --starter` erneut
    und starte NoVR noch einmal.
 2. Gehe dicht an einen losen Gegenstand heran, ziele direkt darauf und drücke
    **E**. Vor dem Tastendruck muss der Hinweis `[E] Pick Up/Drop Object`

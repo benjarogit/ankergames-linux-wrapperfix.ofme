@@ -660,3 +660,17 @@ save was reported as VR because of the rig.
 
 Cleanup: the test save (novr_fresh_test.sav/.jpg) and the screenshots written
 during the tests were removed. video.txt is untouched (1920x1080 fullscreen).
+
+== Quickload camera position (2026-12-02) ==
+
+A keypress test on quick.sav in a1_intro_world_2 exposed a limitation of v3.
+It restored fake VR and brought back the reticle, but after loading the
+camera was outside Russell's lab at Z 643. In the same installed build, a
+second F9 test used "load quick" with fake VR kept at 1 before and during
+the load. The same save restored the camera inside the lab at Z 114.
+
+The updated patch sets "vr_enable_fake_vr 1;load quick" in the F9 binding
+and removes the previous player_activate change when upgrading from v3.
+A fresh patch and an upgrade from v3 produced byte-identical Lua on both
+LF and CRLF copies of upstream 0d29fc0. The subtitle and save marker patches
+are retained.

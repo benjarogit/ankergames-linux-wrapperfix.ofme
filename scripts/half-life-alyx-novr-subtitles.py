@@ -4,10 +4,8 @@ All three changes are made inside the mod's existing -novr branch, so VR mode ke
 the stock behaviour:
 
 * single subtitle HUD - the spectator and the VR panel both drew the caption
-* fake VR after a quickload - the mod's F9 binding clears vr_enable_fake_vr
-  before loading and never turns it back on, which leaves the flat camera on
-  the pitch it had when the key was pressed and the reticle and use prompt
-  inactive
+* fake VR during a quickload - keep it enabled before the save is loaded so
+  the engine restores the camera in the right place
 * the VR save warning - the fake-VR engine creates prop_hmd_avatar on every
   NoVR map and the save stores it, so the mod warned on its own saves
 """
@@ -20,7 +18,8 @@ import sys
 import tempfile
 
 SUBTITLE_MARKER = b'-- AnkerGames single subtitle HUD'
-QUICKLOAD_MARKER = b'-- AnkerGames quickload fix'
+QUICKLOAD_MARKER = b'-- AnkerGames quickload fix: enable fake VR before loading'
+OLD_QUICKLOAD_MARKER = b'-- AnkerGames quickload fix: F9 switches vr_enable_fake_vr off before'
 VR_SAVE_MARKER = b'-- AnkerGames NoVR save check'
 
 
@@ -44,31 +43,34 @@ def fix_subtitles(content):
 
 
 def fix_quickload(content):
-    """Turn fake VR back on when a gameplay map is activated.
-
-    F9 uses the mod's QUICK_LOAD binding
-    ("vr_enable_fake_vr 0;vr_enable_fake_vr 0;load quick"). The engine needs
-    fake VR for the flat camera, the reticle and the use trace. Restoring it in
-    the player_activate handler covers every load, including autosave after a
-    death, and leaves the flat main menu ("startup" map) untouched.
-    """
+    """Enable fake VR before restoring the saved camera and player state."""
     if QUICKLOAD_MARKER in content:
         return content
 
-    original = re.compile(rb'^([ \t]*)SendToConsole\("binddefaults"\)(\r?\n)', re.M)
+    if OLD_QUICKLOAD_MARKER in content:
+        # v3 toggled fake VR during player activation. That can move the camera
+        # out of the saved room. Remove only the block that v3 inserted.
+        old_patch = re.compile(
+            rb'^[ \t]*' + re.escape(OLD_QUICKLOAD_MARKER) + rb'\r?\n'
+            rb'(?:[ \t]*--[^\r\n]*\r?\n){3}'
+            rb'[ \t]*if not Convars:GetBool\("vr_enable_fake_vr"\) then\r?\n'
+            rb'[ \t]*SendToConsole\("vr_enable_fake_vr 1"\)\r?\n'
+            rb'[ \t]*end\r?\n', re.M)
+        content, count = old_patch.subn(b'', content)
+        if count != 1:
+            raise ValueError("the previous quickload patch does not match v3")
+
+    original = re.compile(
+        rb'^([ \t]*)(SendToConsole\("bind " \.\. QUICK_LOAD \.\. " \\")'
+        rb'vr_enable_fake_vr 0;vr_enable_fake_vr 0;load quick(\\""\))(\r?\n)',
+        re.M)
     replacement = (
-        rb'\1SendToConsole("binddefaults")\2'
-        rb'\1-- AnkerGames quickload fix: F9 switches vr_enable_fake_vr off before\2'
-        rb'\1-- loading and the mod never switches it on again. Without fake VR the\2'
-        rb'\1-- flat camera keeps the frozen pitch and the reticle and use prompt stay\2'
-        rb'\1-- inactive, so the player cannot aim at or pick up anything.\2'
-        rb'\1if not Convars:GetBool("vr_enable_fake_vr") then\2'
-        rb'\1    SendToConsole("vr_enable_fake_vr 1")\2'
-        rb'\1end\2'
+        rb'\1' + QUICKLOAD_MARKER + rb'\4'
+        rb'\1\2vr_enable_fake_vr 1;load quick\3\4'
     )
     patched, count = original.subn(replacement, content)
     if count != 1:
-        raise ValueError("the mod does not have the expected gameplay setup")
+        raise ValueError("the mod does not have the expected quickload binding")
     return patched
 
 
