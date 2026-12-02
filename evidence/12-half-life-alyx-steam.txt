@@ -748,3 +748,32 @@ contained the NoVR marker. All seven prior .sav files matched their backup.
 The temporary VScript files and teleporter were removed, and sv_autosave
 was restored to 1. This is a recovery for the lab checkpoint. It does not
 establish a general repair for the E pickup input.
+
+== Russell's hologram table pickup via E (2026-12-02) ==
+
+Game launch: the installed NoVR starter was invoked with AnkerGames'
+UMU command, the saved German language and the local SDL audio choice.
+The test selected NoVR through HLA_STARTER_MODE and used a protected
+diagnostic console. The game reached the NoVR main menu.
+
+Map load: the original quick.sav loaded on a1_intro_world_2 with
+trigger_map_figure present. E was bound to the mod's +useextra action.
+
+Interaction: a regular E key event sent with xdotool while aimed at
+figure_player at 71.2 units attached it to the carry holder. A held W key
+moved the player 44 units and the figure followed. A second E event aimed
+at the table released the same figure, removed the holder and restored
+the figure's physics mass from 500 while held to 2.19 when released.
+The figure settled over the center of the hologram table and the game's
+trigger_map_figure fired and was consumed. The patch did not fire any
+scene output. With the trigger gone, a regular E press and release
+updated the standard NoVR use_released state from 0 to 1.
+
+Reload: an F9 key event loaded the same quick.sav again. The table trigger
+was present and no Scout carry holder existed. All eight .sav files
+matched the pre-test backup byte for byte. Autosave was restored to 1.
+
+Scope: the new handler acts on the Scout in the lab before the table
+trigger fires. It delegates other interactions to the stock NoVR commands.
+The patch and its idempotence were checked against Linux NoVR 0d29fc0
+with LF and CRLF line endings, and the patched Lua parsed with Lua 5.1.

@@ -113,7 +113,7 @@ You need an AnkerGames installation of Alyx, `python3`, `curl`, and
 `kdialog` or `zenity` for the dialogs. The Steam fix
 needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
-1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v6/alyx-linux-fix.zip) and extract it.
+1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v7/alyx-linux-fix.zip) and extract it.
    The ZIP contains only the five setup scripts. Open the extracted folder
    containing `scripts/`.
 2. Close AnkerGames completely so the launcher does not overwrite its
@@ -207,11 +207,22 @@ you press **Play**.
 <details>
 <summary>E does not pick up objects in Russell’s lab</summary>
 
-Check that you can move and look around normally. Move close to a loose
-object, aim at it and press **E**. If the prompt appears and nothing happens,
-try the same object from a NoVR save made before Russell’s request. If the
-console is available, `bind e` shows the binding. The mod uses `+useextra`
-by default.
+If you already set up the starter, extract the current script package
+and run `sh scripts/prepare-half-life-alyx-launcher.sh --starter` with
+AnkerGames closed. Then launch Alyx via **Play → Start without VR
+(HLA-NoVR)**.
+
+1. Press **F9** to load your existing quicksave where Russell is waiting
+   for an object.
+2. Walk over to the small Scout figure near the hologram table,
+   aim directly at it and press **E**. The figure follows your view while
+   you carry it.
+3. Walk up to the hologram table, aim at the middle of the map and
+   press **E** again to set the figure down. Russell continues speaking
+   once the figure lands there.
+
+The fix applies to this figure in the Chapter 1 lab scene. It works with
+your existing save.
 
 The **VR save not supported** warning alone does not establish how the
 save was created. The patch suppresses this false warning when the save

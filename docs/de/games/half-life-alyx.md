@@ -118,7 +118,7 @@ Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
 Steam-Fix brauchst du `7z` oder `bsdtar`. Wenn du NoVR installieren willst,
 brauchst du `bsdtar` aus libarchive.
 
-1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v6/alyx-linux-fix.zip) herunter und entpacke es.
+1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v7/alyx-linux-fix.zip) herunter und entpacke es.
    Das Paket enthält nur die fünf Installationsskripte. Öffne den entpackten
    Ordner, in dem `scripts/` liegt.
 2. Beende AnkerGames vollständig, damit der Launcher seine Konfiguration beim
@@ -215,12 +215,21 @@ wieder im Fenster erscheinen.
 <details>
 <summary>E greift keine Gegenstände in Russells Labor</summary>
 
-Prüfe zuerst, ob du dich normal bewegen und umsehen kannst. Gehe dicht an
-einen losen Gegenstand heran, ziele direkt darauf und drücke **E**. Wenn der
-Hinweis erscheint und trotzdem nichts passiert, probiere denselben Gegenstand
-mit einem früheren NoVR-Spielstand vor der Aufforderung. Falls die Konsole
-verfügbar ist, zeigt `bind e` die Belegung. Die Mod verwendet standardmäßig
-`+useextra`.
+Wenn du den Starter bereits eingerichtet hast, entpacke das aktuelle
+Skriptpaket und führe daraus bei geschlossenem AnkerGames
+`sh scripts/prepare-half-life-alyx-launcher.sh --starter` aus. Starte Alyx
+dann über **Play → Start without VR (HLA-NoVR)**.
+
+1. Lade mit **F9** deinen vorhandenen Schnellspielstand, in dem Russell
+   auf einen Gegenstand wartet.
+2. Geh zur kleinen Scout-Figur in der Nähe des Holotisches, ziele direkt auf sie
+   und drücke **E**. Die Figur folgt deinem Blick, während du sie trägst.
+3. Geh an den Holotisch heran, ziele auf die Mitte der Holokarte
+   und drücke erneut **E**, um die Figur abzulegen. Sobald die Figur dort
+   liegt, geht Russells Dialog weiter.
+
+Der Fix greift für diese Figur in der Laborszene von Kapitel 1. Er
+funktioniert mit dem bestehenden Spielstand.
 
 Die Warnung **VR save not supported** allein sagt nichts darüber aus, ob der
 Spielstand im Headset-Modus entstanden ist. Bei einem vorhandenen NoVR-Stempel

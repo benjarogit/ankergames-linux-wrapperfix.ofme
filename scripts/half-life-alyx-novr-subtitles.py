@@ -1,8 +1,9 @@
 """Apply the AnkerGames fixes to an installed HLA-NoVR mod.
 
 Keep the screen subtitle HUD and avoid a false VR-save warning when a
-save carries the NoVR marker. Remove quickload changes from older versions
-of this wrapper. All edits are inside the existing -novr branch.
+save carries the NoVR marker. Restore the upstream quickload binding and
+provide an interaction fallback for the Scout figure in Russell's lab.
+All edits are inside the existing -novr branch.
 """
 
 import os
@@ -16,6 +17,87 @@ SUBTITLE_MARKER = b'-- AnkerGames single subtitle HUD'
 QUICKLOAD_MARKER = b'-- AnkerGames quickload fix: enable fake VR before loading'
 OLD_QUICKLOAD_MARKER = b'-- AnkerGames quickload fix: F9 switches vr_enable_fake_vr off before'
 VR_SAVE_MARKER = b'-- AnkerGames NoVR save check'
+SCOUT_MARKER = b'-- AnkerGames Russell lab pickup'
+SCOUT_SCRIPT = br'''
+    -- AnkerGames Russell lab pickup
+    local scoutHolderName = "ankergames_scout_holder"
+
+    local function scoutView(player, offset)
+        return player:EyePosition() + RotatePosition(Vector(0, 0, 0), player:GetAngles(), offset)
+    end
+
+    local function scoutTrace(player, distance)
+        local trace = {
+            startpos = player:EyePosition(),
+            endpos = scoutView(player, Vector(distance, 0, 0)),
+            ignore = player,
+            mask = -1
+        }
+        TraceLine(trace)
+        return trace
+    end
+
+    local function scoutOrigin(position)
+        return string.format("%f %f %f", position.x, position.y, position.z)
+    end
+
+    local function trackScout(player, figure, holder)
+        holder:SetThink(function()
+            if not IsValidEntity(player) or not IsValidEntity(figure) or figure:GetMoveParent() ~= holder then
+                return nil
+            end
+            holder:SetOrigin(scoutView(player, Vector(24, -7, -9)))
+            return 0.02
+        end, "CarryScout", 0)
+    end
+
+    Convars:RegisterCommand("ankergames_scout_interact", function()
+        local player = Entities:GetLocalPlayer()
+        if not player then return end
+        local figure = Entities:FindByName(nil, "figure_player")
+        if GetMapName() ~= "a1_intro_world_2" or not figure or figure:GetClassname() ~= "prop_physics" then
+            SendToConsole("+use;useextra")
+            return
+        end
+
+        local holder = Entities:FindByName(nil, scoutHolderName)
+        local tableTrigger = Entities:FindByName(nil, "trigger_map_figure")
+        if holder and figure:GetMoveParent() == holder then
+            local trace = scoutTrace(player, 72)
+            local position = (trace.pos or trace.endpos) + Vector(0, 0, 6)
+            -- Allow the figurine to settle inside the small trigger when
+            -- the player aims at the spot on the hologram table.
+            if tableTrigger and VectorDistanceSq(trace.pos or trace.endpos, tableTrigger:GetOrigin()) <= 144 then
+                position = tableTrigger:GetOrigin() + Vector(0, 0, 10)
+            end
+            local teleporter = SpawnEntityFromTableSynchronous("point_teleport", {
+                target = "figure_player", origin = scoutOrigin(position)
+            })
+            if not teleporter then return end
+            figure:SetParent(nil, "")
+            DoEntFireByInstanceHandle(teleporter, "Teleport", "", 0, player, player)
+            DoEntFireByInstanceHandle(figure, "EnableMotion", "", 0.05, player, player)
+            DoEntFireByInstanceHandle(teleporter, "Kill", "", 0.15, nil, nil)
+            DoEntFireByInstanceHandle(holder, "Kill", "", 0.15, nil, nil)
+            return
+        end
+
+        if not tableTrigger or scoutTrace(player, 80).enthit ~= figure then
+            SendToConsole("+use;useextra")
+            return
+        end
+
+        holder = SpawnEntityFromTableSynchronous("info_target", {
+            targetname = scoutHolderName,
+            origin = scoutOrigin(scoutView(player, Vector(24, -7, -9)))
+        })
+        if not holder then return end
+        DoEntFireByInstanceHandle(figure, "DisableMotion", "", 0, player, player)
+        figure:SetParent(holder, "")
+        figure:SetLocalOrigin(Vector(0, 0, 0))
+        trackScout(player, figure, holder)
+    end, "", 0)
+'''
 
 
 def fix_subtitles(content):
@@ -93,6 +175,32 @@ def fix_vr_save_check(content):
     return patched
 
 
+def fix_russell_pickup(content):
+    """Keep normal NoVR use except when aiming at or carrying the Scout."""
+    if SCOUT_MARKER in content:
+        return content
+
+    command = b'    Convars:RegisterCommand("useextra", function()'
+    binding = br'                SendToConsole("alias +useextra \"+use;useextra\"")'
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    if content.count(command + newline) != 1 or content.count(binding + newline) != 1:
+        raise ValueError("the mod does not have the expected interaction command and binding")
+
+    setup = br'''                if GetMapName() == "a1_intro_world_2" then
+                    SendToConsole("alias +useextra ankergames_scout_interact")
+                    local player = Entities:GetLocalPlayer()
+                    local figure = Entities:FindByName(nil, "figure_player")
+                    local holder = Entities:FindByName(nil, scoutHolderName)
+                    if figure and holder and figure:GetMoveParent() == holder then
+                        trackScout(player, figure, holder)
+                    end
+                else
+                    SendToConsole("alias +useextra \"+use;useextra\"")
+                end'''
+    content = content.replace(command, SCOUT_SCRIPT.strip(b'\n').replace(b'\n', newline) + newline * 2 + command, 1)
+    return content.replace(binding, setup.replace(b'\n', newline), 1)
+
+
 def fix_scripts(game):
     script = game / "hlvr/scripts/vscripts/novr.lua"
     content = script.read_bytes()
@@ -100,7 +208,10 @@ def fix_scripts(game):
         raise ValueError(f"{script} does not have the expected NoVR guard")
 
     try:
-        patched = fix_vr_save_check(fix_subtitles(restore_quickload(content)))
+        patched = restore_quickload(content)
+        patched = fix_subtitles(patched)
+        patched = fix_vr_save_check(patched)
+        patched = fix_russell_pickup(patched)
     except ValueError as error:
         raise ValueError(f"{script}: {error}") from error
     if patched == content:
