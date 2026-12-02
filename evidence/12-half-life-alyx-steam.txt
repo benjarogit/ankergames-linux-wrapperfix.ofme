@@ -808,3 +808,21 @@ Starter dry runs exercised German NoVR, English NoVR and German VR.
 The hint and alias changes were checked against clean upstream Lua and a
 v7 installation with LF and CRLF. The hint was not rendered in the game
 during this test, and the outdoor glove behavior was not retested.
+
+== Player replay of the courtyard tutorial (2026-12-02) ==
+
+The player used F9 in the still-running v7 session and again completed
+the hologram-table scene with the Scout figure. The door opened and the
+player entered the courtyard. During the distance-grab tutorial a glove
+and bottle stayed suspended near the truck again. The player could move,
+pick up the pistol and magazine, and fire. The player reported that
+crouching helped collect a magazine from the ground. The gate opening was
+not verified in this run.
+
+The VScript loaded by that process still had the v7 pickup marker only.
+The v8 starter and helper were installed after the process started. This
+replay does not verify how the outdoor sequence behaves in a fresh v8
+launch. The console again logged CHandUseController already holding an
+object. It also logged a swap-chain present wait during the later
+fullscreen interruption, which does not establish a connection to the
+glove.

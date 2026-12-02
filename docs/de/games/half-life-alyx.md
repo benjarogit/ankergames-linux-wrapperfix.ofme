@@ -229,15 +229,35 @@ dann über **Play → Start without VR (HLA-NoVR)**.
    und drücke erneut **E**, um die Figur abzulegen. Sobald die Figur dort
    liegt, geht Russells Dialog weiter.
 
-Der Fix greift für diese Figur in der Laborszene von Kapitel 1 und
-funktioniert mit dem bestehenden Spielstand. Sobald der Tischtrigger
-ausgelöst hat, verwendet **E** wieder die normale NoVR-Belegung.
+Der Fix behebt die Blockade am Holotisch in Kapitel 1. Das Aufnehmen und
+Ablegen der Scout-Figur wurde nach **F9** mit einem vorhandenen
+NoVR-Schnellspielstand bestätigt. Russell fordert im Spiel einen Gegenstand
+an. Der Fix stellt sicher, dass du die Aufgabe mit der Scout-Figur
+abschließen kannst. Sobald der Tischtrigger ausgelöst hat, verwendet **E**
+wieder die normale NoVR-Belegung.
 
 Die Warnung **VR save not supported** allein sagt nichts darüber aus, ob der
 Spielstand im Headset-Modus entstanden ist. Bei einem vorhandenen NoVR-Stempel
 unterdrückt der aktuelle Patch diesen Fehlalarm.
 [Versionsdatei](https://github.com/HLANoVR/HLA-NoVR/blob/steam_deck/game/hlvr/scripts/vscripts/version.lua) ·
 [NoVR-Schnellladen im Quellcode](https://github.com/HLANoVR/HLA-NoVR/blob/0d29fc0486f89b3da6fdbb2517c0a50638320e90/game/hlvr/scripts/vscripts/novr.lua#L1233)
+
+</details>
+
+<details>
+<summary>Nach Russells Labor geht es am Gittertor weiter</summary>
+
+1. Nimm die Pistole und das Magazin, die Russell in den Hof wirft.
+   Geh dicht an ein Magazin am Boden heran und drücke **E**. Wenn es im
+   Stehen nur kurz angehoben wird, versuche es aus der Hocke (**Strg**).
+2. Lade die Pistole mit **R** nach. Prüfe, ob die Munitionsanzeige
+   Schuss im Magazin anzeigt.
+3. Stell dich vor das Gittertor und schieß gezielt auf das Vorhängeschloss.
+   Öffne danach das Tor mit **E**, falls es noch geschlossen ist.
+
+Der schwebende Handschuh beim Distanzgreifen im Hof ist ein offener
+Fehler. Im Test ließ sich die Pistole trotzdem aufnehmen.
+[Valve-Entwicklerkommentar zum Schloss](https://combineoverwiki.net/wiki/Developer_commentary/Half-Life:_Alyx)
 
 </details>
 

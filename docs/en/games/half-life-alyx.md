@@ -221,15 +221,34 @@ AnkerGames closed. Then launch Alyx via **Play → Start without VR
    press **E** again to set the figure down. Russell continues speaking
    once the figure lands there.
 
-The fix applies to this figure in the Chapter 1 lab scene and works with
-your existing save. After the table trigger fires, **E** returns to the
-standard NoVR binding.
+The fix unblocks the Chapter 1 hologram table. Picking up and placing the
+Scout figure was confirmed after loading an existing NoVR quicksave with
+**F9**. Russell asks for an object during the scene. The fix lets you
+complete the task with the Scout figure. After the table trigger fires,
+**E** returns to the standard NoVR binding.
 
 The **VR save not supported** warning alone does not establish how the
 save was created. The patch suppresses this false warning when the save
 contains the NoVR marker.
 [Version file](https://github.com/HLANoVR/HLA-NoVR/blob/steam_deck/game/hlvr/scripts/vscripts/version.lua) ·
 [NoVR quickload binding](https://github.com/HLANoVR/HLA-NoVR/blob/0d29fc0486f89b3da6fdbb2517c0a50638320e90/game/hlvr/scripts/vscripts/novr.lua#L1233)
+
+</details>
+
+<details>
+<summary>Continue through the gate after Russell’s lab</summary>
+
+1. Pick up the pistol and the magazine Russell throws into the courtyard.
+   Walk close to a magazine on the ground and press **E**. If it only
+   lifts briefly from a standing position, try crouching (**Ctrl**).
+2. Press **R** to reload. Check the ammo indicator for rounds in the
+   magazine.
+3. Stand in front of the chain-link gate and shoot the padlock. If the
+   gate is still closed, open it with **E**.
+
+The floating glove during the courtyard’s distance-grab tutorial remains
+an open issue. The player was still able to pick up the pistol.
+[Valve developer commentary on the padlock](https://combineoverwiki.net/wiki/Developer_commentary/Half-Life:_Alyx)
 
 </details>
 
