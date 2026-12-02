@@ -129,7 +129,7 @@ Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
 Steam-Fix brauchst du `7z` oder `bsdtar`. Wenn du NoVR installieren willst,
 brauchst du `bsdtar` aus libarchive.
 
-1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v11/alyx-linux-fix.zip) herunter und entpacke es.
+1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v12/alyx-linux-fix.zip) herunter und entpacke es.
    Das Paket enthält nur die fünf Installationsskripte. Öffne den entpackten
    Ordner, in dem `scripts/` liegt.
 2. Beende AnkerGames vollständig, damit der Launcher seine Konfiguration beim
@@ -210,6 +210,8 @@ automatisch an.
 - Hinweis zum Ducksprung am Fenster in Kapitel 2. Drücke bei Standardbelegung
   zuerst **Leertaste** und halte dann in der Luft **Strg**, während du dich
   durch das Fenster bewegst.
+- Fehlendes Multifunktionswerkzeug beim Laden eines Spielstands am Eingang
+  zur Quarantänezone wiederherstellen. Wähle es mit **1** oder dem Mausrad.
 
 ![Alyx-Hauptmenü nach dem Start in NoVR über AnkerGames](../../../assets/half-life-alyx-novr-menu-launcher.jpg)
 

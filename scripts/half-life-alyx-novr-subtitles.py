@@ -4,6 +4,7 @@ Keep the screen subtitle HUD and avoid a false VR-save warning when a
 save carries the NoVR marker. Restore the upstream quickload binding and
 provide an interaction fallback for the Scout figure in Russell's lab
 and a crouch-jump hint at the Quarantine Zone window.
+Restore the multitool on Quarantine Zone saves that do not contain it.
 All edits are inside the existing -novr branch.
 """
 
@@ -30,6 +31,7 @@ VR_SAVE_MARKER = b'-- AnkerGames NoVR save check'
 SCOUT_MARKER = b'-- AnkerGames Russell lab pickup'
 SCOUT_HINT_MARKER = b'-- AnkerGames Russell lab hint'
 WINDOW_HINT_MARKER = b'-- AnkerGames Quarantine Zone window hint'
+MULTITOOL_MARKER = b'-- AnkerGames Quarantine Zone multitool recovery'
 
 # Windows server.dll from the Alyx build used to reproduce the NoVR issue.
 # The pistol calls the player virtual method at +0xa88 for its shot origin.
@@ -369,6 +371,33 @@ def fix_quarantine_window_hint(content):
     return content.replace(setup, setup.replace(newline, newline + start + newline, 1), 1)
 
 
+def fix_quarantine_multitool(content):
+    """Keep NoVR saves playable if the initial multitool grant was missed."""
+    if MULTITOOL_MARKER in content:
+        return content
+
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    anchor = newline.join((
+        b'            else',
+        b'                if is_on_map_or_later("a2_pistol") then',
+        b'                    SendToConsole("give weapon_physcannon")',
+        b'                end',
+        b'',
+        b'                ent = Entities:FindByClassname(nil, "info_hlvr_toner_port")',
+    ))
+    if content.count(anchor) != 1:
+        raise ValueError("the mod does not have the expected saved-game multitool grant")
+
+    recovery = newline.join((
+        b'                -- AnkerGames Quarantine Zone multitool recovery',
+        b'                elseif GetMapName() == "a2_quarantine_entrance" and',
+        b'                    not Entities:FindByClassname(nil, "weapon_physcannon") then',
+        b'                    SendToConsole("give weapon_physcannon")',
+    ))
+    return content.replace(anchor, anchor.replace(
+        newline + b'                end', newline + recovery + newline + b'                end', 1), 1)
+
+
 def fix_scripts(game):
     script = game / "hlvr/scripts/vscripts/novr.lua"
     content = script.read_bytes()
@@ -382,6 +411,7 @@ def fix_scripts(game):
         patched = fix_russell_pickup(patched)
         patched = fix_russell_hint(patched)
         patched = fix_quarantine_window_hint(patched)
+        patched = fix_quarantine_multitool(patched)
     except ValueError as error:
         raise ValueError(f"{script}: {error}") from error
     if patched == content:

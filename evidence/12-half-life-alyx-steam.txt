@@ -987,3 +987,23 @@ floor, the English and German choices, custom key labels, retry after
 entity creation failure, a fresh upstream script, an upgrade from v10,
 and repeated application with LF and CRLF. The lab hint uses the same
 display function. Russell's scene and the crate pickup were not replayed.
+
+== Missing multitool after a save load at the Quarantine Zone entrance (v12) ==
+
+The player reported that only the pistol could be selected at the Combine
+console. The existing quick.sav and recent backups contained the pistol
+and NoVR markers but no weapon_physcannon class string. In this branch
+of HLA-NoVR, a map trigger gives the multitool on the first visit. The
+existing save-load branch gives it from a2_pistol onward, which leaves
+a2_quarantine_entrance without a recovery path.
+
+The patch uses the same grant on a2_quarantine_entrance when loading a
+save and the weapon entity is absent. LuaJIT exercised the extracted
+branch for missing and existing tools, an earlier map and the existing
+later-map behavior. Patching the current upstream script from scratch
+and upgrading a v11 script produced the same output with LF and CRLF.
+Reapplying the patch left it unchanged.
+
+Game launch: the player's session remained open during these checks.
+Map load: the recovery was simulated. An in-game load with the v12
+multitool recovery was not performed.
