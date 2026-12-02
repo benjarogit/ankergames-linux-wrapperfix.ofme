@@ -113,7 +113,7 @@ You need an AnkerGames installation of Alyx, `python3`, `curl`, and
 `kdialog` or `zenity` for the dialogs. The Steam fix
 needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
-1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v5/alyx-linux-fix.zip) and extract it.
+1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v6/alyx-linux-fix.zip) and extract it.
    The ZIP contains only the five setup scripts. Open the extracted folder
    containing `scripts/`.
 2. Close AnkerGames completely so the launcher does not overwrite its
@@ -142,8 +142,7 @@ needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
 6. Choose the start mode in the second dialog.
 
-   The screenshot shows an earlier version of the dialog. With the mod
-   installed, the current starter also shows **Update HLA-NoVR**.
+   This is the mode selection after HLA-NoVR has been installed.
 
    ![Alyx starter dialog with Start in VR and Start without VR](../../../assets/half-life-alyx-starter-dialog.png)
 
@@ -159,6 +158,8 @@ needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 1. Choose **Install HLA-NoVR first** and confirm the download if the starter
    prompts you. The starter resolves the current commit of the official
    Steam Deck/Linux branch, `steam_deck`, and downloads that exact build.
+   A progress window shows the download and installation phases. The starter
+   reports the result and returns to the mode selection.
 2. When the mode selection returns, choose **Start without VR (HLA-NoVR)**.
    On subsequent launches you can choose this mode directly.
 3. Check for **NOVR Version** in the main menu. Start a new game when
@@ -173,9 +174,10 @@ needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
 - Under **Manage → General → Start with**, check that `hlvr.exe` is selected.
   If Gamescope is enabled for Alyx, turn it off for the start dialog.
-- **Update HLA-NoVR** downloads the current build, just like a fresh install.
-  If that option is missing, reinstall the starter from the current ZIP with
-  `sh scripts/prepare-half-life-alyx-launcher.sh --starter`.
+- To explicitly reinstall the mod, exit Alyx and run
+  `HLA_STARTER_MODE=install sh scripts/half-life-alyx-starter.sh umu-run "/path/to/game/bin/win64/hlvr.exe"`.
+  This fetches the current Linux build. A normal launch through **Play**
+  starts the installed mod.
 - To install a specific archive you have already downloaded, pass it as the
   second argument to
   `sh scripts/install-half-life-alyx-novr.sh "/path/to/game" "/path/to/mod.zip"`.
@@ -216,6 +218,16 @@ save was created. The patch suppresses this false warning when the save
 contains the NoVR marker.
 [Version file](https://github.com/HLANoVR/HLA-NoVR/blob/steam_deck/game/hlvr/scripts/vscripts/version.lua) ·
 [NoVR quickload binding](https://github.com/HLANoVR/HLA-NoVR/blob/0d29fc0486f89b3da6fdbb2517c0a50638320e90/game/hlvr/scripts/vscripts/novr.lua#L1233)
+
+</details>
+
+<details>
+<summary>Alyx stalls before the main menu</summary>
+
+If the launcher keeps waiting for the game window or Alyx stalls at the logo,
+try `-sdlaudio` under **Manage → General → Launch arguments** for Alyx. On the
+tested Linux system, this reached the NoVR main menu and opened an audio
+stream.
 
 </details>
 

@@ -13,7 +13,7 @@
 #        VR start      the Steam fix, no NoVR flags        (needs a headset)
 #        NoVR start    adds -novr -vsync +vr_enable_fake_vr 1 and applies the
 #                      subtitle and save-warning patches
-#        Install/Update NoVR  installs the current Steam Deck/Linux branch
+#        Install NoVR  installs the current Steam Deck/Linux branch
 #        Apply fix     runs the Steam fix if steam_api64.dll is still Valve's
 #
 # The dialogs are kdialog or zenity. Without either, the game starts with the
@@ -268,23 +268,104 @@ Run it once:
   fi
 }
 
+mod_text() {
+  if [ "$lang" = german ]; then printf '%s' "$1"; else printf '%s' "$2"; fi
+}
+
 run_install() (
   installer="$script_dir/install-half-life-alyx-novr.sh"
   if [ ! -f "$installer" ]; then
-    say "The mod installer is missing: $installer"
+    say "$(mod_text 'Der HLA-NoVR-Installer fehlt.' 'The HLA-NoVR installer is missing.')
+$installer"
     return 1
   fi
 
+  interactive=1
+  [ "${HLA_STARTER_MODE:-}" != install ] || interactive=0
   zip=${HLA_STARTER_ZIP:-}
-  if [ -z "$zip" ]; then
-    if [ "${HLA_STARTER_MODE:-}" != install ]; then
-      confirm "Download and install the current HLA-NoVR Steam Deck/Linux build from GitHub?" ||
-        return 1
+  if [ "$interactive" -eq 1 ] && [ -z "$zip" ]; then
+    confirm "$(mod_text 'Aktuellen HLA-NoVR-Build für Linux von GitHub herunterladen und installieren?' \
+      'Download and install the current HLA-NoVR Linux build from GitHub?')" || return 2
+  fi
+
+  work=$(mktemp -d "${TMPDIR:-/tmp}/hla-novr-download.XXXXXX") || {
+    say "$(mod_text 'Der temporäre Ordner für HLA-NoVR konnte nicht erstellt werden.' \
+      'Could not create a temporary folder for HLA-NoVR.')"
+    return 1
+  }
+  progress_service=
+  progress_object=
+  progress_pid=
+
+  close_progress() {
+    if [ -n "$progress_service" ]; then
+      "$dbus" "$progress_service" "$progress_object" close >/dev/null 2>&1 || true
+      progress_service=
+    elif [ -n "$progress_pid" ]; then
+      exec 3>&-
+      kill "$progress_pid" 2>/dev/null || true
+      wait "$progress_pid" 2>/dev/null || true
+      progress_pid=
     fi
-    command -v curl >/dev/null 2>&1 || { say "curl is required to download the mod."; return 1; }
-    if ! branch=$(curl -fsSL --retry 2 -H 'Cache-Control: no-cache' \
+  }
+
+  cleanup_install() {
+    close_progress
+    rm -rf -- "$work"
+  }
+  trap cleanup_install EXIT
+  trap 'exit 1' HUP INT TERM
+
+  start_progress() {
+    [ "$interactive" -eq 1 ] || return 0
+    dbus=$(command -v qdbus6 || command -v qdbus || command -v qdbus-qt5 || true)
+    if [ -n "$dbus" ] && command -v kdialog >/dev/null 2>&1; then
+      if progress_ref=$(kdialog_dialog --progressbar "$1" 0 2>/dev/null); then
+        read -r progress_service progress_object <<EOF
+$progress_ref
+EOF
+        [ -n "$progress_object" ] && return 0
+        progress_service=
+      fi
+    fi
+    if command -v zenity >/dev/null 2>&1 && mkfifo "$work/progress"; then
+      exec 3<>"$work/progress"
+      zenity --progress --title="Half-Life: Alyx" --text="$1" \
+        --pulsate --no-cancel --width=440 <"$work/progress" 3>&- >/dev/null 2>&1 &
+      progress_pid=$!
+    elif command -v kdialog >/dev/null 2>&1; then
+      kdialog_dialog --passivepopup "$1" 8 >/dev/null 2>&1 || true
+    fi
+  }
+
+  progress() {
+    log "$1"
+    if [ -n "$progress_service" ]; then
+      "$dbus" "$progress_service" "$progress_object" setLabelText "$1" >/dev/null 2>&1 || true
+    elif [ -n "$progress_pid" ]; then
+      printf '# %s\n' "$1" >&3
+    fi
+  }
+
+  install_error() {
+    close_progress
+    say "$1"
+    return 1
+  }
+
+  revision=
+  if [ -z "$zip" ]; then
+    checking=$(mod_text 'Aktuellen HLA-NoVR-Build prüfen …' 'Checking the current HLA-NoVR build…')
+    start_progress "$checking"
+    progress "$checking"
+    command -v curl >/dev/null 2>&1 || {
+      install_error "$(mod_text 'Für den Mod-Download wird curl benötigt.' 'curl is required to download the mod.')"
+      return 1
+    }
+    if ! branch=$(curl -fsSL --connect-timeout 10 --max-time 30 --retry 2 -H 'Cache-Control: no-cache' \
       "https://api.github.com/repos/$NOVR_REPO/branches/$NOVR_BRANCH"); then
-      say "Could not check the current HLA-NoVR revision on GitHub."
+      install_error "$(mod_text 'Der aktuelle HLA-NoVR-Build konnte auf GitHub nicht abgefragt werden.' \
+        'Could not check the current HLA-NoVR build on GitHub.')"
       return 1
     fi
     if ! revision=$(printf '%s' "$branch" | python3 -c '
@@ -294,24 +375,34 @@ if not re.fullmatch(r"[0-9a-f]{40}", revision):
     sys.exit("Invalid HLA-NoVR revision")
 print(revision)
 '); then
-      say "GitHub did not return a valid HLA-NoVR revision."
+      install_error "$(mod_text 'GitHub hat keine gültige HLA-NoVR-Version zurückgegeben.' \
+        'GitHub did not return a valid HLA-NoVR revision.')"
       return 1
     fi
-    download_dir=$(mktemp -d "${TMPDIR:-/tmp}/hla-novr-download.XXXXXX") || return 1
-    trap 'rm -rf -- "$download_dir"' EXIT
-    zip="$download_dir/HLA-NoVR-$revision.zip"
+    zip="$work/HLA-NoVR-$revision.zip"
     url="https://codeload.github.com/$NOVR_REPO/zip/$revision"
     log "downloading HLA-NoVR $NOVR_BRANCH at $revision"
-    curl -fL --retry 2 -o "$zip" "$url" || { say "Download failed: $url"; return 1; }
+    progress "$(mod_text 'HLA-NoVR von GitHub herunterladen …' 'Downloading HLA-NoVR from GitHub…')"
+    if ! curl -fsSL --connect-timeout 10 --max-time 240 --retry 2 -o "$zip" "$url"; then
+      install_error "$(mod_text 'Der HLA-NoVR-Download ist fehlgeschlagen.' 'The HLA-NoVR download failed.')
+$url"
+      return 1
+    fi
+  else
+    start_progress "$(mod_text 'HLA-NoVR aus dem gewählten Archiv installieren …' 'Installing HLA-NoVR from the selected archive…')"
   fi
 
-  sh "$installer" "$game" "$zip" || return 1
-  [ -f "$game/novr/pak01_dir.vpk" ] || {
-    say "The installer finished, but novr/pak01_dir.vpk is still missing."
+  progress "$(mod_text 'HLA-NoVR entpacken und installieren …' 'Extracting and installing HLA-NoVR…')"
+  if ! sh "$installer" "$game" "$zip" || [ ! -f "$game/novr/pak01_dir.vpk" ]; then
+    install_error "$(mod_text 'HLA-NoVR konnte nicht installiert werden. Prüfe das AnkerGames-Startprotokoll.' \
+      'HLA-NoVR could not be installed. Check the AnkerGames launch log.')"
     return 1
-  }
-  if [ -n "${revision:-}" ]; then
-    log "installed HLA-NoVR $NOVR_BRANCH at $revision"
+  fi
+  close_progress
+  [ -z "$revision" ] || log "installed HLA-NoVR $NOVR_BRANCH at $revision"
+  if [ "$interactive" -eq 1 ]; then
+    say "$(mod_text 'HLA-NoVR ist installiert. Wähle jetzt „Start without VR (HLA-NoVR)“.' \
+      'HLA-NoVR is installed. Choose “Start without VR (HLA-NoVR)” to play.')"
   fi
 )
 
@@ -351,7 +442,6 @@ while [ -z "$choice" ]; do
       set -- "$@" install "Install HLA-NoVR first"
     fi
   fi
-  [ "$novr_ok" -eq 0 ] || set -- "$@" install "Update HLA-NoVR"
   [ "$fix_ok" -eq 1 ] || set -- "$@" fix "Apply the Steam fix (game stops on the Valve logo)"
   set -- "$@" quit "Do not start"
   answer=$(menu "How do you want to start? (language: $(lang_name "$lang"))" "$@") \
@@ -388,8 +478,9 @@ $HOME/.local/share/net.ankergames.launcher/logs/games/prefix-265.log"; exit 1; }
     restart_with
     ;;
   install)
-    run_install || exit 1
-    if [ "${HLA_STARTER_MODE:-}" = install ]; then exit 0; fi
+    install_status=0
+    run_install || install_status=$?
+    if [ "${HLA_STARTER_MODE:-}" = install ]; then exit "$install_status"; fi
     restart_with
     ;;
 esac
@@ -428,6 +519,18 @@ if [ "$choice" = novr ]; then
   fi
   # shellcheck disable=SC2086
   set -- "$@" $NOVR_FLAGS
+
+  # Some Linux audio setups need SDL. Keep this opt-in and honor any audio
+  # backend already selected in AnkerGames or HLA_STARTER_NOVR_FLAGS.
+  if [ "$(cat "${mode_file%/*}/half-life-alyx-audio" 2>/dev/null || true)" = sdl ]; then
+    audio_selected=0
+    for argument do
+      case "$argument" in
+        -sdlaudio|-directsound|-windowsaudio|-xaudio|-nosound) audio_selected=1; break ;;
+      esac
+    done
+    [ "$audio_selected" -eq 1 ] || set -- "$@" -sdlaudio
+  fi
 fi
 
 # --- keep the launcher's GameMode/MangoHud toggles ------------------------

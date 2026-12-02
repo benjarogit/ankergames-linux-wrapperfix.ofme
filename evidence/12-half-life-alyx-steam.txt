@@ -688,3 +688,24 @@ v5 still applies the subtitle fix and the NoVR-marker check for the
 save warning. It restores the upstream quickload binding on upgrade from
 v3 or v4. A fresh patch and upgrades from both releases produced identical
 Lua with LF and CRLF line endings.
+
+== Install feedback and Linux startup stall (2026-12-02) ==
+
+The installed launcher started hlvr.exe and reported that it was waiting
+for its window. The process did not reach gameplay. A wrapper reproduction
+with -condebug and autosave disabled initialized Steam networking and
+stopped after SceneSystem initialization before reaching the main menu.
+The process was closed.
+
+Game launch: a second wrapper run used -sdlaudio with the same prefix and
+diagnostic settings. It reached GameMenu main_menu_mode, and PipeWire
+reported an hlvr.exe audio stream. Actual audio playback was not verified.
+SDL audio was enabled only in the local NoVR starter configuration. VR
+arguments and explicit audio backend arguments take precedence.
+Map load: no gameplay map was loaded in this startup test.
+
+Install dialog: a launcher simulation exercised first install, a download
+failure, and a cancelled confirmation. The progress dialog was closed, the
+result was reported, and the launcher returned to mode selection. The
+already-installed mode had no update entry or GitHub request. The native
+KDialog progress methods were also exercised offscreen via D-Bus.

@@ -118,7 +118,7 @@ Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
 Steam-Fix brauchst du `7z` oder `bsdtar`. Wenn du NoVR installieren willst,
 brauchst du `bsdtar` aus libarchive.
 
-1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v5/alyx-linux-fix.zip) herunter und entpacke es.
+1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v6/alyx-linux-fix.zip) herunter und entpacke es.
    Das Paket enthält nur die fünf Installationsskripte. Öffne den entpackten
    Ordner, in dem `scripts/` liegt.
 2. Beende AnkerGames vollständig, damit der Launcher seine Konfiguration beim
@@ -147,8 +147,7 @@ brauchst du `bsdtar` aus libarchive.
 
 6. Wähle im zweiten Dialog den Startmodus.
 
-   Die Abbildung zeigt eine frühere Fassung des Dialogs. Bei installierter
-   Mod bietet der aktuelle Starter zusätzlich **Update HLA-NoVR** an.
+   So sieht die Modusauswahl bei installierter Mod aus.
 
    ![Alyx-Startdialog mit Start in VR und Start without VR](../../../assets/half-life-alyx-starter-dialog.png)
 
@@ -164,6 +163,8 @@ brauchst du `bsdtar` aus libarchive.
 1. Wähle **Install HLA-NoVR first** und bestätige den Download, wenn der
    Starter danach fragt. Der Starter ermittelt den aktuellen Commit im
    offiziellen Steam-Deck/Linux-Zweig `steam_deck` und lädt genau diesen Build.
+   Ein Fenster zeigt Download und Installation. Danach erhältst du eine
+   Rückmeldung und kehrst zur Startauswahl zurück.
 2. Wenn die Modusauswahl erneut erscheint, wähle **Start without VR
    (HLA-NoVR)**. Bei späteren Starts kannst du diesen Modus direkt wählen.
 3. Im Hauptmenü erkennst du die aktive Mod an **NOVR Version**. Wenn du von
@@ -178,9 +179,11 @@ brauchst du `bsdtar` aus libarchive.
 
 - Prüfe unter **Manage → General → Start with**, ob `hlvr.exe` gewählt ist.
   Falls Gamescope für Alyx aktiv ist, schalte es für den Startdialog aus.
-- **Update HLA-NoVR** lädt wie die Erstinstallation den aktuellen Stand.
-  Wenn dieser Menüpunkt fehlt, installiere den Starter aus dem aktuellen ZIP
-  mit `sh scripts/prepare-half-life-alyx-launcher.sh --starter` erneut.
+- Wenn du die Mod gezielt neu installieren möchtest, beende Alyx und
+  führe aus dem aktuellen Fix-Paket
+  `HLA_STARTER_MODE=install sh scripts/half-life-alyx-starter.sh umu-run "/pfad/zum/game/bin/win64/hlvr.exe"`
+  aus. Der Befehl lädt den aktuellen Linux-Build. Ein normaler Start über
+  **Play** startet die bereits installierte Mod.
 - Falls du gezielt ein bereits heruntergeladenes Archiv installieren möchtest,
   kannst du es als zweiten Parameter an
   `sh scripts/install-half-life-alyx-novr.sh "/pfad/zum/game" "/pfad/zur/mod.zip"`
@@ -224,6 +227,16 @@ Spielstand im Headset-Modus entstanden ist. Bei einem vorhandenen NoVR-Stempel
 unterdrückt der aktuelle Patch diesen Fehlalarm.
 [Versionsdatei](https://github.com/HLANoVR/HLA-NoVR/blob/steam_deck/game/hlvr/scripts/vscripts/version.lua) ·
 [NoVR-Schnellladen im Quellcode](https://github.com/HLANoVR/HLA-NoVR/blob/0d29fc0486f89b3da6fdbb2517c0a50638320e90/game/hlvr/scripts/vscripts/novr.lua#L1233)
+
+</details>
+
+<details>
+<summary>Alyx bleibt beim Start vor dem Hauptmenü hängen</summary>
+
+Wenn der Launcher auf das Spielfenster wartet oder Alyx am Logo stehen bleibt,
+kannst du für Alyx unter **Manage → General → Launch arguments** die Option
+`-sdlaudio` testen. Auf dem getesteten Linux-System erreichte Alyx damit das
+NoVR-Hauptmenü und öffnete einen Audiostream.
 
 </details>
 
