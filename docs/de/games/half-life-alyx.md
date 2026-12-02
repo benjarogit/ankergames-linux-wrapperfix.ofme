@@ -328,6 +328,21 @@ weiterhin auftreten.
 </details>
 
 <details>
+<summary>Heilstation mit leerem Steckplatz benutzen</summary>
+
+Der blaue Umriss zeigt, wo der Heilkanister eingesetzt wird. Bei voller
+Gesundheit kannst du an der Station vorbeigehen.
+
+1. Nimm einen Heilkanister mit **E** auf. Falls die Handfläche noch
+   eingeklappt ist, öffne zuerst die Station mit **E**.
+2. Ziel auf den runden Steckplatz mit dem blauen Umriss und setze den
+   Kanister dort ein. Falls er in einer Handgelenktasche liegt, geh nah
+   an den Steckplatz heran, ziel darauf und hol ihn mit **X** heraus.
+3. Ziel auf die leuchtende Handfläche und halte **E** zum Heilen gedrückt.
+
+</details>
+
+<details>
 <summary>Alyx bleibt beim Start vor dem Hauptmenü hängen</summary>
 
 Wenn der Launcher auf das Spielfenster wartet oder Alyx am Logo stehen bleibt,

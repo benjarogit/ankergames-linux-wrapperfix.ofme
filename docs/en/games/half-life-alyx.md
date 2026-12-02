@@ -311,6 +311,21 @@ The floating glove can still appear after using the gravity gloves.
 </details>
 
 <details>
+<summary>Use a health station with an empty canister slot</summary>
+
+The blue outline shows where a healing canister goes. If your health is
+full, you can leave the station and continue.
+
+1. Pick up a healing canister with **E**. Open the station with **E** if
+   the hand pad is still folded away.
+2. Aim at the round slot with the blue outline and place the canister
+   there. If the canister went into a wrist pocket, aim at the slot from
+   close range and press **X** to take it back out.
+3. Aim at the lit hand pad and hold **E** to heal.
+
+</details>
+
+<details>
 <summary>Alyx stalls before the main menu</summary>
 
 If the launcher keeps waiting for the game window or Alyx stalls at the logo,
