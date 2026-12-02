@@ -611,6 +611,39 @@ if [ "$choice" = novr ]; then
   fi
   # shellcheck disable=SC2086
   set -- "$@" $NOVR_FLAGS
+  # Let the compositor keep the desktop mode across Show Desktop / restore.
+  # Respect explicit launch options and players using a window.
+  if [ "${XDG_SESSION_TYPE:-}" = wayland ] && grep -Eq \
+      '"setting\.fullscreen"[[:space:]]+"1"' "$game/hlvr/cfg/video.txt" 2>/dev/null; then
+    explicit_display=0
+    for argument do
+      case "$argument" in
+        -fullscreen|-full|-windowed|-window|-sw|-startwindowed|-coop_fullscreen|-noborder|-border|-w|-width|-h|-height|-sdl_displayindex)
+          explicit_display=1; break ;;
+      esac
+    done
+    if [ "$explicit_display" -eq 0 ]; then
+      # Use the dimensions Wine sees in XWayland. A stale exclusive
+      # resolution otherwise leaves a smaller surface on desktop restore.
+      monitor=$(LC_ALL=C xrandr --listactivemonitors 2>/dev/null | awk '
+        $1 == "Monitors:" { count = $2 }
+        $1 ~ /^[0-9]+:$/ && count == 1 {
+          if (split($3, d, /[x\/+-]/) >= 4 &&
+              d[1] ~ /^[1-9][0-9]*$/ && d[3] ~ /^[1-9][0-9]*$/)
+            print d[1] "x" d[3]
+          exit
+        }')
+      if [ -n "$monitor" ]; then
+        set -- "$@" -windowed -noborder -w "${monitor%x*}" -h "${monitor#*x}"
+      else
+        set -- "$@" -coop_fullscreen
+      fi
+      # KWin already handles Show Desktop. Avoid an additional SDL minimize
+      # while Wine releases and reacquires relative mouse input on focus.
+      : "${SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS=0}"
+      export SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS
+    fi
+  fi
   # VScript can read command-line switches without altering the game's language.
   [ "$lang" != german ] || set -- "$@" -ankergames-german
 

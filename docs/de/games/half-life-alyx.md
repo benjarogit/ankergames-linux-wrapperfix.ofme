@@ -250,18 +250,18 @@ automatisch an.
 <details>
 <summary>NoVR startet in einem kleinen Fenster oder mit schwarzen Rändern</summary>
 
-Alyx speichert den letzten Anzeigemodus in `game/hlvr/cfg/video.txt`. Ein
-früherer Fensterstart kann deshalb auch beim nächsten Klick auf **Play**
-wieder im Fenster erscheinen.
+Unter Wayland kann nach einem früheren Start eine kleinere Auflösung für
+den Vollbildmodus gespeichert bleiben. Für NoVR fordert der Starter dann
+bei einem einzelnen Monitor ein randloses Fenster in der von XWayland
+gemeldeten Desktopauflösung an. Bei mehreren Monitoren oder unbekannter
+Auflösung nutzt er `-coop_fullscreen`. Eigene Anzeigeoptionen haben Vorrang.
 
-1. Beende Alyx.
-2. Öffne in AnkerGames bei Alyx **Manage → General → Launch arguments**.
-   Entferne dort gegebenenfalls `-windowed` und setze für Vollbild
-   `-fullscreen`. Wenn Alyx noch mit der alten Fensterauflösung startet,
-   gib die gewünschte Auflösung mit an. Für einen Monitor mit 1920 × 1080
-   lautet das Beispiel `-fullscreen -w 1920 -h 1080`.
-3. Starte Alyx erneut über **Play → Start without VR (HLA-NoVR)**. Der Starter
-   reicht diese Anzeigeoptionen an Alyx weiter.
+1. Beende Alyx und öffne in AnkerGames **Manage → General → Launch arguments**.
+2. Entferne alte Anzeigeoptionen, damit der Starter bei gespeichertem
+   Vollbildmodus die Größe automatisch wählt. Du kannst die Größe auch
+   selbst angeben, bei einem Desktop mit 1920 × 1080 beispielsweise mit
+   `-windowed -noborder -w 1920 -h 1080`.
+3. Starte Alyx über **Play → Start without VR (HLA-NoVR)**.
 
 </details>
 

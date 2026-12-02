@@ -1170,3 +1170,20 @@ steam_deck upstream. The game used mouse_pitchyaw_sensitivity 50. A series
 of slow, single-unit relative events in the focused Wayland game window
 changed yaw by about 0.052 degrees per step after focus settled. The check
 did not establish a difference from an earlier build.
+
+== Wayland desktop resolution and Super+D (2026-12-02) ==
+
+Launch. On KDE Wayland the saved video settings requested 1280x720 fullscreen
+on a single 1920x1080 output. AnkerGames supplied no explicit display
+arguments. Two starts used the AnkerGames starter, UMU and its Alyx prefix,
+selecting German NoVR via environment variables in place of the GUI dialogs.
+Both reached the startup map in a 1920x1080 window. After a clean exit,
+video.txt retained 1920x1080 and the saved fullscreen preference.
+
+Map load. Both runs loaded quick in a2_headcrabs_tunnel with autosaves
+disabled. Three Super+D round trips in the first run and one in the
+second toggled KWin's showingDesktop property in both directions. A
+compositor screenshot showed the desktop without a game overlay. The
+restored window was focused and 1920x1080, the map responded to status,
+and both sessions exited with status 0. The 25 save and thumbnail hashes
+matched. The player's earlier crash has no confirmed crash signature.
