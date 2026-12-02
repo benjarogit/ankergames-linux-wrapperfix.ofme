@@ -845,3 +845,31 @@ cause for the failed start via Play. quick.sav matched its pre-test hash.
 The player also reported that the pistol appeared to fire without visible
 impacts. Ammo consumption, impacts and the gate were not verified during
 the startup recovery.
+
+== Courtyard pistol and padlock diagnosis with v8 (2026-12-02) ==
+
+Game launch: the installed v8 NoVR starter reached the German main menu
+with the local SDL audio choice and a temporary diagnostic console.
+Map load: a separate checkpoint saved in front of the courtyard gate
+loaded into a1_intro_world_2 with vr_enable_fake_vr set to 0.
+
+The player's eye trace intersected prop_physics 621_5007_padlock at
+both about 81 and 42 units. The lock had 1 health. The regular MOUSE1
+binding remained +customattack;viewmodel_update. Several regular mouse
+shots incremented the engine's world decal counter, including a control
+shot at the ground. At the gate the lock stayed at 1 health with ammo
+supplied and with both pistol_use_new_accuracy settings tried. A native
+diagnostic bullet fired along the same view broke the padlock into its
+normal pieces and was counted by the tutorial. E opened the gate, and
+normal walking crossed it. No door output was forced.
+
+This reproduces the failure with normal hit registration at the lock in
+this Linux/Proton installation. It does not isolate a NoVR, engine,
+or Proton cause. The outdoor glove and the magazine requiring repeated
+interaction remain open. No permanent gameplay change was made.
+
+The original quicksave and its rotations were checked byte for byte
+against the backup. A separate checkpoint preserves the player's state
+before the gate. A second checkpoint was saved beyond it after reloading
+the first one and repeating the diagnostic shot, with the test ammo
+grants absent. The temporary diagnostics were removed.

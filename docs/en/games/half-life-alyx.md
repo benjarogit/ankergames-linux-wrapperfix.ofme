@@ -247,8 +247,11 @@ contains the NoVR marker.
    gate is still closed, open it with **E**.
 
 The floating glove during the courtyard’s distance-grab tutorial remains
-an open issue. The player was still able to pick up the pistol.
-[Valve developer commentary on the padlock](https://combineoverwiki.net/wiki/Developer_commentary/Half-Life:_Alyx)
+an open issue. In a separate NoVR test, the padlock stayed intact during
+normal pistol shots even though the gun produced impacts. The cause of
+the missed padlock hits is still open.
+[Valve developer commentary on the padlock](https://combineoverwiki.net/wiki/Developer_commentary/Half-Life:_Alyx) ·
+[Test log](../../../evidence/12-half-life-alyx-steam.txt)
 
 </details>
 

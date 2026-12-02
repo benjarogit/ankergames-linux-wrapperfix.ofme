@@ -256,8 +256,11 @@ unterdrückt der aktuelle Patch diesen Fehlalarm.
    Öffne danach das Tor mit **E**, falls es noch geschlossen ist.
 
 Der schwebende Handschuh beim Distanzgreifen im Hof ist ein offener
-Fehler. Im Test ließ sich die Pistole trotzdem aufnehmen.
-[Valve-Entwicklerkommentar zum Schloss](https://combineoverwiki.net/wiki/Developer_commentary/Half-Life:_Alyx)
+Fehler. In einem weiteren NoVR-Test blieb auch das Schloss bei normalen
+Pistolenschüssen intakt, obwohl die Waffe Einschläge erzeugte. Die
+Ursache ist noch offen.
+[Valve-Entwicklerkommentar zum Schloss](https://combineoverwiki.net/wiki/Developer_commentary/Half-Life:_Alyx) ·
+[Testprotokoll](../../../evidence/12-half-life-alyx-steam.txt)
 
 </details>
 
