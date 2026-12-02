@@ -1007,3 +1007,26 @@ Reapplying the patch left it unchanged.
 Game launch: the player's session remained open during these checks.
 Map load: the recovery was simulated. An in-game load with the v12
 multitool recovery was not performed.
+
+== Live v12 multitool and console check ==
+
+Game launch: the installed v12 wrapper reached the German NoVR menu
+through UMU with the AnkerGames prefix. The diagnostic launch added
+console logging and disabled autosaving. No console-window launch
+options were present in the baseline run.
+
+Map load: the existing quick.sav restored a2_quarantine_entrance and
+the new branch produced one weapon_physcannon entity. A follow-up run
+with -console verified the equipped models after using the physical
+keys. After switching to the pistol, pressing 1 on the main keyboard
+alone changed the viewmodel from v_pistol to v_multitool.
+
+Pressing C in the baseline game did not show a console. The engine
+reported the existing +toggleconsole binding and con_enable=false.
+Enabling con_enable in that session and then separately binding the
+native toggleconsole command did not make a window visible. A launch
+with -console alone also failed to show a console. The separate
+-console -vconsole trial opened the VConsole listener on all interfaces
+and did not reach the menu during the check. That diagnostic instance
+was closed. The temporary bind and convar changes were reverted before
+closing the final test instance.

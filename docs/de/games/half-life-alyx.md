@@ -211,7 +211,9 @@ automatisch an.
   zuerst **Leertaste** und halte dann in der Luft **Strg**, während du dich
   durch das Fenster bewegst.
 - Fehlendes Multifunktionswerkzeug beim Laden eines Spielstands am Eingang
-  zur Quarantänezone wiederherstellen. Wähle es mit **1** oder dem Mausrad.
+  zur Quarantänezone wiederherstellen. Drücke **1** in der oberen
+  Ziffernreihe, um es auszurüsten. Ziel auf den runden Combine-Anschluss
+  und aktiviere ihn mit **Linksklick**.
 
 ![Alyx-Hauptmenü nach dem Start in NoVR über AnkerGames](../../../assets/half-life-alyx-novr-menu-launcher.jpg)
 

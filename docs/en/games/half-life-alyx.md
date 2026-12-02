@@ -202,7 +202,8 @@ The starter applies these HLA-NoVR fixes automatically when you choose
 - Show the crouch-jump prompt at the chapter 2 window. With the default
   bindings, press **Space**, then hold **Ctrl** in the air as you move through.
 - Restore the missing multitool when loading a save from the start of
-  the Quarantine Zone. Select it with **1** or the mouse wheel.
+  the Quarantine Zone. Press **1** on the main keyboard to equip it.
+  Aim at a round Combine socket and use **left click** to activate it.
 
 ![Alyx main menu after starting NoVR through AnkerGames](../../../assets/half-life-alyx-novr-menu-launcher.jpg)
 
