@@ -6,7 +6,9 @@ provide an interaction fallback for the Scout figure in Russell's lab
 and a crouch-jump hint at the Quarantine Zone window.
 Restore the multitool on Quarantine Zone saves that do not contain it.
 Collect loose ammo and resin within reach and show the train-door bar hint.
-All edits are inside the existing -novr branch.
+Show health station guidance and restore the weapon selector glyphs.
+Lua edits are inside the existing -novr branch. The glyphs only affect the
+mod's own package.
 """
 
 import errno
@@ -19,11 +21,13 @@ from pathlib import Path
 import re
 import signal
 import stat
+import struct
 import subprocess
 import sys
 import tempfile
 import time
 import zipfile
+import zlib
 
 SUBTITLE_MARKER = b'-- AnkerGames single subtitle HUD'
 QUICKLOAD_MARKER = b'-- AnkerGames quickload fix: enable fake VR before loading'
@@ -35,6 +39,20 @@ WINDOW_HINT_MARKER = b'-- AnkerGames Quarantine Zone window hint'
 MULTITOOL_MARKER = b'-- AnkerGames Quarantine Zone multitool recovery'
 SUPPLY_PICKUP_MARKER = b'-- AnkerGames direct ammo and resin pickup'
 TRAIN_BAR_HINT_MARKER = b'-- AnkerGames train-door bar hint'
+HEALTH_STATION_HINT_MARKER = b'-- AnkerGames health station hint'
+
+WEAPON_ICON_GLYPHS = {
+    b"weapon_physcannon": b"b",
+    b"weapon_pistol": b"c",
+    b"weapon_shotgun": b"d",
+    b"weapon_ar2": b"e",
+    b"weapon_smg1": b"e",
+}
+HUD_PACK_FILES = {
+    (b"resource", b"clientscheme", b"res"),
+    (b"scripts", b"hudlayout", b"res"),
+    *((b"scripts", name, b"txt") for name in WEAPON_ICON_GLYPHS),
+}
 
 # Windows server.dll from the Alyx build used to reproduce the NoVR issue.
 # The pistol calls the player virtual method at +0xa88 for its shot origin.
@@ -533,6 +551,83 @@ def fix_train_bar_hint(content):
     return content.replace(setup, setup.replace(newline, newline + start + newline, 1), 1)
 
 
+HEALTH_STATION_HINT_SCRIPT = br'''
+    -- AnkerGames health station hint
+    local function watchHealthStations(player)
+        local stationAssets = "models/props_combine/health_charger/"
+        local padModel = stationAssets .. "combine_health_charger_vr_pad.vmdl"
+        local station, shownState
+        player:SetThink(function()
+            local target = scoutTrace(player, 72).enthit
+            if not target then return 0.25 end
+            local class = target:GetClassname()
+            if class ~= "item_health_station_charger" and class ~= "item_healthcharger_reservoir" and
+                not string.find(target:GetModelName() or "", stationAssets, 1, true) then
+                return 0.25
+            end
+
+            local origin = target:GetOrigin()
+            local charger = Entities:FindByClassnameNearest("item_health_station_charger", origin, 32)
+            if not charger then return 0.25 end
+            local pad = Entities:FindByModelWithin(nil, padModel, charger:GetOrigin(), 32)
+            if not pad then return 0.25 end
+
+            local key = "[" .. string.upper(INTERACT) .. "]"
+            local drop = "[" .. string.upper(DROP_ITEM) .. "]"
+            local german = GlobalSys:CommandLineCheck("-ankergames-german")
+            local state, message
+            if player:GetHealth() >= player:GetMaxHealth() then
+                state = "full"
+                message = german and "Heilstation: Deine Gesundheit ist voll." or "Health station: Your health is full."
+            elseif charger:Attribute_GetIntValue("used", 0) == 0 then
+                state = "closed"
+                message = german and (key .. " Heilstation \195\182ffnen.") or (key .. " Open the health station.")
+            elseif tostring(pad:GetMaterialGroupMask()) ~= "5" then
+                state = "unpowered"
+                message = german and ("Heilkanister einsetzen. Aus der Handgelenktasche: " .. drop) or
+                    ("Insert a healing canister. From a wrist pocket: " .. drop)
+            else
+                local health = Entities:FindByClassnameNearest("item_healthcharger", origin, 32)
+                if health and health:Attribute_GetIntValue("charges", 75) == 0 then
+                    state = "spent"
+                    message = german and "Der Heilkanister ist leer." or "The healing canister is empty."
+                else
+                    state = "ready"
+                    message = german and (key .. " auf der Handfl\195\164che zum Heilen halten.") or
+                        ("Hold " .. key .. " on the hand pad to heal.")
+                end
+            end
+            if station ~= charger or shownState ~= state then
+                if showNoVRHint(player, message, 5) then
+                    station, shownState = charger, state
+                end
+            end
+            return 0.25
+        end, "WatchHealthStations", 0.25)
+    end
+'''
+
+
+def fix_health_station_hint(content):
+    """Explain health station interactions when aimed at nearby station parts."""
+    if HEALTH_STATION_HINT_MARKER in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    anchor = b'    ' + TRAIN_BAR_HINT_MARKER
+    setup = newline.join((
+        b'            if is_on_map_or_later("a2_quarantine_entrance") then',
+        b'                ent = Entities:GetLocalPlayer()',
+        b'                if not STEAM_DECK then',
+        b'                    HUDHearts_StartUpdateLoop()',
+    ))
+    if content.count(anchor) != 1 or content.count(setup) != 1:
+        raise ValueError("the mod does not have the expected HUD setup")
+    content = content.replace(anchor, HEALTH_STATION_HINT_SCRIPT.replace(b'\n', newline) + newline + anchor, 1)
+    start = b'                ent = Entities:GetLocalPlayer()'
+    watch = b'                watchHealthStations(ent)'
+    return content.replace(setup, setup.replace(start, start + newline + watch, 1), 1)
+
+
 def fix_scripts(game):
     script = game / "hlvr/scripts/vscripts/novr.lua"
     content = script.read_bytes()
@@ -549,6 +644,7 @@ def fix_scripts(game):
         patched = fix_quarantine_multitool(patched)
         patched = fix_supply_pickup(patched)
         patched = fix_train_bar_hint(patched)
+        patched = fix_health_station_hint(patched)
     except ValueError as error:
         raise ValueError(f"{script}: {error}") from error
     if patched == content:
@@ -561,6 +657,110 @@ def fix_scripts(game):
             output.flush()
             temporary.chmod(stat.S_IMODE(script.stat().st_mode))
             os.replace(temporary, script)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def fix_weapon_icon_entry(folder, name, extension, content):
+    glyph = WEAPON_ICON_GLYPHS.get(name)
+    if glyph and folder == b"scripts" and extension == b"txt":
+        # Remove one indentation byte per restored glyph. This keeps
+        # the entry at its original size and offset.
+        return re.sub(
+            rb'("font"[ \t]+"WeaponIcons(?:Selected|Small)?"[^\r\n]*\r?\n)'
+            rb'[ \t]([ \t]+"character"[ \t]+)""(?= //\s*"' + glyph + rb'")',
+            rb'\1\2"' + glyph + b'"',
+            content,
+        )
+    if (folder, name, extension) == (b"resource", b"clientscheme", b"res"):
+        # The basic HUD uses 38-unit selection slots. Fit the glyphs above
+        # the label and preserve the separate small icon font.
+        return re.sub(
+            rb'(^[ \t]*WeaponIcons(?:Selected)?[ \t]*\r?\n[ \t]*\{[^}]*?)'
+            rb'("tall"[ \t]+)"64"([^}]*?"tall_hidef"[ \t]+)"58"',
+            rb'\1\2"30"\3"30"',
+            content,
+            flags=re.M,
+        )
+    if (folder, name, extension) == (b"scripts", b"hudlayout", b"res"):
+        return re.sub(
+            rb'(^[ \t]*HudWeaponSelection[ \t]*\r?\n[ \t]*\{[^}]*?'
+            rb'"TextYPos"[ \t]+)"16"',
+            rb'\1"35"',
+            content,
+            flags=re.M,
+        )
+    return content
+
+
+def fix_weapon_icon_pack(pack):
+    """Restore the blank NoVR weapon icons in its embedded VPK scripts."""
+    data = bytearray(pack.read_bytes())
+    header = struct.Struct("<7I")
+    entry = struct.Struct("<IHHIIH")
+    if len(data) < header.size:
+        raise ValueError(f"{pack}: incomplete VPK header")
+    signature, version, tree_size, file_size, chunk_md5, other_md5, signed = header.unpack_from(data)
+    tree_end = header.size + tree_size
+    files_end = tree_end + file_size
+    if (signature, version, chunk_md5, other_md5, signed) != (0x55AA1234, 2, 0, 48, 0) or (
+        len(data) != files_end + other_md5
+    ):
+        # Leave other archive layouts and signed archives to upstream.
+        return
+    if hashlib.md5(memoryview(data)[:-16]).digest() != data[-16:]:
+        raise ValueError(f"{pack}: VPK checksum does not match")
+
+    cursor = header.size
+    changed = False
+
+    def tree_string():
+        nonlocal cursor
+        end = data.index(0, cursor, tree_end)
+        value = bytes(data[cursor:end])
+        cursor = end + 1
+        return value
+
+    while extension := tree_string():
+        while folder := tree_string():
+            while name := tree_string():
+                entry_start = cursor
+                if cursor + entry.size > tree_end:
+                    raise ValueError(f"{pack}: incomplete VPK entry")
+                crc, preload, archive, offset, length, terminator = entry.unpack_from(data, cursor)
+                cursor += entry.size + preload
+                if cursor > tree_end or terminator != 0xFFFF:
+                    raise ValueError(f"{pack}: invalid VPK entry")
+                if (folder, name, extension) not in HUD_PACK_FILES or preload or archive != 0x7FFF:
+                    continue
+                start = tree_end + offset
+                end = start + length
+                if end > files_end:
+                    raise ValueError(f"{pack}: file extends outside the VPK")
+                original = data[start:end]
+                patched = fix_weapon_icon_entry(folder, name, extension, original)
+                if patched != original:
+                    if len(patched) != length or zlib.crc32(original) != crc:
+                        raise ValueError(f"{pack}: invalid HUD patch entry")
+                    data[start:end] = patched
+                    struct.pack_into("<I", data, entry_start, zlib.crc32(patched))
+                    changed = True
+    if cursor != tree_end:
+        raise ValueError(f"{pack}: invalid VPK directory length")
+    if not changed:
+        return
+
+    # NoVR's pack can omit both section digests by writing zeroes.
+    if any(data[files_end:files_end + 16]):
+        data[files_end:files_end + 16] = hashlib.md5(memoryview(data)[header.size:tree_end]).digest()
+    data[-16:] = hashlib.md5(memoryview(data)[:-16]).digest()
+    with tempfile.NamedTemporaryFile(dir=pack.parent, delete=False) as output:
+        temporary = Path(output.name)
+        try:
+            output.write(data)
+            output.flush()
+            temporary.chmod(stat.S_IMODE(pack.stat().st_mode))
+            os.replace(temporary, pack)
         finally:
             temporary.unlink(missing_ok=True)
 
@@ -773,7 +973,11 @@ if __name__ == "__main__":
         elif operation == "--install-fix-update":
             install_fix_update(Path(sys.argv[2]), sys.argv[3], sys.argv[4], int(sys.argv[5]))
         else:
-            fix_scripts(Path(operation))
+            game = Path(operation)
+            fix_scripts(game)
+            pack = game / "novr/pak01_dir.vpk"
+            if pack.is_file():
+                fix_weapon_icon_pack(pack)
     except (OSError, ValueError, KeyError, TypeError, SyntaxError,
             subprocess.CalledProcessError, zipfile.BadZipFile) as error:
         sys.exit(f"[half-life-alyx-novr-subtitles] {error}")

@@ -1064,3 +1064,33 @@ cases covered direct hits, aim tolerance, occlusion, an unrelated door,
 range, the scripted barnacle magazine, used ammo boxes and parented items.
 Large physics props, closing hinged doors and the blank multitool
 selector icon were not changed by v13.
+
+== Weapon selector icons and health station guidance (v14, 2026-12-02) ==
+
+Game launch: the normal Linux starter entry point invoked UMU with the
+AnkerGames prefix and reached the NoVR startup map. The diagnostic run
+selected German and NoVR through environment options and disabled autosaving.
+
+Map load: the existing quick.sav restored a2_hideout and kept the pistol,
+multitool, health and resin visible and available as before. The test
+selected both weapon slots using physical keys 1 and 2. Their icons and
+names were visible in the selector, with the names below the icons.
+
+NoVR's mod package ships the glyphs in its custom font but leaves the
+weapon script character fields blank. The patch restores the corresponding
+glyphs and fits them into the basic HUD's slots. Source 2 searched the
+mod's packed files before loose files in the tested setup, so the wrapper
+patches the mod package itself. All 89 file checksums and offsets were
+verified, and a second application did not change the result.
+The installed original package matched the original upstream package on
+main and steam_deck. The shotgun and SMG definitions were checked in that
+package, while the in-game selector check covered pistol and multitool.
+
+Health station: after lowering health in the diagnostic session, aiming at
+the empty station in a2_hideout displayed the German canister instruction
+with the wrist-pocket key. LuaJIT checks covered both branches and the
+full-health, closed, empty, ready and depleted states.
+
+The missing ammo counter remained reproducible on the original save after
+the icon repair. The reported simultaneous loss of the complete HUD and
+weapon was not reproduced during this run. No diagnostic save was written.
