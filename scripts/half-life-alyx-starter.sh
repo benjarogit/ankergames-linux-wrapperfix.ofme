@@ -95,7 +95,7 @@ NOVR_REPO="HLANoVR/HLA-NoVR"
 NOVR_BRANCH="steam_deck"
 # Enable captions on startup. The patched NoVR script positions the extra
 # world-space panel offscreen when it initializes each map.
-NOVR_FLAGS=${HLA_STARTER_NOVR_FLAGS:--novr -vsync +vr_enable_fake_vr 1 +cc_subtitles 1 +closecaption 1 +hlvr_closed_caption_type 1 +cc_spectator_only 1}
+NOVR_FLAGS=${HLA_STARTER_NOVR_FLAGS:--novr -vsync -console +con_enable 1 +vr_enable_fake_vr 1 +cc_subtitles 1 +closecaption 1 +hlvr_closed_caption_type 1 +cc_spectator_only 1}
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/ankergames-linux"
 mode_file="${XDG_CONFIG_HOME:-$HOME/.config}/ankergames-linux/half-life-alyx-mode"
 update_root="${XDG_DATA_HOME:-$HOME/.local/share}/ankergames-linux"
