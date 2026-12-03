@@ -1170,3 +1170,47 @@ steam_deck upstream. The game used mouse_pitchyaw_sensitivity 50. A series
 of slow, single-unit relative events in the focused Wayland game window
 changed yaw by about 0.052 degrees per step after focus settled. The check
 did not establish a difference from an earlier build.
+
+== Shotgun damage and duplicate polymer pickup count (2026-12-02) ==
+
+Launch. UMU reached the NoVR startup map via the repository starter,
+bypassing the AnkerGames dialogs. A slow Proton setup on the first run
+exceeded the previous 60-second timeout for the runtime patches.
+
+Map load. The new user quicksave loaded a2_headcrabs_tunnel with the
+shotgun equipped. Before the new origin fix, a diagnostic zombie had
+1,000 HP before and after firing, while loaded ammo fell from 2 to 1.
+With the shot-origin fix active and the aim trace on the same kind of
+test target, the shotgun reduced HP from 1,000 to 980 through the bound
+attack command and from 980 to 939 with Mouse 1. The HUD showed 3, 2 and
+1 shells respectively. The two-shell upgrade was inspected statically
+and was outside the in-game check.
+
+The German HUD showed Polymer 7 before a test pickup and Polymer 8
+afterwards, without the secondary Resin count. The crafting-station
+markup and insufficient-polymer message are outside the pickup change.
+The test did not fix switching back to a weapon with 0/0 ammo.
+
+Shutdown. The diagnostic game exited. All 25 save and thumbnail hashes
+matched.
+
+== Empty weapon selection and multitool release (2026-12-02) ==
+
+Launch. The standalone HLA-NoVR wrapper proposed in upstream PR 327
+started through UMU-Proton without the AnkerGames dialogs. Both
+hash-checked weapon-selection patches and both earlier patch groups applied.
+
+Map load. The user's quicksave loaded a2_headcrabs_tunnel. The empty
+pistol icon was visible in the selector after key 2. At 0/0 the weapon
+could be held again. The slot and attack commands selected both the
+empty pistol and the empty shotgun from the multitool. Physical
+confirmation with the mouse sometimes still left the multitool active.
+The screenshot and runtime viewmodel confirmed the empty shotgun.
+
+The regular native mouse-release alias remained installed after a
+multitool press and an input release during a KDE desktop switch.
+This covers the removed one-shot alias override. It does not identify
+every cause of the reported intermittent selector problem.
+
+Shutdown. The diagnostic game exited. All 25 save and thumbnail hashes
+matched.
