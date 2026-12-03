@@ -670,10 +670,16 @@ def fix_health_station_hint(content):
 
 
 def fix_multitool_attack_release(content):
-    # The multitool already releases +iv_attack immediately. Keep the next
-    # physical release paired even if an intervening focus change lost a key-up.
+    # Dispatch tool interaction only on press. The engine can then release
+    # the same native attack action even if the player changes weapons.
     reset_alias = br'SendToConsole("alias -customattack \"alias -customattack -iv_attack\"")'
-    return re.sub(rb"^[ \t]*" + re.escape(reset_alias) + rb"\r?\n", b"", content, flags=re.M)
+    tool = b'if viewmodel and string.match(viewmodel:GetModelName(), "v_multitool") then'
+    content = re.sub(rb"^[ \t]*" + re.escape(reset_alias) + rb"\r?\n", b"", content, flags=re.M)
+    content = re.sub(re.escape(tool) + rb'(\r?\n)[ \t]*SendToConsole\("-iv_attack"\)\r?\n',
+                     lambda match: tool + match[1], content)
+    return (content.replace(b"alias -customattack -iv_attack", b"alias -customattack -attack")
+            .replace(b"+iv_attack;usemultitool", b"+attack;usemultitool;viewmodel_update")
+            .replace(b"+customattack;viewmodel_update", b"+customattack"))
 
 
 def fix_duplicate_resin_pickup_notice(content):
