@@ -359,6 +359,8 @@ stream.
 
 </details>
 
+In NoVR gameplay, press **C** to open the developer console and **Esc** to close it.
+
 ## Tested
 
 | Check | Observation |

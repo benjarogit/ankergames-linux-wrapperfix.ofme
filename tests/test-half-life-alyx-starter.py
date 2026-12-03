@@ -69,6 +69,7 @@ class AlyxStarterTest(unittest.TestCase):
             self.assertIn("lang=german", result.stderr)
             self.assertIn("[-fullscreen]", result.stdout)
             self.assertIn("[-ankergames-german]", result.stdout)
+            self.assertIn("[-console] [+con_enable] [1]", result.stdout)
 
             other = subprocess.run(
                 ["sh", STARTER, "/bin/sh", "-c", 'printf "%s" "$LD_LIBRARY_PATH"'],

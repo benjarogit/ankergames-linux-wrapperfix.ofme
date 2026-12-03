@@ -378,6 +378,8 @@ NoVR-Hauptmenü und öffnete einen Audiostream.
 
 </details>
 
+Drücke im NoVR-Spiel **C** für die Entwicklerkonsole und **Esc** zum Schließen.
+
 ## Getestet
 
 | Prüfung | Beobachtung |
