@@ -11,6 +11,7 @@ Lua edits are inside the existing -novr branch. The glyphs only affect the
 mod's own package.
 """
 
+from contextlib import ExitStack
 import errno
 import fcntl
 import hashlib
@@ -19,6 +20,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import signal
 import stat
 import struct
@@ -40,6 +42,7 @@ MULTITOOL_MARKER = b'-- AnkerGames Quarantine Zone multitool recovery'
 SUPPLY_PICKUP_MARKER = b'-- AnkerGames direct ammo and resin pickup'
 TRAIN_BAR_HINT_MARKER = b'-- AnkerGames train-door bar hint'
 HEALTH_STATION_HINT_MARKER = b'-- AnkerGames health station hint'
+IMPULSE_101_MARKER = b'-- AnkerGames desktop loadout after the native all-weapons cheat'
 
 WEAPON_ICON_GLYPHS = {
     b"weapon_physcannon": b"b",
@@ -63,7 +66,11 @@ WEAPON_SHOT_ORIGINAL = bytes.fromhex("ff 90 88 0a 00 00")
 WEAPON_SHOT_EYE = bytes.fromhex("ff 90 a0 05 00 00")
 WEAPON_ORIGIN_PATCHES = tuple(
     (offset, WEAPON_SHOT_ORIGINAL, WEAPON_SHOT_EYE)
-    for offset in (0xa27516, 0x854551, 0x854a17)
+    for offset in (0xa27516, 0x854551, 0x854a17, 0x6029b4)
+) + (
+    # A hybrid save can keep the virtual hand's angles after the cheat.
+    # In the NoVR process, use the existing desktop eye-angle fallback.
+    (0xa4eccd, bytes.fromhex("0f 87 43 02 00 00"), bytes.fromhex("e9 44 02 00 00 90")),
 )
 # Player weapon switching can continue past the empty-ammo check.
 EMPTY_WEAPON_SWITCH_PATCH = (0x324d32, bytes.fromhex("75 66"), bytes.fromhex("eb 66"))
@@ -669,6 +676,214 @@ def fix_health_station_hint(content):
     return content.replace(setup, setup.replace(start, start + newline + watch, 1), 1)
 
 
+DRAINAGE_WHEEL_HINT_MARKER = b'-- AnkerGames drainage wheel hints'
+DRAINAGE_WHEEL_HINT_SCRIPT = br'''
+    -- AnkerGames drainage wheel hints
+    local function watchDrainageWheels(player)
+        if GetMapName() ~= "a2_drainage" then return end
+        local stages = {
+            wheel_physics = "carry", wheel2_physics = "carry", wheel_physics_special = "carry",
+            wheel_socket = "carry", wheel2_socket = "carry",
+            interactive_wheel = "turn", interactive_wheel2 = "turn"
+        }
+        local lastTarget, lastStage
+        local function message(stage, key, german)
+            if stage == "carry" then
+                return german and (key .. " Rad aufnehmen und an der Halterung ablegen.") or
+                                  (key .. " Pick up the wheel and set it down at the mount.")
+            elseif stage == "fit" then
+                return german and (key .. " Rad an der Halterung einsetzen.") or
+                                  (key .. " Fit the wheel onto the mount.")
+            end
+            return german and (key .. " Eingesetztes Rad drehen.") or (key .. " Turn the fitted wheel.")
+        end
+        player:SetThink(function()
+            local trace = scoutTrace(player, 92)
+            local target = trace.enthit
+            local stage = target and stages[target:GetName()]
+            if Entities:FindByName(nil, "ankergames_drainage_wheel_holder") then
+                local receiver = Entities:FindByName(nil, "trigger_socket_wheel2")
+                if receiver and VectorDistanceSq(trace.startpos, receiver:GetCenter()) <= 68 * 68 and
+                    VectorDistanceSq(trace.pos, receiver:GetCenter()) <= 20 * 20 then
+                    target, stage = receiver, "fit"
+                end
+            end
+            if stage and (target ~= lastTarget or stage ~= lastStage) then
+                local key = "[" .. string.upper(INTERACT) .. "]"
+                local german = GlobalSys:CommandLineCheck("-ankergames-german")
+                if showNoVRHint(player, message(stage, key, german), 4, 0.57) then
+                    lastTarget, lastStage = target, stage
+                end
+            end
+            return 0.25
+        end, "WatchDrainageWheels", 0.25)
+    end
+'''
+
+
+def fix_drainage_wheel_hints(content):
+    if DRAINAGE_WHEEL_HINT_MARKER in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    anchor = b'    ' + TRAIN_BAR_HINT_MARKER
+    setup = newline.join((
+        b'                    if GetMapName() == "a2_drainage" then',
+        b'                        if not loading_save_file then',
+        b'                            Entities:FindByName(nil, "wheel2_physics"):SetOrigin(Vector(208, -2581, 420))',
+    ))
+    if content.count(anchor) != 1 or content.count(setup) != 1:
+        raise ValueError("the mod does not have the expected Drainage wheel setup")
+    script = DRAINAGE_WHEEL_HINT_SCRIPT.replace(b'\n', newline)
+    content = content.replace(anchor, script + newline + anchor, 1)
+    start = b'                        watchDrainageWheels(Entities:GetLocalPlayer())'
+    return content.replace(setup, setup.replace(newline, newline + start + newline, 1), 1)
+
+
+
+DRAINAGE_BAR_MARKER = b'-- AnkerGames drainage gate bar'
+DRAINAGE_BAR_SCRIPT = br'''
+    -- AnkerGames drainage gate bar
+    local function interactWithDrainageGate(player, trace)
+        if GetMapName() ~= "a2_drainage" then return false end
+        local gate = Entities:FindByName(nil, "electric_door_puzzle")
+        local bar = Entities:FindByName(nil, "electric_door_puzzle_bar")
+        if not gate or not bar or bar:GetMoveParent() or
+            bar:GetClassname() ~= "prop_physics" then return false end
+        local center = bar:GetCenter()
+        if VectorDistanceSq(center, gate:GetCenter()) > 44 * 44 then return false end
+        trace = trace or scoutTrace(player, 76)
+        if trace.enthit ~= bar and trace.enthit ~= gate then return false end
+        if VectorDistanceSq(trace.pos, center) > 20 * 20 then return false end
+        local approach = trace.pos - trace.startpos
+        local distance = math.min(28, approach:Length() - 12)
+        if distance < 18 then return false end
+        local destination = trace.startpos + approach:Normalized() * distance
+        if VectorDistanceSq(destination, center) < 30 * 30 then return false end
+        -- Keep the original puzzle prop and its outputs. Set it down on the
+        -- near side of the traced gate instead of remapping the gate state.
+        bar:StopThink("GrabItem")
+        bar:Attribute_SetIntValue("picked_up", 0)
+        bar:SetOrigin(bar:GetOrigin() + destination - center)
+        bar:EnableMotion()
+        local message = "Rod removed. Use the gate to open it."
+        if GlobalSys:CommandLineCheck("-ankergames-german") then
+            message = "Rohr entfernt. Benutze die Gittert\195\188r, um sie zu \195\182ffnen."
+        end
+        showNoVRHint(player, message, 4, 0.57)
+        return true
+    end
+'''
+
+
+def fix_drainage_gate_bar(content):
+    if DRAINAGE_BAR_MARKER in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    anchor = b'    Convars:RegisterCommand("ankergames_collect_or_use", function()'
+    activation = b'        if interactWithTunnelWinch(player) then return end'
+    if content.count(anchor) != 1 or content.count(activation) != 1:
+        raise ValueError("the mod does not have the expected NoVR interaction handler")
+    content = content.replace(anchor, DRAINAGE_BAR_SCRIPT.replace(b'\n', newline) + newline + anchor, 1)
+    return content.replace(
+        activation, activation + newline + b'        if interactWithDrainageGate(player) then return end', 1
+    )
+
+
+
+DRAINAGE_WHEEL_CARRY_MARKER = b'-- AnkerGames drainage wheel carry'
+DRAINAGE_WHEEL_CARRY_SCRIPT = br'''
+    -- AnkerGames drainage wheel carry
+    local wheelHolderName = "ankergames_drainage_wheel_holder"
+    local function drainageWheelCarryPosition(player)
+        local tr = scoutTrace(player, 36)
+        local offset = tr.pos - tr.startpos
+        local reach = math.max(12, math.min(32, offset:Length() - 3))
+        return scoutView(player, Vector(reach, 0, -13))
+    end
+
+    local function trackDrainageWheel(player, holder, wheel)
+        holder:SetThink(function()
+            if not IsValidEntity(wheel) or wheel:GetMoveParent() ~= holder then
+                holder:Kill()
+                return
+            end
+            if not IsValidEntity(player) or player:GetHealth() <= 0 then
+                wheel:SetParent(nil, "")
+                wheel:EnableMotion()
+                holder:Kill()
+                return
+            end
+            holder:SetOrigin(drainageWheelCarryPosition(player))
+            return 0.02
+        end, "CarryDrainageWheel", 0)
+    end
+
+    local function interactWithDrainageWheel(player, trace)
+        if GetMapName() ~= "a2_drainage" then return false end
+        local wheel = Entities:FindByName(nil, "wheel2_physics")
+        local contact = Entities:FindByName(nil, "wheel2_socket")
+        if not wheel or not contact or contact:GetMoveParent() ~= wheel or
+            wheel:GetClassname() ~= "prop_physics" then return false end
+        trace = trace or scoutTrace(player, 72)
+        local holder = Entities:FindByName(nil, wheelHolderName)
+        if holder and wheel:GetMoveParent() == holder then
+            local location = wheel:GetOrigin()
+            local receiver = Entities:FindByName(nil, "trigger_socket_wheel2")
+            if receiver and VectorDistanceSq(receiver:GetCenter(), trace.startpos) <= 68 * 68 and
+                VectorDistanceSq(receiver:GetCenter(), trace.pos) <= 20 * 20 then
+                local sight = {startpos = trace.startpos, endpos = receiver:GetCenter(),
+                    ignore = player, mask = -1}
+                TraceLine(sight)
+                if (not sight.enthit or sight.enthit == wheel or sight.enthit == contact or
+                    VectorDistanceSq(sight.pos, receiver:GetCenter()) <= 8 * 8) then
+                    location = location + receiver:GetCenter() - contact:GetCenter()
+                end
+            end
+            wheel:SetParent(nil, "")
+            wheel:SetOrigin(location)
+            wheel:EnableMotion()
+            holder:Kill()
+            return true
+        end
+        if wheel:GetMoveParent() or (trace.enthit ~= wheel and trace.enthit ~= contact) or
+            VectorDistanceSq(trace.startpos, wheel:GetCenter()) > 72 * 72 then return false end
+        holder = SpawnEntityFromTableSynchronous("info_target", {
+            targetname = wheelHolderName, origin = scoutOrigin(drainageWheelCarryPosition(player))
+        })
+        if not holder then return false end
+        wheel:StopThink("GrabItem")
+        DoEntFireByInstanceHandle(wheel, "DisableMotion", "", 0, player, player)
+        wheel:SetParent(holder, "")
+        wheel:SetLocalOrigin(Vector(0, 0, 0))
+        trackDrainageWheel(player, holder, wheel)
+        return true
+    end
+'''
+
+
+def fix_drainage_wheel_carry(content):
+    if DRAINAGE_WHEEL_CARRY_MARKER in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    anchor = b'    Convars:RegisterCommand("ankergames_collect_or_use", function()'
+    activation = b'        if interactWithDrainageGate(player) then return end'
+    setup = b'                        watchDrainageWheels(Entities:GetLocalPlayer())'
+    if any(content.count(part) != 1 for part in (anchor, activation, setup)):
+        raise ValueError("the mod does not have the expected Drainage wheel handler")
+    content = content.replace(anchor, DRAINAGE_WHEEL_CARRY_SCRIPT.replace(b'\n', newline) + newline + anchor, 1)
+    content = content.replace(
+        activation, b'        if interactWithDrainageWheel(player) then return end' + newline + activation, 1
+    )
+    resume = newline.join((
+        b'                        local holder = Entities:FindByName(nil, wheelHolderName)',
+        b'                        local wheel = Entities:FindByName(nil, "wheel2_physics")',
+        b'                        if holder and wheel and wheel:GetMoveParent() == holder then',
+        b'                            trackDrainageWheel(Entities:GetLocalPlayer(), holder, wheel)',
+        b'                        end',
+    ))
+    return content.replace(setup, setup + newline + resume, 1)
+
+
 def fix_hand_attachment(content):
     """Allow player activation to finish while the first-person model is loading."""
     marker = b"-- AnkerGames deferred glove attachment"
@@ -1198,6 +1413,116 @@ def fix_duplicate_resin_pickup_notice(content):
     return content[:start] + block[:notice.start()] + wrapped + block[notice.end():] + content[end:]
 
 
+
+ACTIVE_WEAPON_HUD_MARKER = b'-- AnkerGames desktop active weapon indicator'
+ACTIVE_WEAPON_HUD_SCRIPT = br'''
+    -- AnkerGames desktop active weapon indicator
+    local function watchDesktopWeapon(player)
+        if not GlobalSys:CommandLineCheck("-ankergames-desktop-active-hud") then return end
+        local german = GlobalSys:CommandLineCheck("-ankergames-german")
+        local labels = {
+            {"/v_pistol", german and "Pistole" or "Pistol"},
+            {"/v_shotgun", german and "Schrotflinte" or "Shotgun"},
+            {"/v_smg1", german and "Schnellfeuer" or "Rapidfire"},
+        }
+        local panel, current
+        player:SetThink(function()
+            local vm = Entities:FindByClassname(nil, "viewmodel")
+            local model = vm and vm:GetModelName() or ""
+            local selected
+            if player:GetHealth() > 0 and Convars:GetInt("hlvr_spectator_hud_size") > 0 then
+                for _, entry in ipairs(labels) do
+                    if string.find(model, entry[1], 1, true) then selected = entry[2]; break end
+                end
+            end
+            if not selected then return 0.25 end
+            if not panel or not IsValidEntity(panel) then
+                panel = SpawnEntityFromTableSynchronous("game_text", {
+                    targetname = "ankergames_desktop_weapon_text", spawnflags = "1", channel = 3,
+                    x = 0.88, y = 0.831, effect = 0, color = "246 196 31",
+                    fadein = 0, fadeout = 0, holdtime = 0.60
+                })
+                current = nil
+            end
+            if panel then
+                if current ~= selected then
+                    DoEntFireByInstanceHandle(panel, "SetText", selected, 0, player, player)
+                    current = selected
+                end
+                DoEntFireByInstanceHandle(panel, "Display", "", 0.02, player, player)
+            end
+            return 0.25
+        end, "WatchDesktopWeapon", 0.25)
+    end
+'''
+
+
+def fix_desktop_weapon_hud(content):
+    if ACTIVE_WEAPON_HUD_MARKER in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    anchor = b'    ' + TRAIN_BAR_HINT_MARKER
+    setup = b'            WristPockets_CheckPocketItemsOnLoading(Entities:GetLocalPlayer(), loading_save_file)'
+    if content.count(anchor) != 1 or content.count(setup) != 1:
+        raise ValueError("the mod does not have the expected active weapon HUD setup")
+    script = ACTIVE_WEAPON_HUD_SCRIPT.replace(b'\n', newline)
+    content = content.replace(anchor, script + newline + anchor, 1)
+    start = b'            watchDesktopWeapon(Entities:GetLocalPlayer())'
+    return content.replace(setup, setup + newline + start, 1)
+
+
+def fix_impulse_101_loadout(content):
+    """Supply desktop equivalents when the native all-weapons loadout exists."""
+    if IMPULSE_101_MARKER in content:
+        return content
+
+    anchor = b"            WristPockets_CheckPocketItemsOnLoading(Entities:GetLocalPlayer(), loading_save_file)"
+    if content.count(anchor) != 1:
+        raise ValueError("the mod does not have the expected NoVR player setup")
+    newline = b"\r\n" if b"\r\n" in content else b"\n"
+    recovery = br"""
+            -- AnkerGames desktop loadout after the native all-weapons cheat
+            if GlobalSys:CommandLineCheck("-ankergames-desktop-cheat-loadout") then
+                local desktopPlayer = Entities:GetLocalPlayer()
+                local pairsByClass = {
+                    {"hlvr_weapon_energygun", "weapon_pistol"},
+                    {"hlvr_weapon_shotgun", "weapon_shotgun"},
+                    {"hlvr_weapon_rapidfire", "weapon_ar2"}
+                }
+                local function ownsDesktopWeapon(class)
+                    local ent = Entities:FindByClassname(nil, class)
+                    while ent do
+                        if ent:GetOwner() == desktopPlayer then return true end
+                        ent = Entities:FindByClassname(ent, class)
+                    end
+                    return false
+                end
+                local retries = 0
+                desktopPlayer:SetThink(function()
+                    -- Map pickups use item_hlvr_weapon_*, not this complete
+                    -- set of native inventory weapons granted by the cheat.
+                    for _, classes in ipairs(pairsByClass) do
+                        if not Entities:FindByClassname(nil, classes[1]) then
+                            return 0.5
+                        end
+                    end
+                    local granted = false
+                    for _, classes in ipairs(pairsByClass) do
+                        if not ownsDesktopWeapon(classes[2]) then
+                            SendToConsole("give " .. classes[2])
+                            print("[AnkerGames] Restoring desktop cheat weapon: " .. classes[2])
+                            granted = true
+                        end
+                    end
+                    if granted and retries < 2 then
+                        retries = retries + 1
+                        return 1
+                    end
+                end, "AnkerGamesDesktopCheatLoadout", 1)
+            end"""
+    return content.replace(anchor, anchor + recovery.replace(b"\n", newline), 1)
+
+
 def fix_scripts(game):
     script = game / "hlvr/scripts/vscripts/novr.lua"
     content = script.read_bytes()
@@ -1215,6 +1540,7 @@ def fix_scripts(game):
         patched = fix_supply_pickup(patched)
         patched = fix_train_bar_hint(patched)
         patched = fix_health_station_hint(patched)
+        patched = fix_drainage_wheel_hints(patched)
         patched = fix_hand_attachment(patched)
         patched = fix_spare_mask(patched)
         patched = restore_native_prop_release(patched)
@@ -1223,7 +1549,11 @@ def fix_scripts(game):
         patched = fix_tunnel_canister_carry(patched)
         patched = fix_battery_pickup(patched)
         patched = fix_winch_bar(patched)
+        patched = fix_drainage_gate_bar(patched)
+        patched = fix_drainage_wheel_carry(patched)
         patched = fix_multitool_attack_release(patched)
+        patched = fix_impulse_101_loadout(patched)
+        patched = fix_desktop_weapon_hud(patched)
     except ValueError as error:
         raise ValueError(f"{script}: {error}") from error
     pockets = script.with_name("wristpockets.lua")
@@ -1472,6 +1802,164 @@ def fix_novr_process(proc, module, identity, patches):
     return False
 
 
+def hide_spectator_ammo_style(style):
+    """Hide the duplicate panel without collapsing its layout."""
+    if len(style) < 4 or struct.unpack_from("<I", style)[0] != len(style):
+        raise ValueError("unexpected compiled Panorama resource length")
+    panels = list(re.finditer(rb"(?m)^\.Container_Ammo[ \t]*\{[^}]+\}", style))
+    if len(panels) != 1:
+        raise ValueError("unexpected spectator ammo styles")
+    panel = panels[0]
+    old = b"background-color: #00000099;"
+    replacement = b"opacity: 0;".ljust(len(old))
+    block = panel.group()
+    if block.count(old) != 1 or b"opacity:" in block:
+        raise ValueError("unexpected spectator ammo panel")
+    return style[:panel.start()] + block.replace(old, replacement, 1) + style[panel.end():]
+
+
+
+def neutralize_spectator_weapon_markers(style):
+    # The VR-only active class tracks the last native weapon, not the NoVR weapon.
+    for name in (b"Pistol", b"Shotgun", b"Rapid_Fire"):
+        rule = rb"(?m)^[ \t]*\.Icon_Gun_" + name + rb"\.active[ \t]*\{[^}]+\}"
+        matches = list(re.finditer(rule, style))
+        if len(matches) != 1:
+            raise ValueError("unexpected spectator active weapon selector")
+        block = matches[0]
+        body = block.group()
+        if body.count(b"100% 0%;") != 1 or body.count(b"opacity: 1;") != 1:
+            raise ValueError("unexpected spectator active weapon style")
+        updated = body.replace(b"100% 0%;", b"0%   0%;").replace(b"opacity: 1;", b"opacity:.4;")
+        style = style[:block.start()] + updated + style[block.end():]
+    return style
+
+
+def prepare_spectator_ammo_overlay(hlvr, scratch, *, neutral_weapons=False):
+    """Make read-only mount sources for the one affected stock HUD resource.
+
+    Do not replace the game archives or affect VR launches. Only unsigned
+    VPK v2 directory layouts matching the tested build are supported.
+    """
+    header = struct.Struct("<7I")
+    entry = struct.Struct("<IHHIIH")
+    original_index = hlvr / "pak01_dir.vpk"
+    if original_index.stat().st_size > 16 * 1024 * 1024:
+        raise ValueError("VPK index is too large")
+    index = bytearray(original_index.read_bytes())
+    if len(index) < header.size:
+        raise ValueError("incomplete VPK index")
+    signature, version, tree_size, data_size, archive_md5, other_md5, signed = header.unpack_from(index)
+    if (signature, version, data_size, archive_md5, other_md5, signed) != (0x55AA1234, 2, 0, 0, 48, 0):
+        raise ValueError("unsupported VPK index layout")
+    tree_end = header.size + tree_size
+    if tree_end + 48 != len(index) or hashlib.md5(memoryview(index)[:-16]).digest() != index[-16:]:
+        raise ValueError("VPK index checksum did not match")
+
+    cursor = header.size
+    found = []
+
+    def tree_string():
+        nonlocal cursor
+        end = index.index(0, cursor, tree_end)
+        part = bytes(index[cursor:end])
+        cursor = end + 1
+        return part
+
+    while extension := tree_string():
+        while folder := tree_string():
+            while name := tree_string():
+                start = cursor
+                if cursor + entry.size > tree_end:
+                    raise ValueError("truncated VPK entry")
+                crc, preload, archive, offset, length, terminator = entry.unpack_from(index, cursor)
+                cursor += entry.size + preload
+                if terminator != 0xFFFF or cursor > tree_end:
+                    raise ValueError("invalid VPK directory entry")
+                if (folder, name, extension) == (b"panorama/styles", b"hud", b"vcss_c"):
+                    found.append((start, crc, preload, archive, offset, length))
+    if cursor != tree_end or len(found) != 1:
+        raise ValueError("spectator HUD resource missing or ambiguous")
+    start, crc, preload, archive, offset, length = found[0]
+    if preload or archive == 0x7FFF or not 0 < length <= 128 * 1024:
+        raise ValueError("unsupported spectator HUD resource layout")
+    original_chunk = hlvr / f"pak01_{archive:03d}.vpk"
+    if original_chunk.stat().st_size > 256 * 1024 * 1024:
+        raise ValueError("VPK archive is too large")
+    chunk = bytearray(original_chunk.read_bytes())
+    resource = chunk[offset:offset + length]
+    if len(resource) != length or zlib.crc32(resource) != crc:
+        raise ValueError("spectator HUD resource checksum did not match")
+    patched = hide_spectator_ammo_style(resource)
+    if neutral_weapons:
+        patched = neutralize_spectator_weapon_markers(patched)
+    if len(patched) != length:
+        raise ValueError("spectator HUD fix changed the archive layout")
+    chunk[offset:offset + length] = patched
+    struct.pack_into("<I", index, start, zlib.crc32(patched))
+    if any(index[tree_end:tree_end + 16]):
+        index[tree_end:tree_end + 16] = hashlib.md5(memoryview(index)[header.size:tree_end]).digest()
+    index[-16:] = hashlib.md5(memoryview(index)[:-16]).digest()
+
+    mounts = []
+    for original, content in ((original_index, index), (original_chunk, chunk)):
+        replacement = scratch / original.name
+        replacement.write_bytes(content)
+        mounts.append((replacement, original))
+    return mounts
+
+
+def gamemode_safe_mount_command(mount_command):
+    """Keep the GameMode client out of bwrap, but pass it to the game."""
+    preload = os.environ.get("LD_PRELOAD", "")
+    libraries = re.split(r"[:\s]+", preload)
+    kept = [entry for entry in libraries if entry and not
+            re.fullmatch(r"libgamemodeauto\.so(?:\.\d+)*", os.path.basename(entry))]
+    if len(kept) == sum(bool(entry) for entry in libraries):
+        return mount_command, []
+    env = shutil.which("env")
+    if not env:
+        raise ValueError("env is unavailable for isolating the GameMode preload")
+    return [env, "LD_PRELOAD=" + ":".join(kept), *mount_command], [env, "LD_PRELOAD=" + preload]
+
+
+def spectator_ammo_command(game, command, scratch):
+    """Mount only the two generated archives for this NoVR process."""
+    bwrap = shutil.which("bwrap")
+    true = shutil.which("true")
+    if not bwrap or not true:
+        return command
+    try:
+        lua = game / "hlvr/scripts/vscripts/novr.lua"
+        desktop_indicator = lua.is_file() and ACTIVE_WEAPON_HUD_MARKER in lua.read_bytes()
+        try:
+            mounts = prepare_spectator_ammo_overlay(game / "hlvr", scratch, neutral_weapons=desktop_indicator)
+        except ValueError:
+            if not desktop_indicator:
+                raise
+            desktop_indicator = False
+            mounts = prepare_spectator_ammo_overlay(game / "hlvr", scratch)
+            print("[half-life-alyx-starter] NoVR active weapon indicator not supported by this HUD",
+                  file=sys.stderr, flush=True)
+        mount_command = [bwrap, "--die-with-parent", "--bind", "/", "/", "--dev-bind", "/dev", "/dev"]
+        for replacement, original in mounts:
+            mount_command.extend(("--ro-bind", str(replacement), str(original)))
+        # Check mount support before starting the game; never retry a game launch.
+        mount_command, child_env = gamemode_safe_mount_command(mount_command)
+        subprocess.run([*mount_command, "--", true], check=True, timeout=4, capture_output=True)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        detail = getattr(error, "stderr", None)
+        reason = detail.decode(errors="replace").strip().splitlines()[-1] if detail and detail.strip() else str(error)
+        print(f"[half-life-alyx-starter] NoVR spectator ammo overlay skipped: {reason}",
+              file=sys.stderr, flush=True)
+        return command
+    print("[half-life-alyx-starter] NoVR spectator ammo overlay enabled",
+          file=sys.stderr, flush=True)
+    if desktop_indicator:
+        command = [*command, "-ankergames-desktop-active-hud"]
+    return [*mount_command, "--", *child_env, *command]
+
+
 def launch_with_novr_fixes(game, command):
     modules = game / "hlvr/bin/win64"
     fixes = (
@@ -1499,8 +1987,17 @@ def launch_with_novr_fixes(game, command):
     if not pending:
         os.execvpe(command[0], command, os.environ)
 
-    if "gameplay HUD" in pending:
-        command = [*command, "-ankergames-polymer-hud"]
+    if "weapon origins" in pending:
+        command = [*command, "-ankergames-desktop-cheat-loadout"]
+    with ExitStack() as lifetime:
+        if "gameplay HUD" in pending:
+            command = [*command, "-ankergames-polymer-hud"]
+            scratch = lifetime.enter_context(tempfile.TemporaryDirectory(prefix="alyx-spectator-ammo-"))
+            command = spectator_ammo_command(game, command, Path(scratch))
+        return run_novr_patched_process(command, pending)
+
+
+def run_novr_patched_process(command, pending):
     child = subprocess.Popen(command)
 
     def forward(signum, _frame):

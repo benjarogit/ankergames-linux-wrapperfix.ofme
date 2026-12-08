@@ -360,6 +360,21 @@ haben in Alyx eine eigene Darstellung.
 </details>
 
 <details>
+<summary>Munition ohne impulse 101 hinzufügen</summary>
+
+Wenn du nur Munition brauchst, gib den passenden Befehl in der NoVR-Entwicklerkonsole ein:
+
+- Pistole: `hlvr_addresources 30 0 0 0`
+- Schrotflinte: `hlvr_addresources 0 0 6 0`
+
+Im verlinkten v16-Download kann `impulse 101` zwei Munitionsanzeigen
+und fehlerhafte Waffen verursachen. Die Korrekturen für diesen Befehl
+sind im Quellcode des Repositorys enthalten, nicht im v16-ZIP.
+[Testprotokoll](../../../evidence/13-half-life-alyx-novr-impulse-101.txt)
+
+</details>
+
+<details>
 <summary>Die Winde für die Schrotflinte im Tunnel freigeben</summary>
 
 An der Tunnelwinde unter der hängenden Schrotflinte zielst du auf die

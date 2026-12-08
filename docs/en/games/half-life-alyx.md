@@ -339,6 +339,21 @@ smaller display. Alyx uses a separate renderer for ammo and wrist pockets.
 </details>
 
 <details>
+<summary>Add ammo without using impulse 101</summary>
+
+If you only need ammo, use a targeted command in the NoVR developer console:
+
+- Pistol: `hlvr_addresources 30 0 0 0`
+- Shotgun: `hlvr_addresources 0 0 6 0`
+
+In the linked v16 download, `impulse 101` can display two ammo
+panels and cause weapons to misbehave. Fixes for the command are in
+the repository source, not in the v16 ZIP.
+[Verification log](../../../evidence/13-half-life-alyx-novr-impulse-101.txt)
+
+</details>
+
+<details>
 <summary>Free the shotgun winch in the tunnel</summary>
 
 At the tunnel winch beneath the suspended shotgun, aim at the jammed rod

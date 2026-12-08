@@ -1,0 +1,198 @@
+Half-Life: Alyx NoVR: ineffective shots and duplicate HUD after impulse 101
+2026-12-08 | Open, user-reported; independent in-game reproduction pending
+
+Reported
+- On the AnkerGames Linux NoVR launch, the player entered "impulse 101" in
+  the developer console. The player then reported firing without an effect
+  and a duplicate HUD.
+- Recent save headers point to a2_headcrabs_tunnel. The exact weapon,
+  target, and pre-command behavior were not reported. A recent save is
+  not proof that the game is still at that position.
+
+Read-only checks
+- The latest recorded launcher session logs successful application of
+  "NoVR weapon origins" and "NoVR gameplay HUD". Both DLL fingerprints
+  match the build expected by the v16 runtime helper.
+- The existing weapon-origin patch covers the pistol and both shotgun
+  firing paths. It does not by itself establish what happens to other
+  weapons or to inventory state after running this console command.
+- No current engine log with the console command or hit results was
+  available. A launcher success message proves startup patch application,
+  not a hit or the HUD state after the command.
+
+Next reproduction
+1. Keep the active installation, live session and normal saves intact.
+   Test in an isolated game/prefix setup with a copy of a known pre-cheat
+   save. Use the same NoVR entry point and checked game build.
+2. On the tunnel map, select a pistol or shotgun already acquired normally.
+   Record the exact weapon, loaded ammo and target health before and after
+   one regular shot. Record which HUD elements are visible.
+3. Restore the same test state, enter "impulse 101", and repeat the same
+   shot and HUD checks. Separately test any newly granted weapon; do not
+   infer its behavior from the test with the originally acquired weapon.
+4. If either symptom reproduces, isolate its cause before changing the
+   wrapper. A verified correction keeps normal NoVR gameplay unchanged,
+   leaves VR untouched, and addresses only the reproduced failures.
+
+No fix applied. Game and save files were not edited for this investigation.
+
+== Isolated in-game check (2026-12-08) ==
+
+Launch. UMU-Proton reached the startup map through the installed v16
+NoVR helper on a private X display. All four v16 runtime patch groups
+reported successful application. Only temporary overlays were writable.
+The AnkerGames GUI itself was not exercised.
+
+Map load. The copied quick_before_shotgun_check save loaded
+a2_headcrabs_tunnel. The original save's SHA-256 was unchanged after
+the test. A test-only Lua probe queued the console commands on the
+private game instance.
+
+Confirmed HUD regression. Before impulse 101, the pistol was visible
+with one ammo panel and polymer 6. The test had used
+hlvr_addresources 0 0 6 0 to add shotgun reserve without enabling a
+second panel. After one impulse 101 there were two overlapping ammo
+panels, additional weapon icons, and polymer 26. The probe measured
+hidehud=64 and vr_enable_fake_vr=1 both before and after the command.
+The engine itself recommends hlvr_addresources or hlvr_setresources for
+precise ammo and resin amounts when impulse 101 runs.
+Evidence: 13-impulse101-hud-before.png, 13-impulse101-hud-after.png.
+
+Damage report not reproduced. The aim trace identified the same test
+zombie before and after. The initial trigger during the comparison did
+not reduce its 1,000 HP, so the baseline was not a verified hit. A
+subsequent shot after impulse 101 did reduce HP from 1,000 to 988. This
+rules out a universal "all shots deal zero damage" result in this
+isolated check, but does not disprove the reported session-specific
+failure or verify every weapon. The probe could not read the active
+weapon through the attempted VScript method; the images show the same
+pistol viewmodel at both snapshots.
+
+No game code was changed. The temporary test instance exited.
+
+== Player follow-up: quick01 recovery and load errors ==
+
+The player reported being able to continue normally after loading
+quick01 (2026-12-08 19:24 local, a2_headcrabs_tunnel), and reported
+errors appearing in the in-game console during loading. This is a
+successful recovery, not a repair of the affected drainage save.
+The exact live console messages were not captured; the on-disk engine
+console.log is from 2026-12-02 and cannot verify current warnings.
+
+For the next reproduction, collect engine console output in the private
+copy during load and compare the affected drainage save and the working
+tunnel save. Separate map-specific or unrelated load warnings from
+messages that reproduce alongside the HUD or firing problem. The
+private tunnel run did emit invalid-entity VScript messages during
+load; do not assume these are the same messages the player observed.
+
+== Verified spectator ammo-only fix ==
+
+The affected Drainage save loaded with two ammo panels before any new
+cheat command. Setting hlvr_spectator_hud_size to zero removed the
+second panel, but also hid health, resin and weapon icons. The duplicate
+is in the Panorama spectator HUD, not the per-weapon VGUI layout.
+
+The HUD resource is panorama/styles/hud.vcss_c inside the stock
+resource pack. Setting opacity to zero only on .Container_Ammo removes
+the spectator ammo layer but retains its space. Collapsing the same
+container was rejected because it shifted the weapon icons into the
+regular ammo display. A loose resource file did not override the
+version in the stock archive in this setup.
+
+Verified with the actual updated NoVR helper. The helper generated a
+private copy of the archive index and affected chunk and mounted only
+those two copies for the NoVR process. All four existing runtime patch
+groups still reported application. Before and after one impulse 101 in
+the tunnel, and after reloading the already affected Drainage save,
+there was one ammo display. Health, resin and weapon icon positions
+were preserved. The already affected save did not need the cheat again
+to verify the repair.
+Evidence: 13-impulse101-hud-fixed-tunnel.png,
+13-impulse101-hud-fixed-drainage.png.
+
+No stock archive or original save was replaced. Real VR gameplay was
+not run; the starter dry-run test verifies that the VR path does not
+invoke the NoVR helper. This is a display fix, not a conclusion about
+weapon selection, damage or unrelated script errors during load.
+
+== Verified desktop loadout and shot direction ==
+
+Before the fix, the affected Drainage save owned desktop pistol and
+shotgun entities, but no desktop rapidfire entity, although all three
+native weapon entities were present. The third slot left the shotgun
+selected. A test pistol shot and a shot from a manually granted desktop
+rapidfire both spent ammo without damaging the verified target. The
+desktop shotgun already hit in this comparison.
+
+The NoVR-only wrapper now uses the desktop firing direction and adds
+the desktop rapidfire muzzle-origin correction on the same verified
+server build. Patching the rapidfire origin alone was insufficient.
+During NoVR player setup it restores only missing desktop equivalents
+when the complete native weapon trio is present, leaving existing
+inventory and native entities intact. VR does not use this runtime path.
+
+The combined candidate was tested using the repository helper, an
+isolated game copy, and a clean Tunnel save followed by the affected
+Drainage copy. Before the literal impulse 101 command, the Tunnel
+player owned only the desktop pistol; after it, all three desktop
+weapons were owned. The pre-existing affected Drainage save recovered
+the desktop rapidfire on load without a second cheat or a manual give.
+All three slots selected the expected first-person model. In each
+test the center trace identified the same kind of 1,000 HP test target:
+
+  Weapon     First trigger    Second trigger
+  Pistol           993               986
+  Shotgun          965               935
+  Rapidfire        985               970
+
+All four runtime patch groups were applied. The spectator ammo overlay
+was enabled. See the separate HUD screenshots above for the before,
+after and reload comparisons. The frozen Drainage save hash matched.
+
+Invalid-entity VScript messages appeared while loading both passes,
+including the Tunnel save before running the cheat. These messages
+were not suppressed or treated as solved by the weapon fix. Physical
+VR, other game binary revisions and full chapter playthroughs were
+not exercised. Seven starter tests and shell syntax checks passed.
+The tested helper was installed in the local wrapper with a backup;
+no stock binaries, HUD archives, original saves or GitHub releases
+were changed by deployment.
+
+== Normal launcher with GameMode (follow-up) ==
+
+The player confirmed that weapons now work and hit, but the ammo HUD
+was still doubled in their normal session. The launcher log from that
+launch showed the spectator overlay preflight aborting with SIGABRT.
+The local crash stack attributes the abort to libgamemodeauto calling
+D-Bus while bwrap exits after setting up the mount namespace, so the
+starter correctly fell back to the game without the HUD overlay.
+
+The wrapper now excludes only the GameMode client from LD_PRELOAD for
+the archive mount process, restoring the original preload for the
+actual game and preserving unrelated entries throughout. A new unit
+test covers both phases. With GameMode enabled around the real updated
+helper, a private game reached the tunnel, ran impulse 101 and loaded
+the affected Drainage save. Both maps showed one ammo panel while
+keeping health, polymer and the spectator inventory. The tested helper
+was installed locally with a rollback copy; there was no release or
+change to original saves, binaries or archives.
+
+The separate report about the selected weapon indicator remains
+unverified by this retest. Check it independently across weapon slots.
+
+== Active weapon HUD follow-up ==
+
+The previous Drainage captures show different desktop viewmodels for
+the pistol, shotgun, and rapidfire while the same native rapidfire
+icon remains selected. The spectator panel was using its native
+inventory, not the current desktop weapon.
+
+With GameMode enabled, the active-weapon candidate kept the inventory
+icons neutral and displayed the name of the actual desktop viewmodel
+next to the single ammo panel. The isolated run photographed Pistol,
+Shotgun, and Rapidfire matching their viewmodels on the same affected
+Drainage copy; a test shot from each still damaged its target. The
+English labels were verified in the capture; the German labels are
+implemented but were not photographed here. The tested HUD path was
+applied to the local starter with a backup. This is not a new release.
