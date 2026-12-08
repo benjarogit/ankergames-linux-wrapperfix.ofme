@@ -1,0 +1,44 @@
+Half-Life: Alyx NoVR: Drainage gate bar and second valve wheel
+2026-12-08
+
+The new Drainage quicksave records repeated use of
+electric_door_puzzle_bar. In an isolated copy, a real ray from the
+saved viewpoint towards the bar hit the gate collider about two
+units in front of the bar. The existing interaction did not move it.
+
+The NoVR patch accepts only the named puzzle bar and gate at close
+range in a2_drainage. It moves the original bar clear on the player's
+side, without forcing a door unlock or deleting any map entity.
+A private Lua probe supplied the real ray to the same handler called
+by Interact. The bar moved 40.3 units and the original gate turned
+from yaw 105 to -177 before normal Use, then to -145 after Use.
+The capture verifies the scripted interaction and original puzzle
+response, not a physical keypress. The gate correction was installed
+in the local starter. The original save was not replaced.
+
+The nearest loose valve wheel is wheel2_physics. wheel2_socket is
+a child of that wheel, not the fixed receiver. The installation
+trigger is trigger_socket_wheel2. The wheel changes are staged
+separately so an unverified carry candidate cannot block the gate
+and HUD corrections in the local starter.
+
+== Second Drainage wheel ==
+
+In the isolated map, the NoVR interaction put wheel2_physics in the
+temporary holder. From a clear position at the actual fixed receiver,
+the same handler released the wheel and aligned its original contact
+with the native trigger. The map then removed the loose physics parts
+and spawned the genuine interactive_wheel2 hand crank. The test
+supplied controlled aim rays to the Interact handler; it did not
+exercise normal mouse aiming or physically turn the mounted crank.
+No relay, door unlock, or map completion was forced.
+
+The local starter now includes this second-wheel correction and
+contextual text for picking up, fitting, and turning the wheel.
+English and German text plus the mount-target condition passed Lua
+5.1 syntax and ten starter tests; the displayed hints were not
+visually checked in this test. The first, barnacle-controlled wheel
+uses its original NoVR pickup and mounting logic.
+
+The player then confirmed in their normal gameplay session that E
+freed the gate bar and that the wheel could be picked up and fitted.

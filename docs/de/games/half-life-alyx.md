@@ -129,7 +129,7 @@ Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
 Steam-Fix brauchst du `7z` oder `bsdtar`. Wenn du NoVR installieren willst,
 brauchst du `bsdtar` aus libarchive.
 
-1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v16/alyx-linux-fix.zip) herunter und entpacke es.
+1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v17/alyx-linux-fix.zip) herunter und entpacke es.
    Das Paket enthält nur die fünf Installationsskripte. Öffne den entpackten
    Ordner, in dem `scripts/` liegt.
 2. Beende AnkerGames vollständig, damit der Launcher seine Konfiguration beim
@@ -175,7 +175,7 @@ meldet das Ergebnis. Wenn du ablehnst oder GitHub gerade unerreichbar ist,
 kannst du mit der installierten Version starten.
 
 Wenn du das AnkerGames-AppImage nutzt und **Play** vor dem Sprachdialog
-abbricht, installiere v16 manuell. Das gilt auch, wenn du eine ältere Version
+abbricht, installiere v17 manuell. Das gilt auch, wenn du eine ältere Version
 nutzt. Beende AnkerGames, entpacke das Paket aus
 [Schritt 1](#gemeinsame-einrichtung) und führe daraus einmal
 `sh scripts/prepare-half-life-alyx-launcher.sh --starter` aus. v16 hält die
@@ -356,6 +356,21 @@ haben in Alyx eine eigene Darstellung.
 - Ziel auf die Metallstange quer vor der Zugtür. Der Hinweis sagt dir,
   dass du auf die Stange schießen musst, um die Tür freizugeben. Er erscheint
   auch nach dem Laden eines Spielstands mit noch blockierter Tür.
+
+</details>
+
+<details>
+<summary>Munition ohne impulse 101 hinzufügen</summary>
+
+Wenn du nur Munition brauchst, gib den passenden Befehl in der NoVR-Entwicklerkonsole ein:
+
+- Pistole: `hlvr_addresources 30 0 0 0`
+- Schrotflinte: `hlvr_addresources 0 0 6 0`
+
+`impulse 101` ist in v17 für die geprüfte NoVR-Spielversion korrigiert.
+Das HUD zeigt die tatsächlich gehaltene Waffe und einen Munitionszähler.
+Die Befehle oben erhöhen gezielt nur die gewünschten Ressourcen.
+[Testprotokoll](../../../evidence/13-half-life-alyx-novr-impulse-101.txt)
 
 </details>
 

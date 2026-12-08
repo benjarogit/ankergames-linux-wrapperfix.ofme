@@ -123,7 +123,7 @@ You need an AnkerGames installation of Alyx, `python3`, `curl`, and
 `kdialog` or `zenity` for the dialogs. The Steam fix
 needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
-1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v16/alyx-linux-fix.zip) and extract it.
+1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v17/alyx-linux-fix.zip) and extract it.
    The ZIP contains only the five setup scripts. Open the extracted folder
    containing `scripts/`.
 2. Close AnkerGames completely so the launcher does not overwrite its
@@ -168,7 +168,7 @@ against the checksum from GitHub and reports the result. If you decline or
 GitHub is unavailable, you can start the game with the installed version.
 
 If you use the AnkerGames AppImage and **Play** stops before the language
-dialog, install v16 manually. Use the same steps if you already use an older
+dialog, install v17 manually. Use the same steps if you already use an older
 version. Close AnkerGames, extract the package in [step 1](#shared-setup), and run
 `sh scripts/prepare-half-life-alyx-launcher.sh --starter` once from it.
 v16 keeps the AppImage's bundled libraries out of the system dialog tools,
@@ -335,6 +335,21 @@ smaller display. Alyx uses a separate renderer for ammo and wrist pockets.
 - Aim at the metal bar across the train door. The hint tells you to shoot the
   bar to free the door. The hint also works after loading a save with the
   bar still in place.
+
+</details>
+
+<details>
+<summary>Add ammo without using impulse 101</summary>
+
+If you only need ammo, use a targeted command in the NoVR developer console:
+
+- Pistol: `hlvr_addresources 30 0 0 0`
+- Shotgun: `hlvr_addresources 0 0 6 0`
+
+v17 fixes `impulse 101` on the tested NoVR game build. The HUD shows
+the weapon you are holding and a single ammo counter. Use the commands
+above if you only want to change specific resources.
+[Verification log](../../../evidence/13-half-life-alyx-novr-impulse-101.txt)
 
 </details>
 
