@@ -1496,3 +1496,37 @@ existing c = +toggleconsole binding and con_enable = true. Pressing C
 opened the developer console in the game window. Escape returned to the
 game view. The test session used private writable game and prefix
 overlays and exited after the check.
+
+== Linux fix v16 release check (2026-12-08) ==
+
+The v16 package was built from the tag commit e47fbec with git archive and
+contains exactly the five scripts the updater expects:
+
+  scripts/fix-half-life-alyx.sh
+  scripts/prepare-half-life-alyx-launcher.sh
+  scripts/half-life-alyx-starter.sh
+  scripts/install-half-life-alyx-novr.sh
+  scripts/half-life-alyx-novr-subtitles.py
+
+Local package: 38,569 B, sha256 54fbe413f50790cf04ba32015716bcfce7c1
+440f9d02a90f824f382f038362d.
+
+Checks before publishing: sh -n on every script, py_compile on the helper,
+both starter tests (dialogs under the AppImage environment, Wayland desktop
+size) passed. The patcher applied to upstream HLA-NoVR 0d29fc0 and to the
+installed copy; a second run produced byte-identical Lua, and the fresh
+patch matches the installed novr.lua.
+
+Published as release alyx-linux-v16. GitHub reported the same size and
+digest. With an empty update cache, the installed v15 helper selected
+
+  alyx-linux-v16 54fbe413f50790cf04ba32015716bcfce7c1f440f9d02a90f824f382f038362d 38569
+
+A test installation into an empty data directory downloaded the release,
+verified size and SHA-256, checked the starter version and the five-file
+list, ran sh -n on the shell scripts and installed all five as executable.
+--active-fix-starter then returned the v16 starter for an installed v15.
+
+The English and German guides link to the v16 download. The update path
+was simulated with the real published asset; Play was not pressed and no
+game map was loaded during this check.
