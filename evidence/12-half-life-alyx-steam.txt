@@ -1170,3 +1170,329 @@ steam_deck upstream. The game used mouse_pitchyaw_sensitivity 50. A series
 of slow, single-unit relative events in the focused Wayland game window
 changed yaw by about 0.052 degrees per step after focus settled. The check
 did not establish a difference from an earlier build.
+
+== Canister pickup and weapon visibility (2026-12-02) ==
+
+Game launch. The installed Linux starter reached the NoVR startup map
+through UMU, using the existing AnkerGames prefix and UMU-Proton-11.0-2e.
+The diagnostic run selected German and NoVR directly, used a temporary
+console connection and disabled autosaving. It bypassed the launcher GUI.
+
+Map load. The final run restored quick.sav using the commands bound to F9.
+The loaded map was a2_headcrabs_tunnel. With both the construction helmet
+and respirator equipped, a desktop E key event picked up the blue plastic
+canister. The engine fired physgun_pickup for the correct entity. The pistol,
+10/44 ammo and German pocket inventory were visible during the pickup and
+after the next press of E. See 12-half-life-alyx-canister-hud.jpg. The live
+player_use_radius was 60 at level camera pitch. Lua 5.1 also checked the
+range calculation for positive and negative pitch, including signed zero.
+
+The previous override of the E action could keep issuing ForceDrop against
+a prop whose picked_up flag was still set. The override was removed and
+existing patched Lua migrates back to native Use. The wearable pickup
+callback that hid the entire first-person model for ordinary props was
+removed. The grenade pickup path was checked separately in the Lua test.
+
+A subsequent attempt to pick up a surgical tool could still be rejected.
+The engine logged that CHandUseController was already holding an object.
+The canister had moved back down and remained flagged as picked up. A
+diagnostic ForceDrop against the canister did not produce another pickup
+event. The hand-controller issue remains open. All 22 save and thumbnail
+hashes matched after the test session.
+
+== Follow-up on the tunnel canister release (2026-12-02) ==
+
+Game launch. The installed starter reached the NoVR startup map via UMU
+and the existing AnkerGames prefix. The diagnostic run bypassed the launcher
+GUI and disabled autosaving.
+
+Map load. The quick save was loaded with the commands bound to F9. Before
+the patch, the regular NoVR binding fired physgun_pickup on the canister
+and left its picked_up flag set after a second press. The test received
+no item_released event for that sequence.
+
+The patch reuses the scripted carry approach from Russell's lab for the
+blue hazmat canister model in a2_headcrabs_tunnel when directly targeted.
+With the patched map scripts loaded, desktop E attached the original prop
+to the scripted holder. Turning moved the prop. The next E detached it
+and restored physics. A repeat pickup and release worked as well. After
+the final release, E equipped a loose respirator and then picked up a
+surgical tool through the regular NoVR path. The engine fired the pickup
+event for the tool and the pistol remained visible. Other maps and props
+were not included in this follow-up. All 22 save and thumbnail hashes
+matched before and after the diagnostic session.
+
+== Tunnel battery and full wrist pockets (2026-12-02) ==
+
+Game launch. The installed Linux starter reached the NoVR startup map
+through UMU and the existing AnkerGames prefix. The diagnostic launch
+bypassed the launcher dialogs and disabled autosaving.
+
+Map load. The recent quick save loaded a2_headcrabs_tunnel with both
+wrist pockets occupied by health pens. The loose quest prop was
+9658_armored_hc_battery_failsafe, class item_hlvr_prop_battery. The patched
+interaction checks pocket space before native Use can pick up a directly
+targeted loose battery. The player saw the full-pocket hint, freed a slot,
+picked up the battery and inserted it with X. The next room opened.
+The updated German and English pocket labels were checked with Lua 5.1.
+This verifies battery progression in the tunnel. It does not establish
+whether native grips can leave a floating hand on other objects.
+
+== Tunnel battery targeting from different angles (2026-12-02) ==
+
+Game launch. The diagnostic fullscreen launch stalled at the Valve logo.
+A subsequent launch via the installed starter reached the NoVR startup
+map with a 1280 by 720 borderless window through UMU.
+
+Map load. The prior quick save, now quick01, loaded a2_headcrabs_tunnel.
+With two health pens still in the pockets, the German hint appeared with
+two centered lines above the HUD. The screenshots checked two viewpoints.
+The game trace hit the wall near the stuck battery from the second
+viewpoint. With the new fallback for this tunnel entity, calling the
+same command bound to E from that viewpoint stored the battery in the
+freed pocket (slot 2 became ID 3). The desktop E press displayed the
+hint, and the desktop X press freed a slot. See
+12-half-life-alyx-battery-hint.jpg. The save hashes matched after the
+checkpoint taken before the diagnostic launch. The engine finished
+writing the checkpoint thumbnail after the initial hash snapshot.
+
+== Shotgun winch rod and spectator HUD size (2026-12-02) ==
+
+Game launch. The repository starter ran through UMU with the AnkerGames
+prefix. The run requested borderless mode, disabled autosaving and
+enabled a temporary console. This bypassed the AnkerGames Play dialog.
+
+Map load. The latest quick save restored a2_headcrabs_tunnel. The test
+positioned the player by the winch and fired the existing scene relay
+to enable it. At a viewpoint where the center ray hit the wheel rim,
+one desktop E key press displaced the original rod. The shotgun moved
+down the rope without a second input. The HUD still showed 10/41 ammo.
+Taking the shotgun was outside this check. See
+12-half-life-alyx-winch.jpg.
+
+At the same viewport, setting hlvr_spectator_hud_size from 100 to 90
+reduced the hearts and resin panel. The desktop ammo and wrist pocket
+text did not scale with it. The launch argument also remained 90 after
+restoring the map. Starter simulations checked an explicit argument,
+an invalid preference and the VR mode.
+
+Shutdown. The final diagnostic session exited on the engine quit command
+and did not leave an hlvr.exe process. The user's earlier crash on exit
+was not reproduced or attributed to a particular cause. Save and
+thumbnail hashes matched before and after the diagnostic session.
+
+== Shotgun selection and winch hand attachment (2026-12-02) ==
+
+Game launch. The installed starter reached the NoVR startup map via UMU.
+The diagnostic invocation used a temporary console, borderless mode and
+disabled autosaving. A checkpoint captured the player's open session first.
+
+Map load. The player's autosave loaded a2_headcrabs_tunnel with both
+weapon_pistol and weapon_shotgun owned by the player. The shotgun could
+not be selected with no shells. Adding two shells in the diagnostic
+session allowed selection and R loaded both. Q switched back from the
+pistol. Slot 3 followed by primary attack confirmed the selection.
+A separate shot test on autosave01 reduced the loaded count from six
+to five. None of the test inventory was saved.
+
+Winch. With autosave01 loaded, the test enabled the original scene relay
+and aimed at the winch rim. Running the gravity-glove script on the rod
+left it in place with no child hand. One desktop E event released it.
+The only nearby hand reported afterwards was the left glove attached to
+the viewmodel. The patch excludes the authored winch rods from both
+native pickup and the gravity-glove pull on this map. Other floating
+hand cases were outside this check. All save hashes matched after the
+player checkpoint. The final diagnostic session was closed.
+
+== NoVR wrist pocket typography (2026-12-02) ==
+
+Game launch. The repository starter ran through UMU with the AnkerGames
+prefix and temporary diagnostics. It bypassed the launcher dialogs.
+
+Map load. The first run ended with an access violation after requesting
+autosave. A second run loaded quick01 in a2_headcrabs_tunnel. The NoVR
+VPK's CenterPrintText font uses 13 units instead of 20 and a lighter
+weight. The wrist pocket line is aligned with the lower HUD labels.
+At 90 percent spectator HUD size, the German pocket label displayed
+above polymer at comparable visual size, while the game subtitles and
+pistol ammo counter were visible. See 12-half-life-alyx-pocket-hud.jpg.
+Save and thumbnail hashes matched after both runs. The test game closed.
+
+== Wayland desktop resolution and Super+D (2026-12-02) ==
+
+Launch. On KDE Wayland the saved video settings requested 1280x720 fullscreen
+on a single 1920x1080 output. AnkerGames supplied no explicit display
+arguments. Two starts used the AnkerGames starter, UMU and its Alyx prefix,
+selecting German NoVR via environment variables in place of the GUI dialogs.
+Both reached the startup map in a 1920x1080 window. After a clean exit,
+video.txt retained 1920x1080 and the saved fullscreen preference.
+
+Map load. Both runs loaded quick in a2_headcrabs_tunnel with autosaves
+disabled. Three Super+D round trips in the first run and one in the
+second toggled KWin's showingDesktop property in both directions. A
+compositor screenshot showed the desktop without a game overlay. The
+restored window was focused and 1920x1080, the map responded to status,
+and both sessions exited with status 0. The 25 save and thumbnail hashes
+matched. The player's earlier crash has no confirmed crash signature.
+
+== Pistol and shotgun ownership after loading the tunnel quicksave ==
+
+Launch. The installed starter reached the NoVR startup map through UMU
+at 1920x1080. The diagnostic launch bypassed the AnkerGames dialogs.
+
+Map load. The quicksave loaded a2_headcrabs_tunnel with the pistol,
+shotgun and multitool owned by the player. The authored shotgun entity
+at the hanging zombie was absent. The pistol was visible at 0/0 on
+load. After switching to the multitool, slot 2 and attack did not
+switch back while pistol ammo was empty. After granting test ammo,
+direct selection showed both firearms. Slot 2 and the engine attack
+command also selected the pistol in that run. A later attempt using
+the keyboard and mouse after a diagnostic pickup still left the
+multitool active. This does not verify the normal switch in all states.
+
+Desktop and shutdown. Super+D showed the KDE desktop and returned to
+the focused 1920x1080 window. The map responded and the game exited
+with status 0. All 25 save and thumbnail hashes matched.
+
+== Shotgun damage and duplicate polymer pickup count (2026-12-02) ==
+
+Launch. UMU reached the NoVR startup map via the repository starter,
+bypassing the AnkerGames dialogs. A slow Proton setup on the first run
+exceeded the previous 60-second timeout for the runtime patches.
+
+Map load. The new user quicksave loaded a2_headcrabs_tunnel with the
+shotgun equipped. Before the new origin fix, a diagnostic zombie had
+1,000 HP before and after firing, while loaded ammo fell from 2 to 1.
+With the shot-origin fix active and the aim trace on the same kind of
+test target, the shotgun reduced HP from 1,000 to 980 through the bound
+attack command and from 980 to 939 with Mouse 1. The HUD showed 3, 2 and
+1 shells respectively. The two-shell upgrade was inspected statically
+and was outside the in-game check.
+
+The German HUD showed Polymer 7 before a test pickup and Polymer 8
+afterwards, without the secondary Resin count. The crafting-station
+markup and insufficient-polymer message are outside the pickup change.
+The test did not fix switching back to a weapon with 0/0 ammo.
+
+Shutdown. The diagnostic game exited. All 25 save and thumbnail hashes
+matched.
+
+== Empty weapon selection and multitool release (2026-12-02) ==
+
+Launch. The standalone HLA-NoVR wrapper proposed in upstream PR 327
+started through UMU-Proton without the AnkerGames dialogs. Both
+hash-checked weapon-selection patches and both earlier patch groups applied.
+
+Map load. The user's quicksave loaded a2_headcrabs_tunnel. The empty
+pistol icon was visible in the selector after key 2. At 0/0 the weapon
+could be held again. The slot and attack commands selected both the
+empty pistol and the empty shotgun from the multitool. Physical
+confirmation with the mouse sometimes still left the multitool active.
+The screenshot and runtime viewmodel confirmed the empty shotgun.
+
+The regular native mouse-release alias remained installed after a
+multitool press and an input release during a KDE desktop switch.
+This covers the removed one-shot alias override. It does not identify
+every cause of the reported intermittent selector problem.
+
+Shutdown. The diagnostic game exited. All 25 save and thumbnail hashes
+matched.
+
+== Attack continues after leaving the multitool (2026-12-02) ==
+
+Launch. UMU reached the NoVR startup map via the AnkerGames starter with
+the UI dialogs bypassed. The newest quicksave reached the tunnel before
+the first diagnostic process exited. A later run used quick01.
+
+Map load. The older tunnel save entered a2_headcrabs_tunnel. In a clean
+session the shotgun stayed at 3/0 while held without input. The test
+equipped the multitool, pressed and released Mouse 1 once and switched
+back to the shotgun by command. The displayed count fell to 1/0 and then
+0/0 without another click. A separate input trace recorded both press
+and release events from the test mouse. Pairing the primary-attack
+binding, clearing both attack commands, and trying the direct native
+attack command did not fix the loop. The experimental input changes
+were removed. The root cause is open.
+
+Shutdown. The diagnostic game exited. All 25 save and thumbnail hashes
+matched.
+
+== Private Linux graphics and input tests (2026-12-03) ==
+
+Xvfb. vkcube selected the NVIDIA GeForce RTX 2060 and presented 30 frames.
+A separate Tk window on a private X server received ButtonPress and
+ButtonRelease from xdotool. No desktop-global input injector was used.
+
+Launch. The installed AnkerGames starter ran via UMU inside a virtual KWin
+session with its own XWayland server and D-Bus session. Bubblewrap mounted
+writable overlays over the game and Proton prefix. The private display
+reported Virtual-0 at 1366x768 and showed the Alyx window and Valve logo.
+Separate attempts used a private PipeWire server with a null sink and
+retained the original game paths inside the mount namespace.
+
+Map load. The tunnel save was not reached. Proton logged repeated waits
+on the Wine loader lock during startup. This identifies the wait, not
+its cause. An Xvfb launch also left an integer division by zero dump.
+The virtual-session tests do not establish that the multitool is fixed.
+
+== Multitool primary attack, private gameplay reproduction (2026-12-03) ==
+
+Launch. The installed starter and UMU reached the NoVR startup map on a
+private KWin virtual display using XWayland, -vulkan, -nosound, a 30 FPS
+limit and a 1280x720 borderless configuration. The launcher dialogs were
+bypassed. Each successful fresh launch used new bubblewrap writable
+overlays for the game and prefix at their original paths. A read-only
+bind of game/hlvr/bin over the game overlay preserved DLL identity checks.
+Keyboard and button events went to the private X display using XTEST.
+
+Map load. The quick01 save loaded a2_headcrabs_tunnel. With the old mouse
+binding the shotgun stayed at 3/0 without input but fell to 0/0 after one
+click with the verified v_multitool and switching back. With the fix, the
+slot keys and mouse confirmations selected the tool and shotgun. Clicking
+the tool and switching back left 3/0 after four seconds. One further
+deliberate shotgun click gave 2/0. This passed on fresh launches with the
+final wrapper-generated script and with PR 328's novr.lua loaded in the
+same test installation. A one-second held tool click and another switch
+also kept 2/0 in the upstream script test. The diagnostic confirmed
+v_multitool and v_shotgun. The upstream script logged invalid entity
+warnings during save activation. Puzzle completion, the full Windows game
+and the AnkerGames GUI were outside these checks.
+
+Upstream HLA-NoVR PR 328: a288af0. Wrapper PR 3: e6a90d6.
+
+== Valve logo hang on the AnkerGames launch (2026-12-03) ==
+
+The player reported a hang at the logo. Alt+F4 did not respond and KWin
+offered to terminate the process. The live launcher log shows all four
+runtime patches applied. No current Source 2 console log was available.
+
+Launch. A private KWin/XWayland run through the installed starter, the
+AnkerGames UMU entry point and the same borders, resolution and SDL
+audio option reproduced the hang before the startup map. Proton debug
+output identifies a timeout waiting for Wine's loader critical section.
+Vulkan alone, sound disabled alone, and a candidate waiting until the
+client loaded the startup map before applying runtime patches also
+hung. Three comparison starts bypassing the runtime patch helper reached
+the startup map, including one with the polymer HUD flag present. The
+deferred candidate also hung before applying any runtime patches, so the
+comparison alone does not establish that the patch writes caused the hang.
+
+With four CPU threads exposed to Wine, several private runs reached the
+startup map with the patches, including one using a PipeWire null sink.
+Other runs, including the fresh tests of the opt-in starter setting,
+still hung. The experimental setting was discarded. No workaround was
+installed. No gameplay save was loaded during this investigation.
+
+== In-game developer console (2026-12-03) ==
+
+Launch. An isolated KWin/XWayland session ran Alyx NoVR through UMU with
+-console and +con_enable 1. The invocation bypassed the AnkerGames
+dialogs and reached the startup map. The normal starter's dry-run test
+asserted the same two options. The final runtime trial used no VConsole
+flag and had no port 29000 listener in its private network namespace.
+
+Map load. The quick01 tunnel save loaded. The engine reported NoVR's
+existing c = +toggleconsole binding and con_enable = true. Pressing C
+opened the developer console in the game window. Escape returned to the
+game view. The test session used private writable game and prefix
+overlays and exited after the check.

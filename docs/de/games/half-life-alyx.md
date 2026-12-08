@@ -129,7 +129,7 @@ Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
 Steam-Fix brauchst du `7z` oder `bsdtar`. Wenn du NoVR installieren willst,
 brauchst du `bsdtar` aus libarchive.
 
-1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v15/alyx-linux-fix.zip) herunter und entpacke es.
+1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v16/alyx-linux-fix.zip) herunter und entpacke es.
    Das Paket enthält nur die fünf Installationsskripte. Öffne den entpackten
    Ordner, in dem `scripts/` liegt.
 2. Beende AnkerGames vollständig, damit der Launcher seine Konfiguration beim
@@ -175,11 +175,12 @@ meldet das Ergebnis. Wenn du ablehnst oder GitHub gerade unerreichbar ist,
 kannst du mit der installierten Version starten.
 
 Wenn du das AnkerGames-AppImage nutzt und **Play** vor dem Sprachdialog
-abbricht, installiere v15 manuell. Das gilt auch, wenn du v9 oder älter nutzt.
-Beende AnkerGames, entpacke das Paket aus [Schritt 1](#gemeinsame-einrichtung)
-und führe daraus einmal `sh scripts/prepare-half-life-alyx-launcher.sh --starter`
-aus. v15 hält die mitgelieferten AppImage-Bibliotheken von den Dialogprogrammen
-des Systems, Python und UMU fern.
+abbricht, installiere v16 manuell. Das gilt auch, wenn du eine ältere Version
+nutzt. Beende AnkerGames, entpacke das Paket aus
+[Schritt 1](#gemeinsame-einrichtung) und führe daraus einmal
+`sh scripts/prepare-half-life-alyx-launcher.sh --starter` aus. v16 hält die
+mitgelieferten AppImage-Bibliotheken von den Dialogprogrammen des Systems,
+Python und UMU fern.
 Die Update-Prüfung gilt für die Skripte des Linux-Fixes. Die Mod installierst du
 über **Install HLA-NoVR first**.
 
@@ -250,18 +251,18 @@ automatisch an.
 <details>
 <summary>NoVR startet in einem kleinen Fenster oder mit schwarzen Rändern</summary>
 
-Alyx speichert den letzten Anzeigemodus in `game/hlvr/cfg/video.txt`. Ein
-früherer Fensterstart kann deshalb auch beim nächsten Klick auf **Play**
-wieder im Fenster erscheinen.
+Unter Wayland kann nach einem früheren Start eine kleinere Auflösung für
+den Vollbildmodus gespeichert bleiben. Für NoVR fordert der Starter dann
+bei einem einzelnen Monitor ein randloses Fenster in der von XWayland
+gemeldeten Desktopauflösung an. Bei mehreren Monitoren oder unbekannter
+Auflösung nutzt er `-coop_fullscreen`. Eigene Anzeigeoptionen haben Vorrang.
 
-1. Beende Alyx.
-2. Öffne in AnkerGames bei Alyx **Manage → General → Launch arguments**.
-   Entferne dort gegebenenfalls `-windowed` und setze für Vollbild
-   `-fullscreen`. Wenn Alyx noch mit der alten Fensterauflösung startet,
-   gib die gewünschte Auflösung mit an. Für einen Monitor mit 1920 × 1080
-   lautet das Beispiel `-fullscreen -w 1920 -h 1080`.
-3. Starte Alyx erneut über **Play → Start without VR (HLA-NoVR)**. Der Starter
-   reicht diese Anzeigeoptionen an Alyx weiter.
+1. Beende Alyx und öffne in AnkerGames **Manage → General → Launch arguments**.
+2. Entferne alte Anzeigeoptionen, damit der Starter bei gespeichertem
+   Vollbildmodus die Größe automatisch wählt. Du kannst die Größe auch
+   selbst angeben, bei einem Desktop mit 1920 × 1080 beispielsweise mit
+   `-windowed -noborder -w 1920 -h 1080`.
+3. Starte Alyx über **Play → Start without VR (HLA-NoVR)**.
 
 </details>
 
@@ -336,6 +337,11 @@ Korrektur im laufenden Spiel an. Spielstand und Originaldateien bleiben
 erhalten. Der Patch blendet auch den Platzhalter über der Munitionsanzeige
 aus, weil die Mod dort kein Symbol hinterlegt.
 
+Für eine kleinere Gesundheits- und Polymeranzeige trägst du einen
+Prozentwert von 50 bis 150 in `~/.config/ankergames-linux/half-life-alyx-hud-size`
+ein. Mit `90` wird die Anzeige etwas kleiner. Munition und Handgelenktaschen
+haben in Alyx eine eigene Darstellung.
+
 [Valves Anleitung zum Monitor-HUD](https://help.steampowered.com/de/faqs/view/0903-351B-CFB0-FB08) ·
 [Testprotokoll](../../../evidence/12-half-life-alyx-steam.txt)
 
@@ -350,6 +356,20 @@ aus, weil die Mod dort kein Symbol hinterlegt.
 - Ziel auf die Metallstange quer vor der Zugtür. Der Hinweis sagt dir,
   dass du auf die Stange schießen musst, um die Tür freizugeben. Er erscheint
   auch nach dem Laden eines Spielstands mit noch blockierter Tür.
+
+</details>
+
+<details>
+<summary>Die Winde für die Schrotflinte im Tunnel freigeben</summary>
+
+An der Tunnelwinde unter der hängenden Schrotflinte zielst du auf die
+blockierende Stange und drückst **E**, sobald die Szene die Winde freigibt.
+Die Stange fällt heraus, ohne Munition zu verbrauchen.
+
+Die Schrotflinte braucht eigene Patronen. Zeigt sie `0/0`, sammle
+Schrotpatronen mit **E**. Wähle die Schrotflinte mit **3**, bestätige mit
+der linken Maustaste und lade sie mit **R**. Mit **Q** wechselst du zur
+zuletzt benutzten Waffe, sofern sie Munition hat.
 
 </details>
 
@@ -377,6 +397,8 @@ kannst du für Alyx unter **Manage → General → Launch arguments** die Option
 NoVR-Hauptmenü und öffnete einen Audiostream.
 
 </details>
+
+Drücke im NoVR-Spiel **C** für die Entwicklerkonsole und **Esc** zum Schließen.
 
 ## Getestet
 

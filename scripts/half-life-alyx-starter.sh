@@ -95,7 +95,7 @@ NOVR_REPO="HLANoVR/HLA-NoVR"
 NOVR_BRANCH="steam_deck"
 # Enable captions on startup. The patched NoVR script positions the extra
 # world-space panel offscreen when it initializes each map.
-NOVR_FLAGS=${HLA_STARTER_NOVR_FLAGS:--novr -vsync +vr_enable_fake_vr 1 +cc_subtitles 1 +closecaption 1 +hlvr_closed_caption_type 1 +cc_spectator_only 1}
+NOVR_FLAGS=${HLA_STARTER_NOVR_FLAGS:--novr -vsync -console +con_enable 1 +vr_enable_fake_vr 1 +cc_subtitles 1 +closecaption 1 +hlvr_closed_caption_type 1 +cc_spectator_only 1}
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/ankergames-linux"
 mode_file="${XDG_CONFIG_HOME:-$HOME/.config}/ankergames-linux/half-life-alyx-mode"
 update_root="${XDG_DATA_HOME:-$HOME/.local/share}/ankergames-linux"
@@ -611,8 +611,54 @@ if [ "$choice" = novr ]; then
   fi
   # shellcheck disable=SC2086
   set -- "$@" $NOVR_FLAGS
+  # Let the compositor keep the desktop mode across Show Desktop / restore.
+  # Respect explicit launch options and players using a window.
+  if [ "${XDG_SESSION_TYPE:-}" = wayland ] && grep -Eq \
+      '"setting\.fullscreen"[[:space:]]+"1"' "$game/hlvr/cfg/video.txt" 2>/dev/null; then
+    explicit_display=0
+    for argument do
+      case "$argument" in
+        -fullscreen|-full|-windowed|-window|-sw|-startwindowed|-coop_fullscreen|-noborder|-border|-w|-width|-h|-height|-sdl_displayindex)
+          explicit_display=1; break ;;
+      esac
+    done
+    if [ "$explicit_display" -eq 0 ]; then
+      # Use the dimensions Wine sees in XWayland. A stale exclusive
+      # resolution otherwise leaves a smaller surface on desktop restore.
+      monitor=$(LC_ALL=C xrandr --listactivemonitors 2>/dev/null | awk '
+        $1 == "Monitors:" { count = $2 }
+        $1 ~ /^[0-9]+:$/ && count == 1 {
+          if (split($3, d, /[x\/+-]/) >= 4 &&
+              d[1] ~ /^[1-9][0-9]*$/ && d[3] ~ /^[1-9][0-9]*$/)
+            print d[1] "x" d[3]
+          exit
+        }')
+      if [ -n "$monitor" ]; then
+        set -- "$@" -windowed -noborder -w "${monitor%x*}" -h "${monitor#*x}"
+      else
+        set -- "$@" -coop_fullscreen
+      fi
+      # KWin already handles Show Desktop. Avoid an additional SDL minimize
+      # while Wine releases and reacquires relative mouse input on focus.
+      : "${SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS=0}"
+      export SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS
+    fi
+  fi
   # VScript can read command-line switches without altering the game's language.
   [ "$lang" != german ] || set -- "$@" -ankergames-german
+
+  hud_size=$(cat "${mode_file%/*}/half-life-alyx-hud-size" 2>/dev/null || true)
+  case "$hud_size" in
+    [5-9][0-9]|1[0-4][0-9]|150)
+      for argument do
+        if [ "$argument" = +hlvr_spectator_hud_size ]; then
+          hud_size=
+          break
+        fi
+      done
+      [ -z "$hud_size" ] || set -- "$@" +hlvr_spectator_hud_size "$hud_size"
+      ;;
+  esac
 
   # Some Linux audio setups need SDL. Keep this opt-in and honor any audio
   # backend already selected in AnkerGames or HLA_STARTER_NOVR_FLAGS.

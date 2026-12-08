@@ -55,13 +55,20 @@ HUD_PACK_FILES = {
 }
 
 # Windows server.dll from the Alyx build used to reproduce the NoVR issue.
-# The pistol calls the player virtual method at +0xa88 for its shot origin.
-# In the reproduced NoVR state that VR-hand lookup returned the map origin.
-# The engine's own diagnostic shot uses the eye-position method at +0x5a0.
-PISTOL_SERVER_HASH = "d42176738b96e66a6a233dd0dc4d35f421cbe7de37c30e0db25339165f38d082"
-PISTOL_SHOT_RVA = 0xa27516
-PISTOL_SHOT_ORIGINAL = bytes.fromhex("ff 90 88 0a 00 00")
-PISTOL_SHOT_EYE = bytes.fromhex("ff 90 a0 05 00 00")
+# The pistol and both shotgun firing paths ask the player for a VR-hand
+# position at +0xa88. In NoVR that can return the map origin. Use the same
+# eye-position method (+0x5a0) that the diagnostic shot uses.
+WEAPON_SERVER_HASH = "d42176738b96e66a6a233dd0dc4d35f421cbe7de37c30e0db25339165f38d082"
+WEAPON_SHOT_ORIGINAL = bytes.fromhex("ff 90 88 0a 00 00")
+WEAPON_SHOT_EYE = bytes.fromhex("ff 90 a0 05 00 00")
+WEAPON_ORIGIN_PATCHES = tuple(
+    (offset, WEAPON_SHOT_ORIGINAL, WEAPON_SHOT_EYE)
+    for offset in (0xa27516, 0x854551, 0x854a17)
+)
+# Player weapon switching can continue past the empty-ammo check.
+EMPTY_WEAPON_SWITCH_PATCH = (0x324d32, bytes.fromhex("75 66"), bytes.fromhex("eb 66"))
+# Keep the client weapon selection visibility check and allow an empty entry.
+EMPTY_WEAPON_SELECTION_PATCH = (0x533036, bytes.fromhex("74 08"), bytes.fromhex("90 90"))
 
 # Windows client.dll for the same build. A NoVR save can restore a VR
 # avatar while the active weapon still uses the desktop ammo counter.
@@ -226,11 +233,11 @@ SCOUT_HINT_SCRIPT = br'''
 '''
 WINDOW_HINT_SCRIPT = br'''
     -- AnkerGames Quarantine Zone window hint
-    local function showNoVRHint(player, message, seconds)
+    local function showNoVRHint(player, message, seconds, y)
         -- NoVR refreshes the wrist-pocket HUD on channel 4.
         local hint = SpawnEntityFromTableSynchronous("game_text", {
             targetname = "ankergames_guidance_hint", spawnflags = "1", channel = 5,
-            x = -1, y = 0.68, effect = 0, color = "230 230 230",
+            x = -1, y = y or 0.68, effect = 0, color = "230 230 230",
             fadein = 0.1, fadeout = 0.3, holdtime = seconds
         })
         if not hint then return false end
@@ -662,6 +669,535 @@ def fix_health_station_hint(content):
     return content.replace(setup, setup.replace(start, start + newline + watch, 1), 1)
 
 
+def fix_hand_attachment(content):
+    """Allow player activation to finish while the first-person model is loading."""
+    marker = b"-- AnkerGames deferred glove attachment"
+    if marker in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    start = b'            ent = Entities:FindByName(nil, "lefthand")'
+    end = b'            ent:SetLocalAngles(0, -90, 0)'
+    tick = b'                    local current_vm_model = viewmodel:GetModelName()'
+    if any(content.count(anchor) != 1 for anchor in (start, end, tick)):
+        raise ValueError("unexpected NoVR glove or viewmodel update code")
+    first = content.index(start)
+    last = content.index(end, first) + len(end)
+    block = content[first:last].splitlines()
+    # Keep upstream's model, transform and visibility for newly spawned hands.
+    attach = b'                ent:SetParent(viewmodel, "")'
+    if attach not in block:
+        raise ValueError("unexpected NoVR glove parent code")
+    block.remove(attach)
+    block[0] = block[0].replace(b'ent =', b'local ent =', 1)
+    block[2:2] = [b'            if not viewmodel then return 0.05 end']
+    i = block.index(b'            end')
+    block[i+1:i+1] = [b'            if ent:GetMoveParent() ~= viewmodel then',
+                       attach, b'            end']
+    replacement = newline.join([
+        b'            ' + marker,
+        b'            local function attachMouthCoverHand()',
+        *(b'    ' + line for line in block),
+        b'            end',
+        b'            if attachMouthCoverHand() then',
+        b'                Entities:GetLocalPlayer():SetThink(attachMouthCoverHand, "AttachMouthCoverHand", 0.05)',
+        b'            end',
+    ])
+    content = content[:first] + replacement + content[last:]
+    return content.replace(tick, b'                    if not viewmodel then return 0.05 end' + newline + tick, 1)
+
+
+def fix_spare_mask(content):
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    lua = content.replace(b'\r\n', b'\n')
+    marker = b'    local function isSpareRespirator(ent)'
+    if marker in lua:
+        return content
+
+    command = b'        local supply = findSupplyInReach(player)'
+    old = b'        -- AnkerGames spare respirator\n'
+    if old in lua and command in lua:
+        # Upgrade the previous crosshair-only check on installed copies.
+        start = lua.index(old)
+        lua = lua[:start] + lua[lua.index(command, start):]
+    listener = b"    if pickup_ev ~= nil then"
+    pickup = b"        local ent = EntIndexToHScript(info.entindex)\n        if ent then"
+    if any(lua.count(anchor) != 1 for anchor in (command, listener, pickup)):
+        raise ValueError("unexpected NoVR mask pickup code")
+    predicate = b'''    local function isSpareRespirator(ent)
+        if not ent then return false end
+        local model = ent:GetModelName()
+        if model ~= "models/props/hazmat/respirator_01a.vmdl" and
+            model ~= "models/props/hazmat/respirator_01b.vmdl" then return false end
+        local class = ent:GetClassname()
+        return (class == "prop_physics" or class == "prop_physics_override") and
+            ent:GetName() ~= "respirator" and Entities:FindByName(nil, "respirator_viewmodel") ~= nil
+    end
+
+'''
+    lua = lua.replace(listener, predicate + listener)
+    lua = lua.replace(pickup, pickup.replace(b'        if ent then', b'''        if isSpareRespirator(ent) then
+            -- Native Use can pick a nearby prop other than the one under the reticle.
+            -- Release only this prop before the normal handler hides the weapon.
+            ent:StopThink("DoesEntStillExist")
+            ent:Attribute_SetIntValue("picked_up", 0)
+            DoEntFireByInstanceHandle(ent, "ForceDrop", "", 0, player, player)
+            return
+        end
+        if ent then'''))
+    lua = lua.replace(command, b'''        local target = scoutTrace(player, 1000).enthit
+        if isSpareRespirator(target) and not target:GetMoveParent() and
+            target:Attribute_GetIntValue("picked_up", 0) == 0 then
+            local message = "You are already wearing a respirator."
+            if GlobalSys:CommandLineCheck("-ankergames-german") then
+                message = "Du tr" .. string.char(195, 164) .. "gst bereits eine Atemschutzmaske."
+            end
+            showNoVRHint(player, message, 2)
+            return
+        end
+''' + command)
+    return lua.replace(b'\n', newline)
+
+
+def fix_mask_pull(content):
+    anchor = b'if traceTable.enthit ~= player then'
+    marker = b'-- AnkerGames skip pulling a spare mask'
+    if marker in content:
+        return content
+    if content.count(anchor) != 1:
+        raise ValueError("unexpected NoVR gravity glove code")
+    block = b'''-- AnkerGames skip pulling a spare mask even when selected by the proximity search.
+local targetModel = thisEntity:GetModelName()
+if (targetModel == "models/props/hazmat/respirator_01a.vmdl" or
+    targetModel == "models/props/hazmat/respirator_01b.vmdl") and
+    (class == "prop_physics" or class == "prop_physics_override") and name ~= "respirator" and
+    Entities:FindByName(nil, "respirator_viewmodel") then
+    return
+end
+
+'''
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    return content.replace(anchor, block.replace(b'\n', newline) + anchor)
+
+
+def restore_native_prop_release(content):
+    """Remove the previous release override from already patched installs."""
+    marker = b"    local heldPhysicsProp"
+    if marker not in content:
+        return content
+
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    blocks = (
+        marker + b"\n\n",
+        b'''            local class = ent:GetClassname()
+            if class == "prop_physics" or class == "prop_physics_override" then
+                heldPhysicsProp = ent
+            end
+''',
+        b"        heldPhysicsProp = nil\n",
+        b'''        if heldPhysicsProp and IsValidEntity(heldPhysicsProp) and
+            heldPhysicsProp:Attribute_GetIntValue("picked_up", 0) == 1 then
+            DoEntFireByInstanceHandle(heldPhysicsProp, "ForceDrop", "", 0, player, player)
+            return
+        end
+''',
+    )
+    for block in blocks:
+        expected = block.replace(b'\n', newline)
+        if content.count(expected) != 1:
+            raise ValueError("unexpected NoVR physics release override")
+        content = content.replace(expected, b"", 1)
+    return content
+
+
+def fix_drop_viewmodel(content):
+    marker = b'-- AnkerGames stop the deferred viewmodel hide when the prop is released.'
+    if marker in content:
+        return content
+    anchor = b'thisEntity:Attribute_SetIntValue("picked_up", 0)'
+    if content.count(anchor) != 1:
+        raise ValueError("unexpected NoVR drop script")
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    return content.replace(anchor, newline.join((
+        marker, b'thisEntity:StopThink("DoesEntStillExist")', anchor,
+    )))
+
+
+def fix_wearable_pickup_viewmodel(content):
+    """Keep the first-person model visible when carrying a prop with a wearable."""
+    marker = b'                -- Keep the weapon and worn items visible while carrying a regular prop.'
+    if marker in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    callback = b'''                ent:SetThink(function()
+                    local ent2 = Entities:FindByName(nil, "hat_construction_viewmodel")
+                    local ent3 = Entities:FindByName(nil, "respirator_viewmodel")
+                    if ent2 == nil and ent3 == nil then
+                        return
+                    end
+
+                    if ent:GetModelName() ~= "models/interaction/anim_interact/hand_crank_wheel/hand_crank_wheel.vmdl" then
+                        SendToConsole("r_drawviewmodel 0")
+                    end
+                end, "DoesEntStillExist", 0.02)'''.replace(b'\n', newline)
+    if content.count(callback) != 1:
+        raise ValueError("unexpected NoVR wearable pickup callback")
+    return content.replace(callback, marker, 1)
+
+
+def fix_pickup_radius(content):
+    """Keep NoVR's reach finite even when the camera pitch is signed zero."""
+    old = b'cvar_setf("player_use_radius", min(2200/abs(player:GetAngles().x),60))'
+    new = b'cvar_setf("player_use_radius", 2200 / math.max(math.abs(player:GetAngles().x), 2200 / 60))'
+    if new in content:
+        return content
+    if content.count(old) != 1:
+        raise ValueError("unexpected NoVR pickup radius calculation")
+    return content.replace(old, new)
+
+
+CANISTER_CARRY_SCRIPT = br'''
+    -- Carry the tunnel canister without the VR hand controller.
+    local canisterHolderName = "ankergames_tunnel_canister_holder"
+
+    local function canisterCarryPosition(player)
+        return scoutView(player, Vector(32, -14, -12))
+    end
+
+    local function trackCanister(player, holder)
+        holder:SetThink(function()
+            local canister = holder:GetChildren()[1]
+            if not IsValidEntity(player) or not canister then return end
+            holder:SetOrigin(canisterCarryPosition(player))
+            return 0.02
+        end, "CarryTunnelCanister", 0)
+    end
+
+    local function interactWithTunnelCanister(player)
+        if GetMapName() ~= "a2_headcrabs_tunnel" then return false end
+        local holder = Entities:FindByName(nil, canisterHolderName)
+        if holder then
+            local canister = holder:GetChildren()[1]
+            if canister then
+                canister:SetParent(nil, "")
+                canister:Attribute_SetIntValue("picked_up", 0)
+                DoEntFireByInstanceHandle(canister, "EnableMotion", "", 0, player, player)
+            end
+            holder:Kill()
+            return canister ~= nil
+        end
+
+        local target = scoutTrace(player, 72).enthit
+        if not target or target:GetClassname() ~= "prop_physics" or target:GetMoveParent() or
+            target:GetModelName() ~= "models/props/hazmat/hazmat_plastic_container_1.vmdl" then
+            return false
+        end
+        holder = SpawnEntityFromTableSynchronous("info_target", {
+            targetname = canisterHolderName, origin = scoutOrigin(canisterCarryPosition(player))
+        })
+        if not holder then return false end
+        DoEntFireByInstanceHandle(target, "DisableMotion", "", 0, player, player)
+        target:SetParent(holder, "")
+        target:SetLocalOrigin(Vector(0, 0, 0))
+        trackCanister(player, holder)
+        return true
+    end
+'''
+
+
+def fix_tunnel_canister_carry(content):
+    if b'local canisterHolderName = "ankergames_tunnel_canister_holder"' in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    command = b'    Convars:RegisterCommand("ankergames_collect_or_use", function()'
+    alive = b'        if not player or player:GetHealth() <= 0 then return end'
+    activation = b'                elseif GetMapName() == "a2_headcrabs_tunnel" then'
+    if any(content.count(anchor) != 1 for anchor in (command, alive, activation)):
+        raise ValueError("unexpected NoVR tunnel interaction code")
+    content = content.replace(command, CANISTER_CARRY_SCRIPT.replace(b'\n', newline) + newline + command)
+    content = content.replace(alive, alive + newline + b'        if interactWithTunnelCanister(player) then return end')
+    return content.replace(activation, newline.join((
+        activation,
+        b'                    local holder = Entities:FindByName(nil, canisterHolderName)',
+        b'                    if holder then trackCanister(Entities:GetLocalPlayer(), holder) end',
+    )))
+
+
+def fix_pocket_position(content):
+    old = b'holdtime 0.11 x 0.162 y -0.030'
+    previous = b'holdtime 0.11 x 0.034 y 0.70'
+    new = b'holdtime 0.11 x 0.030 y 0.72'
+    if new in content:
+        return content
+    if content.count(previous) == 1:
+        return content.replace(previous, new)
+    if content.count(old) != 1:
+        raise ValueError("unexpected NoVR pocket display position")
+    return content.replace(old, new)
+
+
+def fix_battery_pickup(content):
+    """Put loose batteries in a pocket before native Use can grab them."""
+    marker = b'    local function collectLooseBattery(player, target)'
+    reach_marker = b'    local function findBatteryInReach(player)'
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    command = b'    Convars:RegisterCommand("ankergames_collect_or_use", function()'
+    call = b'        local supply = findSupplyInReach(player)'
+    old_call = b'        if collectLooseBattery(player, scoutTrace(player, 72).enthit) then return end'
+    new_call = b'        if collectLooseBattery(player, findBatteryInReach(player)) then return end'
+    if content.count(command) != 1 or content.count(call) != 1:
+        raise ValueError("unexpected NoVR battery interaction code")
+    old_hint = b'local function showNoVRHint(player, message, seconds)'
+    if old_hint in content:
+        content = content.replace(old_hint, b'local function showNoVRHint(player, message, seconds, y)', 1)
+        hint_start = content.index(b'local function showNoVRHint(')
+        content = content[:hint_start] + content[hint_start:].replace(b'x = -1, y = 0.68', b'x = -1, y = y or 0.68', 1)
+
+    block = br'''    local function findBatteryInReach(player)
+        local trace = scoutTrace(player, 72)
+        local hit = trace.enthit
+        if hit and hit:GetClassname() ~= "worldent" then
+            return hit
+        end
+
+        -- Battery render and collision meshes differ near walls and crates.
+        -- Check nearby sight lines without extending reach through solid geometry.
+        for _, offset in ipairs({
+            Vector(0, -6, 0), Vector(0, 6, 0), Vector(0, 0, 6), Vector(0, 0, -6),
+            Vector(0, -6, 6), Vector(0, 6, 6), Vector(0, -6, -6), Vector(0, 6, -6)
+        }) do
+            local sample = {
+                startpos = trace.startpos, endpos = scoutView(player, Vector(72, 0, 0) + offset),
+                ignore = player, mask = -1
+            }
+            TraceLine(sample)
+            if sample.enthit and sample.enthit:GetClassname() == "item_hlvr_prop_battery" then
+                return sample.enthit
+            end
+        end
+
+        -- Old tunnel saves can leave this battery's center inside the wall,
+        -- with its visible shell on the room side and no traceable collider.
+        if hit and GetMapName() == "a2_headcrabs_tunnel" then
+            local stuck = Entities:FindByName(nil, "9658_armored_hc_battery_failsafe")
+            if stuck and stuck:Attribute_GetIntValue("picked_up", 0) == 1 and
+                VectorDistanceSq(trace.pos, stuck:GetCenter()) <= 8 * 8 and
+                VectorDistanceSq(trace.startpos, stuck:GetCenter()) <= 72 * 72 then
+                return stuck
+            end
+        end
+    end
+
+    local function collectLooseBattery(player, target)
+        if not target or target:GetClassname() ~= "item_hlvr_prop_battery" or
+            target:GetMoveParent() or target:Attribute_GetIntValue("no_pick_up", 0) ~= 0 or
+            string.find(target:GetModelName(), "hologram", 1, true) then return false end
+        local origin = target:GetOrigin()
+        local rack = Entities:FindByClassnameNearest("prop_animinteractable", origin, 70)
+        local post = Entities:FindByClassnameNearest("prop_dynamic", origin, 40)
+        if rack and string.find(rack:GetModelName(), "vr_console_rack_1", 1, true) then return false end
+        if post then
+            local model = post:GetModelName()
+            if string.find(model, "combine_battery_post", 1, true) or
+                string.find(model, "combine_battery_large", 1, true) then return false end
+        end
+        if not WristPockets_PlayerHasFreePocketSlot(player) then
+            local key = string.upper(DROP_ITEM)
+            local interact = string.upper(INTERACT)
+            local message = "Pockets full. Aim at clear ground and drop an item [" .. key .. "].\nPick up the battery [" .. interact .. "]."
+            if GlobalSys:CommandLineCheck("-ankergames-german") then
+                message = "Taschen voll. Gegenstand auf freien Boden ablegen [" .. key .. "].\nBatterie aufnehmen [" .. interact .. "]."
+            end
+            showNoVRHint(player, message, 4, 0.57)
+        else
+            target:StopThink("GrabItem")
+            WristPockets_PickUpValuableItem(player, target)
+        end
+        return true
+    end
+
+'''
+    replacement = block.replace(b'\n', newline)
+    if marker in content:
+        start = content.index(reach_marker if reach_marker in content else marker)
+        end = content.index(command, start)
+        for boundary in (b'    local function tunnelWinchBar(', b'    local function interactWithTunnelWinch('):
+            position = content.find(boundary, start, end)
+            if position != -1:
+                end = position
+        return (content[:start] + replacement + content[end:]).replace(old_call, new_call, 1)
+    content = content.replace(command, replacement + command, 1)
+    return content.replace(call, new_call + newline + call, 1)
+
+
+WINCH_BAR_SCRIPT = br'''
+    local function interactWithTunnelWinch(player)
+        if GetMapName() ~= "a2_headcrabs_tunnel" then return end
+        local wheel = Entities:FindByName(nil, "12712_shotgun_wheel")
+        if not wheel or wheel:Attribute_GetIntValue("used", 0) ~= 0 then return end
+        local bar = Entities:FindByNameNearest("12712_shotgun_bar_for_wheel", wheel:GetCenter(), 20)
+        if not bar or bar:GetClassname() ~= "prop_physics" then return false end
+        local trace = scoutTrace(player, 72)
+        local hit = trace.enthit
+        if not hit then return end
+        local rim = hit:GetModelName() == "models/props_vehicles/generatortrailer01_wheel_rim.vmdl" and
+            VectorDistanceSq(trace.pos, wheel:GetCenter()) <= 34 * 34
+        local model = hit:GetModelName() or ""
+        local hand = hit:GetClassname() == "prop_dynamic" and
+            string.find(model, "models/hands/alyx_hand_", 1, true) == 1
+        local barEdge = (hit:GetClassname() == "worldent" or hand) and
+            VectorDistanceSq(trace.pos, bar:GetCenter()) <= 10 * 10
+        if hit ~= bar and hit ~= wheel and not rim and not barEdge then return end
+
+        -- The narrow slot can stop a physics impulse. Put the original bar
+        -- on the clear side of the player's trace and let it fall.
+        local offset = trace.pos - trace.startpos
+        local distance = math.min(18, offset:Length() - 8)
+        local destination = distance > 0 and trace.startpos + offset:Normalized() * distance
+        if not destination or VectorDistanceSq(destination, wheel:GetCenter()) <= 20 * 20 then
+            local message = "Step back and aim at the winch rod."
+            if GlobalSys:CommandLineCheck("-ankergames-german") then
+                message = "Geh einen Schritt zur\195\188ck und ziel auf die Stange."
+            end
+            showNoVRHint(player, message, 3, 0.57)
+            return true
+        end
+        bar:StopThink("GrabItem")
+        bar:Attribute_SetIntValue("picked_up", 0)
+        bar:SetOrigin(bar:GetOrigin() + destination - bar:GetCenter())
+        bar:EnableMotion()
+        local message = "Winch rod released."
+        if GlobalSys:CommandLineCheck("-ankergames-german") then
+            message = "Stange der Winde gel\195\182st."
+        end
+        showNoVRHint(player, message, 4, 0.57)
+        return true
+    end
+'''
+
+
+def fix_winch_bar(content):
+    marker = b'    local function interactWithTunnelWinch(player)'
+    old_marker = b'    local function tunnelWinchBar(player)'
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    command = b'    Convars:RegisterCommand("ankergames_collect_or_use", function()'
+    collect = b'        if collectLooseBattery(player, findBatteryInReach(player)) then return end'
+    activation = b'                elseif GetMapName() == "a2_headcrabs_tunnel" then'
+    if any(content.count(anchor) != 1 for anchor in (command, collect, activation)):
+        raise ValueError("unexpected NoVR winch interaction code")
+    disable_pickup = newline.join((
+        b'                    SendToConsole("ent_fire 12712_shotgun_bar_for_wheel DisablePickup")',
+        b'                    SendToConsole("ent_fire 12712_shotgun_bar_for_wheel_extra DisablePickup")',
+    ))
+    if disable_pickup not in content:
+        content = content.replace(activation, activation + newline + disable_pickup, 1)
+    call = b'        if interactWithTunnelWinch(player) then return end'
+    for previous in (b'        if releaseTunnelWinchBar(player) then return end', call):
+        content = content.replace(previous + newline, b'')
+    block = WINCH_BAR_SCRIPT.replace(b'\n', newline)
+    if marker in content or old_marker in content:
+        start = content.index(marker if marker in content else old_marker)
+        updated = content[:start] + block.lstrip(b'\r\n') + newline + content[content.index(command, start):]
+        content = updated
+    else:
+        start = content.index(command)
+        content = (content[:start].rstrip(b'\r\n') + newline + newline +
+                   block.lstrip(b'\r\n') + newline + content[start:])
+    return content.replace(collect, call + newline + collect, 1)
+
+
+def fix_winch_glove_pull(content):
+    marker = b'-- The NoVR winch script removes these rods without attaching a hand.'
+    if marker in content:
+        return content
+    anchor = b'local name = thisEntity:GetName()'
+    if content.count(anchor) != 1:
+        raise ValueError("unexpected NoVR gravity glove target")
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    return content.replace(anchor, newline.join((
+        anchor, marker,
+        b'if GetMapName() == "a2_headcrabs_tunnel" and',
+        b'    (name == "12712_shotgun_bar_for_wheel" or name == "12712_shotgun_bar_for_wheel_extra") then return end',
+    )), 1)
+
+
+def fix_pocket_display(content):
+    marker = b'    -- AnkerGames readable pocket contents'
+    anchor = b'"" .. pocketSlot1Msg .. pocketSlot2Msg .. ""'
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    block = br'''    -- AnkerGames readable pocket contents
+    local message = pocketSlot1Msg .. pocketSlot2Msg
+    if STEAM_DECK then
+        local german = GlobalSys:CommandLineCheck("-ankergames-german")
+        local names = {
+            HP = german and "Heilspritze" or "Health pen",
+            BA = german and "Batterie" or "Battery"
+        }
+        if pocketSlot1Msg == "HP" and pocketSlot2Msg == "HP" then
+            message = german and "2 Heilspritzen" or "2 health pens"
+        else
+            local slots = {}
+            for _, item in ipairs({pocketSlot1Msg, pocketSlot2Msg}) do
+                if item ~= " " then table.insert(slots, names[item] or item) end
+            end
+            message = table.concat(slots, " \194\183 ")
+            if message == "" then message = " " end
+        end
+    end
+'''
+    if content.count(marker) == 1:
+        start = content.index(marker)
+        display = b'    DoEntFireByInstanceHandle(textEntity, "SetText", message, 0, nil, nil)'
+        end = content.find(display, start)
+        if end == -1:
+            raise ValueError("unexpected patched NoVR wrist pocket display")
+        return content[:start] + block.replace(b'\n', newline) + content[end:]
+    if content.count(anchor) != 1:
+        raise ValueError("unexpected NoVR wrist pocket display")
+    line = content.rindex(newline, 0, content.index(anchor)) + len(newline)
+    return content[:line] + block.replace(b'\n', newline) + content[line:].replace(anchor, b'message', 1)
+
+
+def fix_multitool_attack_release(content):
+    # Dispatch tool interaction only on press. The engine can then release
+    # the same native attack action even if the player changes weapons.
+    reset_alias = br'SendToConsole("alias -customattack \"alias -customattack -iv_attack\"")'
+    tool = b'if viewmodel and string.match(viewmodel:GetModelName(), "v_multitool") then'
+    content = re.sub(rb"^[ \t]*" + re.escape(reset_alias) + rb"\r?\n", b"", content, flags=re.M)
+    content = re.sub(re.escape(tool) + rb'(\r?\n)[ \t]*SendToConsole\("-iv_attack"\)\r?\n',
+                     lambda match: tool + match[1], content)
+    return (content.replace(b"alias -customattack -iv_attack", b"alias -customattack -attack")
+            .replace(b"+iv_attack;usemultitool", b"+attack;usemultitool;viewmodel_update")
+            .replace(b"+customattack;viewmodel_update", b"+customattack"))
+
+
+def fix_duplicate_resin_pickup_notice(content):
+    """Hide the pickup count when the restored spectator HUD shows polymer."""
+    guard = b'if not GlobalSys:CommandLineCheck("-ankergames-polymer-hud") or'
+    if guard in content:
+        return content
+
+    pickup = b'elseif vlua.find(class, "item_hlvr_crafting_currency_") then'
+    start = content.find(pickup)
+    if start == -1:
+        return content
+    end = content.find(b'elseif class == "item_hlvr_clip_energygun"', start)
+    if end == -1:
+        return content
+    block = content[start:end]
+    notice = re.search(rb'^    -- Show resin count(\r?\n)    player:SetThink\(function\(\).*?'
+                       rb'^    end, "", 0\.02\)(?=\r?$)', block, re.M | re.S)
+    if notice is None:
+        return content
+    newline = notice[1]
+    wrapped = newline.join((
+        b'    ' + guard,
+        b'       Convars:GetInt("hlvr_spectator_hud_size") == 0 then',
+        *(b'    ' + line for line in notice[0].split(newline)),
+        b'    end',
+    ))
+    return content[:start] + block[:notice.start()] + wrapped + block[notice.end():] + content[end:]
+
+
 def fix_scripts(game):
     script = game / "hlvr/scripts/vscripts/novr.lua"
     content = script.read_bytes()
@@ -679,8 +1215,37 @@ def fix_scripts(game):
         patched = fix_supply_pickup(patched)
         patched = fix_train_bar_hint(patched)
         patched = fix_health_station_hint(patched)
+        patched = fix_hand_attachment(patched)
+        patched = fix_spare_mask(patched)
+        patched = restore_native_prop_release(patched)
+        patched = fix_wearable_pickup_viewmodel(patched)
+        patched = fix_pickup_radius(patched)
+        patched = fix_tunnel_canister_carry(patched)
+        patched = fix_battery_pickup(patched)
+        patched = fix_winch_bar(patched)
+        patched = fix_multitool_attack_release(patched)
     except ValueError as error:
         raise ValueError(f"{script}: {error}") from error
+    pockets = script.with_name("wristpockets.lua")
+    pocket_content = pockets.read_bytes()
+    pocket_patch = fix_pocket_position(fix_pocket_display(pocket_content))
+    gloves = script.with_name("gravity_gloves.lua")
+    glove_content = gloves.read_bytes()
+    glove_patch = fix_winch_glove_pull(fix_mask_pull(glove_content))
+    drop = script.with_name("drop_object.lua")
+    drop_content = drop.read_bytes()
+    drop_patch = fix_drop_viewmodel(drop_content)
+    use = script.with_name("useextra.lua")
+    if use.is_file():
+        use_content = use.read_bytes()
+        write_script_if_changed(use, use_content, fix_duplicate_resin_pickup_notice(use_content))
+    write_script_if_changed(drop, drop_content, drop_patch)
+    write_script_if_changed(gloves, glove_content, glove_patch)
+    write_script_if_changed(pockets, pocket_content, pocket_patch)
+    write_script_if_changed(script, content, patched)
+
+
+def write_script_if_changed(script, content, patched):
     if patched == content:
         return
 
@@ -707,6 +1272,15 @@ def fix_weapon_icon_entry(folder, name, extension, content):
             content,
         )
     if (folder, name, extension) == (b"resource", b"clientscheme", b"res"):
+        # Size the dedicated game_text font to match the lower HUD labels.
+        content = re.sub(
+            rb'(^[ \t]*CenterPrintText[ \t]*\r?\n[ \t]*\{[^}]*?)'
+            rb'("tall"[ \t]+)"20"([^}]*?"weight"[ \t]+)"900"',
+            rb'\1\2"13"\3"700"',
+            content,
+            count=1,
+            flags=re.M,
+        )
         # The basic HUD uses 38-unit selection slots. Fit the glyphs above
         # the label and preserve the separate small icon font.
         return re.sub(
@@ -728,7 +1302,7 @@ def fix_weapon_icon_entry(folder, name, extension, content):
 
 
 def fix_weapon_icon_pack(pack):
-    """Restore the blank NoVR weapon icons in its embedded VPK scripts."""
+    """Adjust the NoVR weapon icons and message font in its embedded HUD files."""
     data = bytearray(pack.read_bytes())
     header = struct.Struct("<7I")
     entry = struct.Struct("<IHHIIH")
@@ -901,24 +1475,32 @@ def fix_novr_process(proc, module, identity, patches):
 def launch_with_novr_fixes(game, command):
     modules = game / "hlvr/bin/win64"
     fixes = (
-        ("pistol origin", modules / "server.dll", PISTOL_SERVER_HASH,
-         ((PISTOL_SHOT_RVA, PISTOL_SHOT_ORIGINAL, PISTOL_SHOT_EYE),)),
+        ("weapon origins", modules / "server.dll", WEAPON_SERVER_HASH, WEAPON_ORIGIN_PATCHES),
+        ("empty weapon switching", modules / "server.dll", WEAPON_SERVER_HASH,
+         (EMPTY_WEAPON_SWITCH_PATCH,)),
+        ("empty weapon selection", modules / "client.dll", HUD_CLIENT_HASH,
+         (EMPTY_WEAPON_SELECTION_PATCH,)),
         ("gameplay HUD", modules / "client.dll", HUD_CLIENT_HASH, HUD_PATCHES),
     )
     pending = {}
+    identities = {}
     for label, module, expected, patches in fixes:
-        try:
-            with module.open("rb") as file:
-                file_stat = os.fstat(file.fileno())
-                identity = (os.major(file_stat.st_dev), os.minor(file_stat.st_dev), file_stat.st_ino)
-                digest = hashlib.sha256(file.read()).hexdigest()
-        except OSError:
-            continue
-        if digest == expected:
+        if module not in identities:
+            identities[module] = None
+            try:
+                with module.open("rb") as file:
+                    file_stat = os.fstat(file.fileno())
+                    if hashlib.sha256(file.read()).hexdigest() == expected:
+                        identities[module] = (os.major(file_stat.st_dev), os.minor(file_stat.st_dev), file_stat.st_ino)
+            except OSError:
+                continue
+        if (identity := identities[module]) is not None:
             pending[label] = (module, identity, patches)
     if not pending:
         os.execvpe(command[0], command, os.environ)
 
+    if "gameplay HUD" in pending:
+        command = [*command, "-ankergames-polymer-hud"]
     child = subprocess.Popen(command)
 
     def forward(signum, _frame):
@@ -928,7 +1510,8 @@ def launch_with_novr_fixes(game, command):
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, forward)
 
-    deadline = time.monotonic() + 60
+    # UMU can spend over a minute refreshing the Wine prefix before Alyx starts.
+    deadline = time.monotonic() + 180
     while pending and child.poll() is None and time.monotonic() < deadline:
         for proc in launcher_processes(child.pid):
             for label, (module, identity, patches) in list(pending.items()):

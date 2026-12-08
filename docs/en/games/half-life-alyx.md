@@ -123,7 +123,7 @@ You need an AnkerGames installation of Alyx, `python3`, `curl`, and
 `kdialog` or `zenity` for the dialogs. The Steam fix
 needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
-1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v15/alyx-linux-fix.zip) and extract it.
+1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v16/alyx-linux-fix.zip) and extract it.
    The ZIP contains only the five setup scripts. Open the extracted folder
    containing `scripts/`.
 2. Close AnkerGames completely so the launcher does not overwrite its
@@ -168,10 +168,10 @@ against the checksum from GitHub and reports the result. If you decline or
 GitHub is unavailable, you can start the game with the installed version.
 
 If you use the AnkerGames AppImage and **Play** stops before the language
-dialog, install v15 manually. Use the same steps if you already use v9 or
-earlier. Close AnkerGames, extract the package in [step 1](#shared-setup), and run
+dialog, install v16 manually. Use the same steps if you already use an older
+version. Close AnkerGames, extract the package in [step 1](#shared-setup), and run
 `sh scripts/prepare-half-life-alyx-launcher.sh --starter` once from it.
-v15 keeps the AppImage's bundled libraries out of the system dialog tools,
+v16 keeps the AppImage's bundled libraries out of the system dialog tools,
 Python and UMU.
 This update check covers the Linux fix scripts. The HLA-NoVR mod is installed
 through **Install HLA-NoVR first**.
@@ -236,17 +236,17 @@ The starter applies these HLA-NoVR fixes automatically when you choose
 <details>
 <summary>NoVR opens in a small window or shows black borders</summary>
 
-Alyx stores its last display mode in `game/hlvr/cfg/video.txt`. If it was
-started in a window earlier, it can open in a window again the next time
-you press **Play**.
+On Wayland, a saved fullscreen mode can carry over a smaller resolution
+from an earlier session. For NoVR the starter requests a borderless window
+at the desktop resolution reported by XWayland on single-monitor setups.
+With multiple monitors or unavailable dimensions, it requests cooperative
+fullscreen (`-coop_fullscreen`). Explicit display arguments take priority.
 
-1. Exit Alyx.
-2. In AnkerGames, open **Manage → General → Launch arguments** for Alyx.
-   Remove `-windowed` if present and add `-fullscreen`. If Alyx still uses
-   the old window resolution, include the desired resolution. For a
-   1920 × 1080 display, use `-fullscreen -w 1920 -h 1080`.
-3. Start Alyx again through **Play → Start without VR (HLA-NoVR)**. The
-   starter passes these display options to Alyx.
+1. Exit Alyx and open **Manage → General → Launch arguments** in AnkerGames.
+2. Remove old display arguments to use the automatic setting with a saved
+   fullscreen mode. To choose the size yourself, enter the dimensions of
+   your desktop, for example `-windowed -noborder -w 1920 -h 1080`.
+3. Start Alyx through **Play → Start without VR (HLA-NoVR)**.
 
 </details>
 
@@ -317,6 +317,10 @@ The starter checks the game build and applies the correction in memory.
 The save and original game files stay intact. The patch also hides the
 placeholder above the ammo counter because NoVR leaves the symbol blank.
 
+For a smaller health and resin HUD, put a percentage from 50 to 150 in
+`~/.config/ankergames-linux/half-life-alyx-hud-size`. Try `90` for a slightly
+smaller display. Alyx uses a separate renderer for ammo and wrist pockets.
+
 [Valve’s monitor HUD guide](https://help.steampowered.com/en/faqs/view/0903-351B-CFB0-FB08) ·
 [Test log](../../../evidence/12-half-life-alyx-steam.txt)
 
@@ -331,6 +335,20 @@ placeholder above the ammo counter because NoVR leaves the symbol blank.
 - Aim at the metal bar across the train door. The hint tells you to shoot the
   bar to free the door. The hint also works after loading a save with the
   bar still in place.
+
+</details>
+
+<details>
+<summary>Free the shotgun winch in the tunnel</summary>
+
+At the tunnel winch beneath the suspended shotgun, aim at the jammed rod
+and press **E** once the scene has enabled the winch. The rod drops free
+without using ammo.
+
+The shotgun uses its own shells. If its ammo display is `0/0`, pick up
+shotgun shells with **E**. Select the shotgun with **3**, confirm the
+selection with the left mouse button and press **R** to load it. **Q**
+switches back to the last weapon when it has ammo.
 
 </details>
 
@@ -358,6 +376,8 @@ tested Linux system, this reached the NoVR main menu and opened an audio
 stream.
 
 </details>
+
+In NoVR gameplay, press **C** to open the developer console and **Esc** to close it.
 
 ## Tested
 
