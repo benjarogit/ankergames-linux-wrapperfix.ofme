@@ -123,7 +123,7 @@ You need an AnkerGames installation of Alyx, `python3`, `curl`, and
 `kdialog` or `zenity` for the dialogs. The Steam fix
 needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
-1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v17/alyx-linux-fix.zip) and extract it.
+1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v18/alyx-linux-fix.zip) and extract it.
    The ZIP contains only the five setup scripts. Open the extracted folder
    containing `scripts/`.
 2. Close AnkerGames completely so the launcher does not overwrite its
@@ -168,7 +168,7 @@ against the checksum from GitHub and reports the result. If you decline or
 GitHub is unavailable, you can start the game with the installed version.
 
 If you use the AnkerGames AppImage and **Play** stops before the language
-dialog, install v17 manually. Use the same steps if you already use an older
+dialog, install v18 manually. Use the same steps if you already use an older
 version. Close AnkerGames, extract the package in [step 1](#shared-setup), and run
 `sh scripts/prepare-half-life-alyx-launcher.sh --starter` once from it.
 v16 keeps the AppImage's bundled libraries out of the system dialog tools,
@@ -212,6 +212,21 @@ The starter applies these HLA-NoVR fixes automatically when you choose
   at the metal bar holding a door shut.
 - Restore the icons in the NoVR weapon selector.
 - Show the next action when you aim at a nearby health station.
+
+### NoVR controls and the Hotel basement in v18
+
+**E** still interacts. **F8** runs `impulse 101` for the all-weapons and
+ammo loadout. **F7** toggles god mode. Either shortcut enables console
+cheats for the current game session when pressed. The starter shows the
+shortcuts in the upper-right controls guide. If F7 or F8 is already
+used in NoVR’s `bindings.lua`, that binding keeps its key.
+
+At the Hotel elevator, aim at the picture and press **E** to clear the
+picture and backing. The electrical panel still uses the original puzzle.
+In the basement, pick up the Reviver heart with **E**. With the heart in a
+pocket, approach the front of the power unit, aim at it, and press **X**. If
+both pockets are full, aim at clear floor and free a slot with **X** before
+picking up the heart. [Hotel test log](../../../evidence/17-half-life-alyx-hotel-heart-socket.txt)
 
 ![Alyx main menu after starting NoVR through AnkerGames](../../../assets/half-life-alyx-novr-menu-launcher.jpg)
 

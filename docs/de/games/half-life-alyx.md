@@ -129,7 +129,7 @@ Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
 Steam-Fix brauchst du `7z` oder `bsdtar`. Wenn du NoVR installieren willst,
 brauchst du `bsdtar` aus libarchive.
 
-1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v17/alyx-linux-fix.zip) herunter und entpacke es.
+1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v18/alyx-linux-fix.zip) herunter und entpacke es.
    Das Paket enthält nur die fünf Installationsskripte. Öffne den entpackten
    Ordner, in dem `scripts/` liegt.
 2. Beende AnkerGames vollständig, damit der Launcher seine Konfiguration beim
@@ -175,7 +175,7 @@ meldet das Ergebnis. Wenn du ablehnst oder GitHub gerade unerreichbar ist,
 kannst du mit der installierten Version starten.
 
 Wenn du das AnkerGames-AppImage nutzt und **Play** vor dem Sprachdialog
-abbricht, installiere v17 manuell. Das gilt auch, wenn du eine ältere Version
+abbricht, installiere v18 manuell. Das gilt auch, wenn du eine ältere Version
 nutzt. Beende AnkerGames, entpacke das Paket aus
 [Schritt 1](#gemeinsame-einrichtung) und führe daraus einmal
 `sh scripts/prepare-half-life-alyx-launcher.sh --starter` aus. v16 hält die
@@ -225,6 +225,22 @@ automatisch an.
 - Symbole in der NoVR-Waffenauswahl wiederherstellen.
 - Beim Zielen auf eine Heilstation in Reichweite den nächsten Schritt
   anzeigen.
+
+### NoVR-Tasten und Hotelkeller in v18
+
+Mit **E** benutzt du weiterhin Gegenstände. **F8** führt `impulse 101` für
+alle Waffen und Munition aus. **F7** schaltet den Gottmodus ein oder aus.
+Beide Kürzel aktivieren beim Drücken die Konsolen-Cheats für die laufende
+Spielsitzung. Der Starter zeigt die Kürzel oben rechts in der Tastenhilfe
+an. Wenn F7 oder F8 bereits in der NoVR-Datei `bindings.lua` belegt ist,
+bleibt diese Belegung erhalten.
+
+Ziel am Hotelfahrstuhl auf das Bild und drück **E**, um Bild und Rückwand
+wegzuräumen. Am Sicherungskasten spielst du das ursprüngliche Stromrätsel.
+Heb im Keller das Blitzhundherz mit **E** auf. Geh mit dem Herz in der
+Tasche vor den Sockel, ziel darauf und drück **X**. Sind beide Taschen voll,
+ziel zuerst auf freien Boden und mach mit **X** einen Platz frei.
+[Hotel-Testprotokoll](../../../evidence/17-half-life-alyx-hotel-heart-socket.txt)
 
 ![Alyx-Hauptmenü nach dem Start in NoVR über AnkerGames](../../../assets/half-life-alyx-novr-menu-launcher.jpg)
 

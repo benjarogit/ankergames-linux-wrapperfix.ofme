@@ -215,6 +215,27 @@ class SpectatorAmmoOverlayTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.helper.fix_impulse_101_loadout(anchor + b"\n" + anchor)
 
+    def test_hotel_and_quest_pickup_upgrades_keep_one_interaction_hook(self):
+        for newline in (b"\n", b"\r\n"):
+            with self.subTest(newline=newline):
+                fallback = b"        if collectLooseBattery(player, findBatteryInReach(player)) then return end"
+                pickup = b"        if AnkerGamesTryQuestPocketPickup(player, scoutTrace(player, 72).enthit) then return end"
+                source = newline.join((
+                    b'    Convars:RegisterCommand("ankergames_collect_or_use", function()',
+                    b"        local player = Entities:GetLocalPlayer()",
+                    b"        if not player or player:GetHealth() <= 0 then return end",
+                    fallback,
+                    b"    end)",
+                ))
+                hotel = self.helper.fix_hotel_elevator_picture
+                quest_items = self.helper.fix_quest_pocket_grip
+                fresh = quest_items(hotel(source))
+                older = fresh.replace(pickup, pickup + newline + pickup)
+                self.assertEqual(quest_items(hotel(older)), fresh)
+                self.assertEqual(fresh.count(pickup), 1)
+                self.assertEqual(fresh.count(b"function AnkerGamesTryQuestPocketPickup("), 1)
+                self.assertEqual(quest_items(hotel(fresh)), fresh)
+
     def test_bubblewrap_does_not_inherit_the_gamemode_preload(self):
         mount = ["/usr/bin/bwrap", "--bind", "/", "/"]
         plain = "libmangohud.so /overrides/libother.so"

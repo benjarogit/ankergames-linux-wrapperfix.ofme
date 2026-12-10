@@ -1,0 +1,68 @@
+Half-Life: Alyx NoVR hotel blockers, local test on 2026-12-10
+
+Launch. Two private v17-plus-picture starts used the installed starter's
+code and a copy-on-write game and Proton prefix. KWin and XWayland ran
+under dbus-run-session with a verified different bus ID. The private
+launch selected NoVR and German through environment settings, used
+Vulkan with sound disabled, and sent its inputs only to private XWayland.
+Both runs loaded the startup map.
+
+Map load. The user's 09:24 quick save was loaded on
+a3_hotel_lobby_basement. Pressing E aimed at hidden_panel_painting_prop
+removed the exact landscape picture through its native Break input.
+After a reload the picture was tilted by 20 degrees in two axes through
+a private test script. E removed it again. The electrical panel door
+entity remained in place and the test used no firing input. The fix
+does not send an input to any circuit or door. A complete puzzle
+playthrough was outside the test.
+
+Mouse. Two physical F9 inputs in different private runs reloaded quick.
+W changed the player's position and mouse motion changed yaw from
+24.643 to 20.268 degrees each time. The engine reported
+mouse_disableinput=0. Present waits occurred around other loads even
+though the process later responded. The persistent mouse failure was
+not reproduced. The native main menu was reached with M, but its
+performance warning prevented a verified mouse-driven load from the
+menu in this run. No new mouse workaround was installed.
+
+Local installation. AnkerGames preferences select the installed Alyx
+starter. The tested v17 helper plus the picture fix replaced the local
+helper, with the original backed up. A normal-starter dry run selected
+that helper. The graphical Play path was not exercised. The original
+quick.sav checksum matched. No release or push was made.
+
+Follow-up on the picture backing (2026-12-10)
+
+The player confirmed that E removed the picture on the normal Play path.
+The back of the frame stayed in the opening and could jam the panel door.
+The private NoVR session reproduced this and traced the obstruction to
+the unnamed prop_physics using the picture model's back_10.vmdl.
+
+Launch. The updated v17 helper reached the NoVR startup map in private
+KWin/XWayland with a verified separate D-Bus. This run used Vulkan,
+no sound, and four CPUs exposed to Wine. An earlier diagnostic launch
+had stopped before the menu.
+
+Map load. The original quick save in a writable overlay loaded the hotel.
+One E removed the intact picture and its backing, preserving its other
+fragments. The new trace hit electrical_panel_2_door. A second E applied
+the stock door interaction and moved its yaw from 0 to -89.3 degrees.
+A separately saved test case loaded with the picture already broken and
+the backing present. Aimed E removed the backing and another E opened the
+same door. No bullets were fired. The complete wiring puzzle was not run.
+
+Local installation. The tested helper was installed atomically. A dry run
+of the installed starter selected it. The user's running game and saves
+were untouched. The helper is applied on the next launch. No publication.
+
+Player confirmation through the normal starter (2026-12-10)
+
+The revised picture and backing came away together with E. The player
+reported that they could call the elevator and continue. Later in the
+hotel they reported a separate stray-hand symptom. The screenshot shows
+a glove around an object consistent with a Xen grenade, with two health
+pens displayed in the wrist pockets. The installed NoVR scripts store Xen
+grenades only when a pocket slot is free. The gravity-glove path can
+issue native +use before the storage path checks capacity. This is a
+candidate explanation, not a confirmed reproduction of the stuck hand.
+The player's running session and game files were left untouched.
