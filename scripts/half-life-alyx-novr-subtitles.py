@@ -580,6 +580,86 @@ def fix_supply_pickup(content):
     return content.replace(anchor, SUPPLY_PICKUP_SCRIPT.replace(b'\n', newline) + newline + anchor, 1)
 
 
+
+SUPPLY_REACH_MARKER = b'-- AnkerGames visible loose health pens and supplies'
+
+
+def fix_loose_supply_reach(content):
+    if SUPPLY_REACH_MARKER in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    edits = (
+        (b'    local function findSupplyInReach(player)\n'
+         b'        local reach = 80\n'
+         b'        local trace = scoutTrace(player, reach)',
+         b'    local function findSupplyInReach(player, trace)\n'
+         b'        local reach = 80\n'
+         b'        trace = trace or scoutTrace(player, reach)'),
+        (b'    local supplyClasses = {',
+         b'    ' + SUPPLY_REACH_MARKER + b'\n    local supplyClasses = {\n        item_healthvial = true,'),
+        (b'        return supplyClasses[class] and not ent:GetMoveParent() and\n',
+         b'        return supplyClasses[class] and not ent:GetMoveParent() and\n'
+         b'            ent:Attribute_GetIntValue("no_pick_up", 0) == 0 and\n'
+         b'            (class ~= "item_healthvial" or ent:Attribute_GetIntValue("picked_up", 0) == 0) and\n'),
+        (b'        local best, bestOffset = nil, 8 * 8\n'
+         b'        for _, ent in pairs(Entities:FindAllInSphere(trace.pos or trace.endpos, 16)) do',
+         b'        local best, bestOffset = nil, math.huge\n'
+         b'        for _, ent in pairs(Entities:FindAllInSphere(eye + aim * (reach / 2), reach / 2 + 2)) do'),
+        (b'                if depth > 0 and VectorDistanceSq(center, eye) <= reach * reach and offset < bestOffset then',
+         b'                local margin = ent:GetClassname() == "item_healthvial" and 11 or 8\n'
+         b'                if depth > 0 and VectorDistanceSq(center, eye) <= reach * reach and\n'
+         b'                    offset <= margin * margin and offset < bestOffset then'),
+        (b'                    local sight = {startpos = eye, endpos = center, ignore = player, mask = -1}',
+         b'                    local endpos = center + delta:Normalized() * 2\n'
+         b'                    local sight = {startpos = eye, endpos = endpos, ignore = player, mask = -1}'),
+    )
+    for old, new in edits:
+        old, new = old.replace(b'\n', newline), new.replace(b'\n', newline)
+        if content.count(old) != 1:
+            raise ValueError("the mod does not have the expected loose-supply pickup code")
+        content = content.replace(old, new, 1)
+    return content
+
+
+def fix_first_health_pen_pickup(content):
+    marker = b'-- AnkerGames store the first health pen while showing its tutorial'
+    if marker in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    start = b'elseif class == "item_healthvial" then' + newline
+    finish = b'elseif class == "item_hlvr_prop_battery" or class == "item_hlvr_health_station_vial"'
+    if content.count(start) != 1:
+        return content
+    lo = content.index(start)
+    hi = content.find(finish, lo)
+    if hi < 0:
+        return content
+    block = content[lo:hi]
+    old = (
+        b'    elseif player:Attribute_GetIntValue("syringe_tutorial_shown", 0) == 0 then\n'
+        b'        player:Attribute_SetIntValue("syringe_tutorial_shown", 1)\n'
+        b'        SendToConsole("ent_fire text_syringe ShowMessage")\n'
+        b'        SendToConsole("snd_sos_start_soundevent Instructor.StartLesson")\n'
+        b'    else\n'
+        b'        WristPockets_PickUpHealthPen(player, thisEntity)\n'
+        b'        FireGameEvent("item_pickup", item_pickup_params)\n'
+    ).replace(b'\n', newline)
+    if block.count(old) != 1:
+        return content
+    replacement = (
+        b'    elseif WristPockets_PlayerHasFreePocketSlot(player) then\n'
+        b'        ' + marker + b'\n'
+        b'        if player:Attribute_GetIntValue("syringe_tutorial_shown", 0) == 0 then\n'
+        b'            player:Attribute_SetIntValue("syringe_tutorial_shown", 1)\n'
+        b'            SendToConsole("ent_fire text_syringe ShowMessage")\n'
+        b'            SendToConsole("snd_sos_start_soundevent Instructor.StartLesson")\n'
+        b'        end\n'
+        b'        WristPockets_PickUpHealthPen(player, thisEntity)\n'
+        b'        FireGameEvent("item_pickup", item_pickup_params)\n'
+    ).replace(b'\n', newline)
+    return content[:lo] + block.replace(old, replacement, 1) + content[hi:]
+
+
 def fix_train_bar_hint(content):
     """Explain how to free the train doors on a fresh map and after loading."""
     if TRAIN_BAR_HINT_MARKER in content:
@@ -884,6 +964,1239 @@ def fix_drainage_wheel_carry(content):
     return content.replace(setup, setup + newline + resume, 1)
 
 
+
+DRAINAGE_SHARED_WHEEL_MARKER = b'-- AnkerGames shared carrier for both Drainage wheels'
+
+
+def fix_both_drainage_wheels(content):
+    if DRAINAGE_SHARED_WHEEL_MARKER in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    new = (
+        b'    ' + DRAINAGE_SHARED_WHEEL_MARKER + b'\n'
+        b'    local drainageWheels = {\n'
+        b'        {"wheel2_physics", "wheel2_socket", "trigger_socket_wheel2"},\n'
+        b'        {"wheel_physics", "wheel_socket", "trigger_socket"},\n'
+        b'    }\n'
+        b'    local function findDrainageWheel(trace, holder)\n'
+        b'        for _, rule in ipairs(drainageWheels) do\n'
+        b'            local wheel = Entities:FindByName(nil, rule[1])\n'
+        b'            local contact = Entities:FindByName(nil, rule[2])\n'
+        b'            if wheel and contact and contact:GetMoveParent() == wheel and\n'
+        b'                wheel:GetClassname() == "prop_physics" then\n'
+        b'                if holder and wheel:GetMoveParent() == holder then return wheel, contact, rule[3] end\n'
+        b'                if not holder and not wheel:GetMoveParent() and\n'
+        b'                    (trace.enthit == wheel or trace.enthit == contact) and\n'
+        b'                    VectorDistanceSq(trace.startpos, wheel:GetCenter()) <= 72 * 72 then\n'
+        b'                    -- Leave the first wheel alone while it is suspended at the barnacle.\n'
+        b'                    -- Older saves can leave it on the floor with native pickup disabled.\n'
+        b'                    if rule[1] == "wheel_physics" and wheel:GetCenter().z > 24 then\n'
+        b'                        local barnacle = Entities:FindByClassnameNearest("npc_barnacle", Vector(941, -1666, 255), 20)\n'
+        b'                        if barnacle and barnacle:GetHealth() > 0 then return end\n'
+        b'                    end\n'
+        b'                    return wheel, contact, rule[3]\n'
+        b'                end\n'
+        b'            end\n'
+        b'        end\n'
+        b'    end\n\n'
+    )
+    edits = (
+        (b'    local function interactWithDrainageWheel(player, trace)', new + b'    local function interactWithDrainageWheel(player, trace)'),
+        (b'        local wheel = Entities:FindByName(nil, "wheel2_physics")\n'
+         b'        local contact = Entities:FindByName(nil, "wheel2_socket")\n'
+         b'        if not wheel or not contact or contact:GetMoveParent() ~= wheel or\n'
+         b'            wheel:GetClassname() ~= "prop_physics" then return false end\n'
+         b'        trace = trace or scoutTrace(player, 72)\n'
+         b'        local holder = Entities:FindByName(nil, wheelHolderName)',
+         b'        trace = trace or scoutTrace(player, 72)\n'
+         b'        local holder = Entities:FindByName(nil, wheelHolderName)\n'
+         b'        local wheel, contact, receiverName = findDrainageWheel(trace, holder)\n'
+         b'        if not wheel then return false end'),
+        (b'            local receiver = Entities:FindByName(nil, "trigger_socket_wheel2")\n'
+         b'            if receiver and VectorDistanceSq(receiver:GetCenter(), trace.startpos)',
+         b'            local receiver = Entities:FindByName(nil, receiverName)\n'
+         b'            if receiver and VectorDistanceSq(receiver:GetCenter(), trace.startpos)'),
+        (b'                        local wheel = Entities:FindByName(nil, "wheel2_physics")\n',
+         b'                        local wheel = holder and holder:GetChildren()[1]\n'),
+        (b'            if Entities:FindByName(nil, "ankergames_drainage_wheel_holder") then\n'
+         b'                local receiver = Entities:FindByName(nil, "trigger_socket_wheel2")',
+         b'            local holder = Entities:FindByName(nil, "ankergames_drainage_wheel_holder")\n'
+         b'            local held = holder and holder:GetChildren()[1]\n'
+         b'            if held then\n'
+         b'                local receiverName = held:GetName() == "wheel_physics" and "trigger_socket" or "trigger_socket_wheel2"\n'
+         b'                local receiver = Entities:FindByName(nil, receiverName)'),
+    )
+    for old, replacement in edits:
+        old, replacement = old.replace(b'\n', newline), replacement.replace(b'\n', newline)
+        if content.count(old) != 1:
+            raise ValueError("the mod does not have the expected Drainage wheel carrier")
+        content = content.replace(old, replacement, 1)
+    return content
+
+
+
+DRAINAGE_WHEEL_DROP_MARKER = b'-- AnkerGames controlled Drainage wheel drop'
+DRAINAGE_WHEEL_DROP_SCRIPT = br'''
+    -- AnkerGames controlled Drainage wheel drop
+    local function findDrainageWheelDrop(player, wheel)
+        local eye, feet = player:EyePosition(), player:GetOrigin()
+        local yaw = QAngle(0, player:GetAngles().y, 0)
+        local minBounds, maxBounds = wheel:GetBoundingMins(), wheel:GetBoundingMaxs()
+        -- Allow for the wheel's orientation and its small attached contact.
+        local radius = 3 + math.max(math.abs(minBounds.x), math.abs(minBounds.y),
+            math.abs(minBounds.z), math.abs(maxBounds.x), math.abs(maxBounds.y), math.abs(maxBounds.z))
+        local mins = Vector(-radius, -radius, -radius)
+        local maxs = Vector(radius, radius, radius)
+        for _, offset in ipairs({
+            Vector(35,0,0), Vector(35,-20,0), Vector(35,20,0),
+            Vector(48,0,0), Vector(0,-35,0), Vector(0,35,0)
+        }) do
+            local point = Vector(feet.x, feet.y, eye.z - 5) + RotatePosition(Vector(0,0,0), yaw, offset)
+            local sight = {startpos = eye, endpos = point, ignore = player, mask = 33636363}
+            TraceLine(sight)
+            if not sight.hit then
+                local floor = {startpos = point, endpos = point - Vector(0,0,56),
+                    ignore = wheel, mask = 33636363, min = mins, max = maxs}
+                TraceHull(floor)
+                -- A trace starting inside a wall or hitting a ledge at its start
+                -- is not a suitable support point.
+                if floor.hit and not floor.startsolid and point.z - floor.pos.z > 1 and
+                    (not floor.normal or floor.normal.z > 0.5) and
+                    (not floor.enthit or floor.enthit:GetClassname() ~= "prop_door_rotating_physics") then
+                    return floor.pos + Vector(0,0,2)
+                end
+            end
+        end
+    end
+'''
+
+
+def fix_drainage_wheel_drop(content):
+    if DRAINAGE_WHEEL_DROP_MARKER in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    edits = (
+        (b'    local function interactWithDrainageWheel(player, trace)',
+         DRAINAGE_WHEEL_DROP_SCRIPT + b'\n    local function interactWithDrainageWheel(player, trace)'),
+        (b'            local location = wheel:GetOrigin()\n'
+         b'            local receiver = Entities:FindByName(nil, receiverName)',
+         b'            local location\n'
+         b'            local receiver = Entities:FindByName(nil, receiverName)'),
+        (b'                    location = location + receiver:GetCenter() - contact:GetCenter()',
+         b'                    location = wheel:GetAbsOrigin() + receiver:GetCenter() - contact:GetCenter()'),
+        (b'            wheel:SetParent(nil, "")\n'
+         b'            wheel:SetOrigin(location)\n'
+         b'            wheel:EnableMotion()\n'
+         b'            holder:Kill()',
+         b'            local fitting = location ~= nil\n'
+         b'            if not fitting then\n'
+         b'                location = findDrainageWheelDrop(player, wheel)\n'
+         b'                if not location then\n'
+         b'                    local hint = "No room to set down the wheel. Step into a clear area."\n'
+         b'                    if GlobalSys:CommandLineCheck("-ankergames-german") then\n'
+         b'                        hint = "Kein Platz f\\195\\188r das Rad. Geh ein St\\195\\188ck zur Seite."\n'
+         b'                    end\n'
+         b'                    showNoVRHint(player, hint, 3, 0.57)\n'
+         b'                    return true\n'
+         b'                end\n'
+         b'            end\n'
+         b'            wheel:SetParent(nil, "")\n'
+         b'            wheel:SetAbsOrigin(location)\n'
+         b'            if not fitting then\n'
+         b'                wheel:SetVelocity(Vector(0,0,0))\n'
+         b'                wheel:SetAngularVelocity(0,0,0)\n'
+         b'            end\n'
+         b'            wheel:EnableMotion()\n'
+         b'            holder:Kill()'),
+    )
+    for old, replacement in edits:
+        old, replacement = old.replace(b'\n', newline), replacement.replace(b'\n', newline)
+        if content.count(old) != 1:
+            raise ValueError("the mod does not have the expected Drainage wheel release path")
+        content = content.replace(old, replacement, 1)
+    return content
+
+
+
+DRAINAGE_BARNACLE_WHEEL_MARKER = b'-- AnkerGames keep the Barnacle wheel puzzle intact'
+
+
+def fix_drainage_barnacle_wheel(content):
+    if DRAINAGE_BARNACLE_WHEEL_MARKER in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    anchor = b'    ' + DRAINAGE_WHEEL_HINT_MARKER
+    helper = (
+        b'    ' + DRAINAGE_BARNACLE_WHEEL_MARKER + b'\n'
+        b'    local function drainageBarnacleHoldsWheel(wheel)\n'
+        b'        if not wheel or wheel:GetName() ~= "wheel_physics" then return false end\n'
+        b'        -- The native tongue can constrain a grounded wheel with no Lua move parent.\n'
+        b'        local barnacle = Entities:FindByClassnameNearest("npc_barnacle", Vector(941, -1666, 255), 24)\n'
+        b'        return barnacle ~= nil and barnacle:GetHealth() > 0\n'
+        b'    end\n\n'
+        b'    local function drainageBarnacleWheelHint(player)\n'
+        b'        local message = "Shoot the Barnacle on the ceiling to free the wheel."\n'
+        b'        if GlobalSys:CommandLineCheck("-ankergames-german") then\n'
+        b'            message = "Schie\\195\\159 den Barnacle an der Decke ab, damit er das Rad losl\\195\\164sst."\n'
+        b'        end\n'
+        b'        return showNoVRHint(player, message, 4, 0.445)\n'
+        b'    end\n\n'
+    )
+    edits = (
+        (anchor, helper + anchor),
+        (b'            if stage and (target ~= lastTarget or stage ~= lastStage) then\n'
+         b'                local key = "[" .. string.upper(INTERACT) .. "]"\n'
+         b'                local german = GlobalSys:CommandLineCheck("-ankergames-german")\n'
+         b'                if showNoVRHint(player, message(stage, key, german), 4, 0.57) then',
+         b'            if target and (target:GetName() == "wheel_physics" or target:GetName() == "wheel_socket") and\n'
+         b'                drainageBarnacleHoldsWheel(Entities:FindByName(nil, "wheel_physics")) then\n'
+         b'                stage = "barnacle"\n'
+         b'            end\n'
+         b'            if stage and (target ~= lastTarget or stage ~= lastStage) then\n'
+         b'                local key = "[" .. string.upper(INTERACT) .. "]"\n'
+         b'                local german = GlobalSys:CommandLineCheck("-ankergames-german")\n'
+         b'                local displayed\n'
+         b'                if stage == "barnacle" then\n'
+         b'                    displayed = drainageBarnacleWheelHint(player)\n'
+         b'                else\n'
+         b'                    displayed = showNoVRHint(player, message(stage, key, german), 4, 0.57)\n'
+         b'                end\n'
+         b'                if displayed then'),
+        (b'                    -- Leave the first wheel alone while it is suspended at the barnacle.\n'
+         b'                    -- Older saves can leave it on the floor with native pickup disabled.\n'
+         b'                    if rule[1] == "wheel_physics" and wheel:GetCenter().z > 24 then\n'
+         b'                        local barnacle = Entities:FindByClassnameNearest("npc_barnacle", Vector(941, -1666, 255), 20)\n'
+         b'                        if barnacle and barnacle:GetHealth() > 0 then return end\n'
+         b'                    end\n',
+         b'                    if drainageBarnacleHoldsWheel(wheel) then return end\n'),
+        (b'        local holder = Entities:FindByName(nil, wheelHolderName)\n'
+         b'        local wheel, contact, receiverName = findDrainageWheel(trace, holder)',
+         b'        local holder = Entities:FindByName(nil, wheelHolderName)\n'
+         b'        local first = Entities:FindByName(nil, "wheel_physics")\n'
+         b'        if drainageBarnacleHoldsWheel(first) and\n'
+         b'            ((holder and first:GetMoveParent() == holder) or\n'
+         b'             (trace.enthit and (trace.enthit == first or trace.enthit:GetName() == "wheel_socket") and\n'
+         b'              VectorDistanceSq(trace.startpos, first:GetCenter()) <= 72 * 72)) then\n'
+         b'            drainageBarnacleWheelHint(player)\n'
+         b'            return true\n'
+         b'        end\n'
+         b'        local wheel, contact, receiverName = findDrainageWheel(trace, holder)'),
+        (b'            if not IsValidEntity(player) or player:GetHealth() <= 0 then\n'
+         b'                wheel:SetParent(nil, "")',
+         b'            -- Recover saves made while an older helper was carrying the tethered wheel.\n'
+         b'            if not IsValidEntity(player) or player:GetHealth() <= 0 or drainageBarnacleHoldsWheel(wheel) then\n'
+         b'                wheel:SetParent(nil, "")'),
+    )
+    for old, replacement in edits:
+        old, replacement = old.replace(b'\n', newline), replacement.replace(b'\n', newline)
+        if content.count(old) != 1:
+            raise ValueError("the mod does not have the expected Barnacle wheel hooks")
+        content = content.replace(old, replacement, 1)
+    return content
+
+
+
+TRAIN_BATTERY_MARKER = b'-- AnkerGames seat the original train-yard console battery'
+TRAIN_BATTERY_SCRIPT = br'''
+-- AnkerGames seat the original train-yard console battery
+local function trainBatterySocket(player, trace)
+    if GetMapName() ~= "a2_train_yard" then return end
+    local console = Entities:FindByName(nil, "5325_3947_combine_console")
+    if not console or console:Attribute_GetIntValue("ag_train_battery_seated", 0) ~= 0 then return end
+    local eye = player:EyePosition()
+    for _, ghost in pairs(Entities:FindAllByClassnameWithin("item_hlvr_prop_battery", eye, 64)) do
+        if ghost:GetModelName() == "models/props_combine/combine_battery/combine_battery_hologram.vmdl" and
+            VectorDistanceSq(ghost:GetAbsOrigin(), console:GetOrigin()) < 72 * 72 then
+            local at = ghost:GetAbsOrigin()
+            local direction = (trace.endpos - eye):Normalized()
+            local delta = at - eye
+            local depth = delta.x * direction.x + delta.y * direction.y + delta.z * direction.z
+            local sight = {startpos = eye, endpos = at, ignore = player, mask = 33636363}
+            TraceLine(sight)
+            local target = depth > 0 and VectorDistanceSq(at, eye + direction * depth) <= 23 * 23 and
+                (not sight.hit or VectorDistanceSq(sight.pos, at) <= 17 * 17)
+            return console, ghost, target
+        end
+    end
+end
+
+local function trainBatteryHint(player, message, german)
+    if GlobalSys:CommandLineCheck("-ankergames-german") then message = german end
+    local panel = SpawnEntityFromTableSynchronous("game_text", {
+        spawnflags = "1", channel = 5, x = -1, y = 0.445, color = "230 230 230",
+        fadein = 0, fadeout = 0.2, holdtime = 3
+    })
+    if panel then
+        DoEntFireByInstanceHandle(panel, "SetText", message, 0, player, player)
+        DoEntFireByInstanceHandle(panel, "Display", "", 0.05, player, player)
+        DoEntFireByInstanceHandle(panel, "Kill", "", 4, nil, nil)
+    end
+end
+
+local function clearSeatedTrainBattery(player, slot)
+    local prefix = "pocketslots_slot" .. slot
+    if player:Attribute_GetIntValue(prefix, 0) ~= 3 or
+        Storage:LoadString(prefix .. "_objname") ~= "console_battery" then return end
+    player:Attribute_SetIntValue(prefix, 0)
+    Storage:SaveString(prefix .. "_objname", "")
+    Storage:SaveString(prefix .. "_objmodel", "")
+    Storage:SaveString(prefix .. "_materialgrouphash", "")
+    Storage:SaveBoolean(prefix .. "_keepacrossmaps", false)
+    Storage:SaveBoolean(prefix .. "_keepiteminstance", false)
+end
+
+function WristPockets_TryTrainBatteryInsert(player, trace, slot)
+    if GetMapName() ~= "a2_train_yard" then return false end
+    local station = Entities:FindByName(nil, "5325_3947_combine_console")
+    if slot and station and station:Attribute_GetIntValue("ag_train_battery_seated", 0) == 1 then
+        clearSeatedTrainBattery(player, slot)
+        return true
+    end
+    local console, ghost, targeting = trainBatterySocket(player, trace)
+    if not console then return false end
+    if console:GetContext("ag_train_battery_trying") == "1" then return true end
+    local battery = Entities:FindByName(nil, "console_battery")
+    if battery and battery:GetClassname() ~= "item_hlvr_prop_battery" then return false end
+    local at = ghost:GetAbsOrigin()
+    if not slot and (not battery or battery:GetMoveParent() or
+        VectorDistanceSq(battery:GetAbsOrigin(), at) > 30 * 30) then return false end
+    if not targeting then
+        if not slot then return false end
+        trainBatteryHint(player, "Aim at the battery outline, then press [" .. string.upper(DROP_ITEM) .. "].",
+            "Ziel auf den Batterie-Umriss und dr\195\188ck [" .. string.upper(DROP_ITEM) .. "].")
+        return true
+    end
+    local recreated = false
+    if slot and not battery then
+        -- Stock NoVR stores a battery by name and model, not as a live entity.
+        local model = Storage:LoadString("pocketslots_slot" .. slot .. "_objmodel")
+        if model ~= "models/props_combine/combine_battery/combine_battery_large.vmdl" then return false end
+        battery = SpawnEntityFromTableSynchronous("item_hlvr_prop_battery", {
+            targetname = "console_battery", model = model,
+            origin = string.format("%f %f %f", at.x, at.y, at.z)
+        })
+        if not battery then return true end
+        recreated = true
+    end
+    local previous, oldAngle = battery:GetAbsOrigin(), battery:GetAngles()
+    console:SetContext("ag_train_battery_trying", "1", 3)
+    if console:Attribute_GetIntValue("ag_train_battery_hook", 0) == 0 then
+        DoEntFireByInstanceHandle(console, "AddOutput",
+            "OnBatteryPlaced>!self>RunScriptCode>thisEntity:Attribute_SetIntValue('ag_train_battery_seated',1)>0>1",
+            0, player, player)
+        console:Attribute_SetIntValue("ag_train_battery_hook", 1)
+    end
+    battery:StopThink("GrabItem")
+    DoEntFireByInstanceHandle(battery, "ForceDrop", "", 0, player, player)
+    local angle = ghost:GetAngles()
+    battery:SetAbsOrigin(at)
+    battery:SetAngles(angle.x, angle.y, angle.z)
+    battery:EnableMotion()
+    battery:SetVelocity(Vector(0,0,0))
+    battery:SetAngularVelocity(0,0,0)
+    battery:Attribute_SetIntValue("no_pick_up", 1)
+    DoEntFireByInstanceHandle(battery, "Use", "", 0.15, player, player)
+    local tries = 0
+    player:SetThink(function()
+        if not IsValidEntity(console) then return end
+        if console:Attribute_GetIntValue("ag_train_battery_seated", 0) == 1 then
+            console:SetContext("ag_train_battery_trying", "0", 0)
+            if slot then clearSeatedTrainBattery(player, slot) end
+            return
+        end
+        tries = tries + 1
+        if tries < 14 then return 0.15 end
+        console:SetContext("ag_train_battery_trying", "0", 0)
+        if IsValidEntity(battery) and not battery:GetMoveParent() then
+            DoEntFireByInstanceHandle(battery, "ForceDrop", "", 0, player, player)
+            battery:Attribute_SetIntValue("no_pick_up", 0)
+            battery:Attribute_SetIntValue("picked_up", 0)
+            if slot then
+                if recreated then
+                    battery:Kill() -- the reserved inventory slot still owns this battery
+                else
+                    battery:DisableMotion()
+                    battery:SetAbsOrigin(previous)
+                    battery:SetAngles(oldAngle.x, oldAngle.y, oldAngle.z)
+                end
+            elseif WristPockets_PlayerHasFreePocketSlot(player) then
+                WristPockets_PickUpValuableItem(player, battery)
+            end
+        end
+        trainBatteryHint(player, "Battery did not click into place. Try again.",
+            "Batterie nicht eingerastet. Versuch es noch einmal.")
+    end, "WatchTrainBatteryInsertion", 0.15)
+    return true
+end
+'''
+
+
+def fix_train_battery_wristpockets(content):
+    if TRAIN_BATTERY_MARKER in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    anchor = b'Convars:RegisterCommand("wristpockets_dropitem", function()'
+    trace = b'            if traceTable.hit then -- TODO: under certain angle you still can drop item into wall'
+    if content.count(anchor) != 1 or content.count(trace) != 1:
+        raise ValueError("the mod does not have the expected NoVR pocket drop")
+    content = content.replace(anchor, TRAIN_BATTERY_SCRIPT.replace(b'\n', newline) + newline + anchor, 1)
+    hook = (
+        b'            if itemTypeId == 3 and Storage:LoadString("pocketslots_slot" .. pocketSlotId .. "_objname") == "console_battery" and\n'
+        b'                WristPockets_TryTrainBatteryInsert(player, traceTable, pocketSlotId) then return end\n\n'
+    ).replace(b'\n', newline)
+    return content.replace(trace, hook + trace, 1)
+
+
+def fix_train_battery_interact(content):
+    hook = b'        if WristPockets_TryTrainBatteryInsert(player, scoutTrace(player, 72)) then return end'
+    if hook in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    anchor = b'        if collectLooseBattery(player, findBatteryInReach(player)) then return end'
+    if content.count(anchor) != 1:
+        raise ValueError("the mod does not have the expected NoVR battery interaction")
+    return content.replace(anchor, hook + newline + anchor, 1)
+
+
+TRAIN_TANK_HINT_MARKER = b'-- AnkerGames train-yard memory tank hint'
+TRAIN_TANK_HINT_SCRIPT = br'''
+    -- AnkerGames train-yard memory tank hint
+    local function maybeShowTrainTankHint(player)
+        if GetMapName() ~= "a2_train_yard" then return end
+        local console = Entities:FindByName(nil, "5325_3947_combine_console")
+        if not console or console:GetContext("ag_train_tank_hint") == "1" then return end
+
+        local sight = scoutTrace(player, 72)
+        local target = sight.enthit
+        if not target or VectorDistanceSq(target:GetCenter(), console:GetCenter()) > 52 * 52 then return end
+        local rackClass = "item_hlvr_combine_console_rack"
+        local handlePlate = target:GetModelName() == "models/props_combine/combine_consoles/handle_plate.vmdl"
+        if target:GetClassname() ~= rackClass and not handlePlate then return end
+
+        local kind = "item_hlvr_combine_console_tank"
+        local tanks = {}
+        local entry = Entities:FindByClassname(nil, kind)
+        while entry do
+            tanks[#tanks + 1] = entry
+            entry = Entities:FindByClassname(entry, kind)
+        end
+        local outline, spare
+        for _, tank in ipairs(tanks) do
+            if tank:Attribute_GetIntValue("picked_up", 0) ~= 0 then return end
+            local parent = tank:GetMoveParent()
+            if parent and parent:GetClassname() == rackClass and tank:GetModelName() ==
+                "models/props_combine/combine_consoles/glass_tank_holo.vmdl" and
+                (parent == target or (handlePlate and VectorDistanceSq(target:GetCenter(), tank:GetCenter()) <= 24 * 24)) then
+                outline = tank
+            elseif parent and parent:GetClassname() == "item_combine_tank_locker" then
+                spare = tank
+            end
+        end
+        if not outline or not spare then return end
+
+        local eye = sight.startpos
+        local dir = (sight.endpos - eye):Normalized()
+        local surface = (sight.pos - eye):Length()
+        for _, tank in ipairs(tanks) do
+            local at = tank:GetCenter()
+            local rel = at - eye
+            local depth = rel.x * dir.x + rel.y * dir.y + rel.z * dir.z
+            if not tank:GetMoveParent() and tank:GetMass() > 0 and
+                VectorDistanceSq(at, outline:GetCenter()) <= 22 * 22 and
+                depth >= surface - 3 and depth <= math.min(surface + 21, 72) and
+                VectorDistanceSq(at, eye + dir * depth) <= 11 * 11 then
+                local message = "This one doesn't look promising. There must be a spare in storage."
+                if GlobalSys:CommandLineCheck("-ankergames-german") then
+                    message = "Der hier sieht nicht vielversprechend aus. Im Lager muss noch ein Ersatztank sein."
+                end
+                if showNoVRHint(player, message, 5) then
+                    console:SetContext("ag_train_tank_hint", "1", 10)
+                end
+                return
+            end
+        end
+    end
+'''
+
+
+TRAIN_LOCKER_TANK_MARKER = b'-- AnkerGames release a train-yard tank from its open locker'
+TRAIN_LOCKER_TANK_SCRIPT = br'''
+    -- AnkerGames release a train-yard tank from its open locker
+    -- AnkerGames arm the native receiver for a held original train spare
+    local function armTrainRackForHeldSpare(player)
+        if GetMapName() ~= "a2_train_yard" then return end
+        local console = Entities:FindByName(nil, "5325_3947_combine_console")
+        if not console or VectorDistanceSq(player:EyePosition(), console:GetCenter()) > 96 * 96 then return end
+        local trace = scoutTrace(player, 72)
+        local hit = trace.enthit
+        if not hit then return end
+        local kind = "item_hlvr_combine_console_tank"
+        local tanks = Entities:FindAllByClassnameWithin(kind, console:GetCenter(), 96)
+        local spare, outline, rack
+        for _, tank in ipairs(tanks) do
+            local parent = tank:GetMoveParent()
+            if tank:Attribute_GetIntValue("ag_train_locker_spare", 0) == 1 and
+                tank:Attribute_GetIntValue("picked_up", 0) == 1 then
+                spare = tank
+            elseif parent and parent:GetClassname() == "item_hlvr_combine_console_rack" and
+                parent:GetCycle() > 0.95 and tank:GetModelName() ==
+                "models/props_combine/combine_consoles/glass_tank_holo.vmdl" and
+                VectorDistanceSq(parent:GetCenter(), console:GetCenter()) < 52 * 52 and
+                (hit == parent or hit == tank or hit:GetMoveParent() == parent or
+                 VectorDistanceSq(trace.pos, tank:GetCenter()) < 12 * 12) then
+                if rack and rack ~= parent then return end
+                outline, rack = tank, parent
+            end
+        end
+        if not spare or not outline or not rack then return end
+        local receiver = Entities:FindByClassnameNearest("hlvr_console_lerp_object", outline:GetCenter(), 14)
+        if not receiver or receiver:GetMoveParent() ~= rack or
+            VectorDistanceSq(spare:GetCenter(), receiver:GetCenter()) > 34 * 34 then return end
+        DoEntFireByInstanceHandle(receiver, "Enable", "", 0, player, player)
+        local waits = 0
+        spare:SetThink(function()
+            if not IsValidEntity(spare) or not IsValidEntity(rack) or not IsValidEntity(outline) or
+                not IsValidEntity(receiver) or not IsValidEntity(player) then return end
+            if rack:GetCycle() <= 0.95 or outline:GetMoveParent() ~= rack or
+                receiver:GetMoveParent() ~= rack or spare:GetMoveParent() or
+                spare:GetGraphParameter("bAwake") == true then return end
+            if spare:Attribute_GetIntValue("picked_up", 0) ~= 0 then
+                waits = waits + 1
+                if waits < 18 then return 0.05 end
+                return
+            end
+            -- Only assist after the actual drop callback has cleared the held
+            -- marker, not while the native carry controller owns the body.
+            local center = receiver:GetCenter()
+            local at = spare:GetCenter()
+            if VectorDistanceSq(at, center) > 40 * 40 or
+                VectorDistanceSq(player:EyePosition(), center) > 72 * 72 then return end
+            local above = center + Vector(0,0,8)
+            local path = {startpos=at,endpos=above,ignore=spare,mask=33636363}
+            TraceLine(path)
+            if path.startsolid or (path.hit and path.enthit ~= rack and path.enthit ~= outline and
+                path.enthit ~= receiver) then return end
+            local angles = outline:GetAngles()
+            spare:SetAngles(angles.x, angles.y, angles.z)
+            spare:SetOrigin(above - (spare:GetCenter() - spare:GetOrigin()))
+            -- Leave velocity and quest state alone. The stock receiver accepts
+            -- or rejects this physical body on its own.
+        end, "AnkerGamesTrainSpareDropAssist", 0.05)
+    end
+
+    local function trainLockerLooseSpare(tank, anchor, player, sight, hit, direction, surface, distance)
+        if tank:GetMoveParent() or distance > 36 * 36 or anchor:GetCycle() <= 0.72 then return false end
+        if tank:GetModelName() ~= "models/props_combine/combine_consoles/combine_memory_tank_3.vmdl" then return false end
+        local center = tank:GetCenter()
+        local rel = center - sight.startpos
+        local depth = rel.x * direction.x + rel.y * direction.y + rel.z * direction.z
+        if depth <= 4 or depth > 72 then return false end
+        if hit == tank then return true end
+        if depth > surface + 12 or VectorDistanceSq(center, sight.startpos + direction * depth) > 16 * 16 then
+            return false
+        end
+        local visibility = {startpos=sight.startpos,endpos=center,ignore=player,mask=33636363}
+        TraceLine(visibility)
+        return not visibility.startsolid and (not visibility.hit or visibility.enthit == tank)
+    end
+
+    local function findTrainSpareAisle(player, spare, originalLocker)
+        local eye = player:EyePosition()
+        local yaw = QAngle(0, player:GetAngles().y, 0)
+        local function line(a,b)
+            local tr = {startpos=a,endpos=b,ignore=player,mask=33636363}
+            TraceLine(tr)
+            return tr
+        end
+        local function stableFloor(tr)
+            if not tr.hit or tr.startsolid or not tr.pos or
+                (tr.normal and tr.normal.z < 0.65) then return false end
+            if not tr.enthit then return true end
+            local kind = tr.enthit:GetClassname()
+            return kind == "worldspawn" or (originalLocker and kind == "worldent") or kind == "prop_static" or kind == "func_brush"
+        end
+        local footprint = {Vector(7,7,0), Vector(7,-7,0), Vector(-7,7,0), Vector(-7,-7,0)}
+        local candidates = {}
+        if originalLocker then
+            -- Sample the aisle in world space, not relative to the camera pitch or yaw.
+            -- This shelf opens directly next to a repeatably clear corridor.
+            for _, p in ipairs({Vector(-611,-644,70),Vector(-619,-644,70),
+                Vector(-611,-632,70),Vector(-623,-633,70),Vector(-621,-650,70)}) do
+                candidates[#candidates+1] = p
+            end
+        end
+        for _, offset in ipairs({
+            Vector(22,-26,0), Vector(22,26,0), Vector(0,-32,0), Vector(0,32,0),
+            Vector(-28,-20,0), Vector(-28,20,0), Vector(-34,0,0), Vector(33,0,0),
+            Vector(-40,-24,0), Vector(-40,24,0), Vector(0,-47,0), Vector(0,47,0)
+        }) do
+            candidates[#candidates+1] = eye + RotatePosition(Vector(0,0,0),yaw,offset)
+        end
+        for index, high in ipairs(candidates) do
+            local floor = line(high,high-Vector(0,0,128))
+            if stableFloor(floor) and eye.z-floor.pos.z >= 18 and eye.z-floor.pos.z <= 105 then
+                local point = floor.pos + Vector(0,0,11)
+                local view = line(eye,point)
+                local aisle = originalLocker and index<=5 and VectorDistanceSq(point,eye)<96*96
+                if aisle or (not view.hit and not view.startsolid) then
+                    local flat = true
+                    for _,corner in ipairs(footprint) do
+                        local foot = line(point+corner+Vector(0,0,4), floor.pos+corner-Vector(0,0,4))
+                        if not stableFloor(foot) or math.abs(foot.pos.z-floor.pos.z)>3 then
+                            flat = false
+                            break
+                        end
+                    end
+                    if flat then
+                        local room = {startpos=point+Vector(0,0,6),endpos=point,ignore=spare,
+                            mask=33636363,min=Vector(-8,-8,-6),max=Vector(8,8,6)}
+                        TraceHull(room)
+                        if not room.hit and not room.startsolid then return point end
+                    end
+                end
+            end
+        end
+    end
+
+    local function blockNativeGrabInClosedTrainLocker(player)
+        if GetMapName() ~= "a2_train_yard" then return end
+        local locker=Entities:FindByName(nil,"console_tank_locker_2")
+        if not locker or locker:GetClassname()~="item_combine_tank_locker" or locker:GetCycle()>0.5 then return end
+        local spare
+        for _, tank in ipairs(locker:GetChildren()) do
+            if tank:GetClassname()=="item_hlvr_combine_console_tank" and tank:GetModelName()==
+                "models/props_combine/combine_consoles/combine_memory_tank_3.vmdl" then
+                if spare then return end
+                spare=tank
+            end
+        end
+        if not spare or spare:GetGraphParameter("bAwake")==true or
+            spare:Attribute_GetIntValue("picked_up",0)~=0 then return end
+        spare:Attribute_SetIntValue("ag_train_wait_for_floor",1)
+        DoEntFireByInstanceHandle(spare,"DisablePickup","",0,player,player)
+        if GlobalSys:CommandLineCheck("-ankergames-log-locker") then
+            print("[AGLOCKER] blocked native pickup in closed locker "..spare:entindex())
+        end
+    end
+
+    local function openTrainLockerWithoutGrab(player, locker, sight, hit, hitParent)
+        if locker:GetCycle()>0.5 or player:Attribute_GetIntValue("picked_up",0)~=0 then return false end
+        local opening = locker:GetCenter()+Vector(0,0,12)
+        local direction = (sight.endpos-sight.startpos):Normalized()
+        local rel = opening-sight.startpos
+        local depth=rel.x*direction.x+rel.y*direction.y+rel.z*direction.z
+        local surface=((sight.hit and sight.pos or sight.endpos)-sight.startpos):Length()
+        local exact = hit == locker or hitParent == locker
+        if not exact and (depth <= 4 or depth > math.min(surface+16,72) or
+            VectorDistanceSq(opening,sight.startpos+direction*depth)>19*19) then return false end
+        if exact then
+            DoEntFireByInstanceHandle(locker,"RunScriptFile","useextra",0,player,player)
+            return true
+        end
+        -- Ask the same engine picker that unmodified NoVR uses, rather than
+        -- intercepting another locker merely because it is close to this one.
+        if locker:GetContext("ag_train_waiting_for_picker")=="1" then return true end
+        locker:SetContext("ag_train_waiting_for_picker","1",0.3)
+        locker:SetContext("ag_train_picker_exact","",0)
+        player:Attribute_SetIntValue("use_released",0)
+        DoEntFire("!picker","RunScriptCode",[[
+            local target=Entities:FindByName(nil,"console_tank_locker_2")
+            if target and (thisEntity==target or thisEntity:GetMoveParent()==target) then
+                target:SetContext("ag_train_picker_exact","1",0.3)
+            end
+        ]],0,player,player)
+        player:SetThink(function()
+            if not IsValidEntity(locker) or not IsValidEntity(player) or player:GetHealth()<=0 then return end
+            locker:SetContext("ag_train_waiting_for_picker","",0)
+            if locker:GetContext("ag_train_picker_exact")=="1" and locker:GetCycle()<=0.5 then
+                DoEntFireByInstanceHandle(locker,"RunScriptFile","useextra",0,player,player)
+            else
+                local released=player:Attribute_GetIntValue("use_released",1)==1
+                SendToConsole("+use;useextra")
+                if released then
+                    player:SetThink(function() SendToConsole("-use;useextra_release") end,
+                        "AnkerGamesLockerPickerRelease",0.12)
+                end
+            end
+        end,"AnkerGamesLockerReadNativePicker",0.06)
+        return true
+    end
+
+
+    local originalTrainCarrier = "ankergames_train_original_tank_holder"
+    local function trainCarryPosition(player)
+        local tr = scoutTrace(player,36)
+        local reach = math.max(12,math.min(30,(tr.pos-tr.startpos):Length()-5))
+        return scoutView(player,Vector(reach,7,-14))
+    end
+
+    local function trackOriginalTrainCarry(player,holder,tank)
+        holder:SetThink(function()
+            if not IsValidEntity(tank) or tank:GetMoveParent()~=holder then holder:Kill(); return end
+            if not IsValidEntity(player) or player:GetHealth()<=0 then
+                local at=tank:GetAbsOrigin()
+                tank:SetParent(nil,"")
+                tank:SetAbsOrigin(at)
+                DoEntFireByInstanceHandle(tank,"EnableMotion","",0,nil,nil)
+                holder:Kill()
+                return
+            end
+            holder:SetOrigin(trainCarryPosition(player))
+            holder:SetAngles(0,player:GetAngles().y,0)
+            return 0.02
+        end,"AnkerGamesCarryTrainSpare",0)
+    end
+
+    -- AnkerGames exclusive NoVR grab for the grounded original tank
+    local function ownedGroundedTrainSpare(tank)
+        return tank and tank:GetClassname()=="item_hlvr_combine_console_tank" and
+            tank:GetModelName()=="models/props_combine/combine_consoles/combine_memory_tank_3.vmdl" and
+            tank:Attribute_GetIntValue("ag_train_spare_grounded",0)==1
+    end
+
+    local function findGroundedTrainSpare(player,sight)
+        if ownedGroundedTrainSpare(sight.enthit) then return sight.enthit end
+        local direction=(sight.endpos-sight.startpos):Normalized()
+        local limit=(sight.pos-sight.startpos):Length()
+        local best, score=nil, 15*15
+        for _, tank in ipairs(Entities:FindAllByClassnameWithin("item_hlvr_combine_console_tank",sight.startpos,76)) do
+            if ownedGroundedTrainSpare(tank) and not tank:GetMoveParent() then
+                local delta=tank:GetCenter()-sight.startpos
+                local depth=delta.x*direction.x+delta.y*direction.y+delta.z*direction.z
+                local offset=VectorDistanceSq(delta,direction*depth)
+                if depth>0 and depth<limit+5 and depth<=72 and offset<score then
+                    local visible={startpos=sight.startpos,endpos=tank:GetCenter(),ignore=player,mask=33636363}
+                    TraceLine(visible)
+                    if visible.enthit==tank or not visible.hit then
+                        best,score=tank,offset
+                    end
+                end
+            end
+        end
+        return best
+    end
+
+    local function interactWithGroundedTrainSpare(player)
+        if GetMapName()~="a2_train_yard" then return false end
+        local sight=scoutTrace(player,72)
+        local holder=Entities:FindByName(nil,originalTrainCarrier)
+        local tank=holder and holder:GetChildren()[1] or findGroundedTrainSpare(player,sight)
+        if not tank or tank:GetClassname()~="item_hlvr_combine_console_tank" or
+            tank:GetModelName()~="models/props_combine/combine_consoles/combine_memory_tank_3.vmdl" or
+            tank:Attribute_GetIntValue("ag_train_spare_grounded",0)~=1 or
+            tank:GetGraphParameter("bAwake")==true then return false end
+        if not holder then
+            if tank:GetMoveParent() or tank:Attribute_GetIntValue("picked_up",0)~=0 or
+                VectorDistanceSq(tank:GetCenter(),sight.startpos)>72*72 then return false end
+            holder=SpawnEntityFromTableSynchronous("info_target",{
+                targetname=originalTrainCarrier,origin=scoutOrigin(trainCarryPosition(player))
+            })
+            if not holder then return false end
+            DoEntFireByInstanceHandle(tank,"DisableMotion","",0,player,player)
+            tank:SetParent(holder,"")
+            tank:SetLocalOrigin(Vector(0,0,0))
+            trackOriginalTrainCarry(player,holder,tank)
+            if GlobalSys:CommandLineCheck("-ankergames-log-locker") then
+                print("[AGLOCKER] carrying tracked original without VR hand "..tank:entindex())
+            end
+            return true
+        end
+        if tank:GetMoveParent()~=holder then return false end
+
+        local console=Entities:FindByName(nil,"5325_3947_combine_console")
+        local receiver, outline
+        if console and VectorDistanceSq(sight.startpos,console:GetCenter())<=96*96 then
+            local targets=Entities:FindAllByClassnameWithin("item_hlvr_combine_console_tank",console:GetCenter(),64)
+            for _, t in ipairs(targets) do
+                local rack=t:GetMoveParent()
+                if rack and rack:GetClassname()=="item_hlvr_combine_console_rack" and rack:GetCycle()>0.95 and
+                    t:GetModelName()=="models/props_combine/combine_consoles/glass_tank_holo.vmdl" and
+                    VectorDistanceSq(rack:GetCenter(),console:GetCenter())<52*52 and
+                    VectorDistanceSq(t:GetCenter(),sight.startpos)<68*68 then
+                    local hit=sight.enthit
+                    local center=t:GetCenter()
+                    local ray={startpos=sight.startpos,endpos=center,ignore=player,mask=33636363}
+                    TraceLine(ray)
+                    local obstruction=ray.enthit
+                    local delta=center-sight.startpos
+                    local dir=(sight.endpos-sight.startpos):Normalized()
+                    local depth=delta.x*dir.x+delta.y*dir.y+delta.z*dir.z
+                    local aimed=hit==t or hit==rack or (hit and hit:GetMoveParent()==rack) or
+                        (depth>0 and depth<68 and VectorDistanceSq(delta,dir*depth)<12*12)
+                    if aimed and not ray.startsolid and (not ray.hit or obstruction==rack or
+                        obstruction==t or obstruction==tank or VectorDistanceSq(ray.pos,center)<9*9) then
+                        local candidate=Entities:FindByClassnameNearest("hlvr_console_lerp_object",center,14)
+                        if candidate and candidate:GetMoveParent()==rack then
+                            if receiver and receiver~=candidate then return true end
+                            receiver,outline=candidate,t
+                        end
+                    end
+                end
+            end
+        end
+        local point
+        if receiver then
+            point=receiver:GetCenter()+Vector(0,0,8)
+        else
+            point=findTrainSpareAisle(player,tank,"carry-drop")
+            if not point then
+                local de=GlobalSys:CommandLineCheck("-ankergames-german")
+                showNoVRHint(player,de and "Kein Platz zum Ablegen. Geh ein St\195\188ck zur Seite." or
+                    "No room to put the tank down. Step to one side.",3)
+                return true
+            end
+        end
+        local angles=outline and outline:GetAngles() or tank:GetAngles()
+        local delta=tank:GetCenter()-tank:GetOrigin()
+        -- For the socket use the tank's stock local center after rotation.
+        tank:SetParent(nil,"")
+        if tank:GetMoveParent()==holder then return true end
+        holder:Kill()
+        tank:SetAngles(angles.x,angles.y,angles.z)
+        delta=tank:GetCenter()-tank:GetOrigin()
+        tank:SetAbsOrigin(point-delta)
+        if receiver then
+            DoEntFireByInstanceHandle(tank,"EnablePickup","",0,player,player)
+            DoEntFireByInstanceHandle(receiver,"Enable","",0,player,player)
+        end
+        DoEntFireByInstanceHandle(tank,"EnableMotion","",0,nil,nil)
+        if GlobalSys:CommandLineCheck("-ankergames-log-locker") then
+            print("[AGLOCKER] released tracked original "..tank:entindex().." to "..(receiver and "native receiver" or "floor"))
+        end
+        return true
+    end
+
+    local function guardOriginalLockerSpare(anchor, sight, hit, hitParent)
+        local id = anchor:Attribute_GetIntValue("ag_train_spare_pending_id", 0)
+        if id == 0 then return end
+        local spare = Entities:FindByClassname(nil, "item_hlvr_combine_console_tank")
+        while spare and spare:entindex() ~= id do
+            spare = Entities:FindByClassname(spare, "item_hlvr_combine_console_tank")
+        end
+        if not spare or spare:GetModelName() ~=
+            "models/props_combine/combine_consoles/combine_memory_tank_3.vmdl" or
+            spare:Attribute_GetIntValue("ag_train_spare_grounded",0)==1 or
+            spare:Attribute_GetIntValue("picked_up",0)~=0 or
+            spare:GetGraphParameter("bAwake")==true then return end
+        local parent = spare:GetMoveParent()
+        if parent and parent ~= anchor then return end
+        if hit == spare or hit == anchor or hitParent == anchor then return spare end
+        if VectorDistanceSq(anchor:GetCenter(),sight.startpos)>84*84 then return end
+        local delta = anchor:GetCenter()+Vector(0,0,12)-sight.startpos
+        local ray = (sight.endpos-sight.startpos):Normalized()
+        local depth=delta.x*ray.x+delta.y*ray.y+delta.z*ray.z
+        local surface=((sight.hit and sight.pos or sight.endpos)-sight.startpos):Length()
+        if depth>0 and depth<math.min(74,surface+14) and
+            VectorDistanceSq(delta,ray*depth)<19*19 then return spare end
+    end
+
+    local function releaseOpenTrainLockerTank(player, openingSpare)
+        if GetMapName() ~= "a2_train_yard" then return false end
+        local anchor = Entities:FindByName(nil, "console_tank_locker_2")
+        if not anchor then return false end
+        local sight = scoutTrace(player, 72)
+        local hit = sight.enthit
+        local hitParent = hit and hit:GetMoveParent()
+        if not openingSpare then
+            local pending = guardOriginalLockerSpare(anchor,sight,hit,hitParent)
+            if pending then
+                if anchor:GetCycle()>0.72 and pending:GetContext("ag_train_spare_releasing")~="1" then
+                    releaseOpenTrainLockerTank(player,pending)
+                end
+                if GlobalSys:CommandLineCheck("-ankergames-log-locker") then
+                    print("[AGLOCKER] guarded E on original before safe placement "..pending:entindex())
+                end
+                return true
+            end
+            if openTrainLockerWithoutGrab(player,anchor,sight,hit,hitParent) then return true end
+        end
+        -- Once safe placement succeeds, let normal Use collect the grounded
+        -- spare. Do not recover and reposition it again on the next E.
+        if not openingSpare and hit and not hitParent and hit:GetClassname() == "item_hlvr_combine_console_tank" and
+            hit:Attribute_GetIntValue("ag_train_spare_grounded", 0) == 1 then return false end
+        local direction = (sight.endpos - sight.startpos):Normalized()
+        local surface = ((sight.hit and sight.pos or sight.endpos) - sight.startpos):Length()
+        local function openLocker(ent)
+            return ent and ent:GetClassname() == "item_combine_tank_locker" and
+                string.find(ent:GetName(), "console_tank_locker_", 1, true) == 1 and ent:GetCycle() > 0.72
+        end
+        local atOpenLocker = openLocker(hit) or openLocker(hitParent)
+        -- An open, physically empty locker can have no collider on the ray
+        -- through its opening. Target only the known spare's original locker,
+        -- only at normal interaction range, and never through a nearer surface.
+        local aimAtOriginal = false
+        if openLocker(anchor) then
+            local opening = anchor:GetCenter() + Vector(0,0,12)
+            local rel = opening - sight.startpos
+            local depth = rel.x * direction.x + rel.y * direction.y + rel.z * direction.z
+            aimAtOriginal = depth > 4 and depth <= math.min(surface + 8, 72) and
+                VectorDistanceSq(opening, sight.startpos + direction * depth) <= 16 * 16
+        end
+        if not openingSpare and not hit and not aimAtOriginal then return false end
+        local class = "item_hlvr_combine_console_tank"
+        local tank = Entities:FindByClassname(nil, class)
+        local chosen, closest = nil, 12 * 12
+        local lost, storageSpare, outline = nil, false, false
+        while tank do
+            local parent = tank:GetMoveParent()
+            local at = tank:GetCenter()
+            local distanceFromStorage = VectorDistanceSq(at, anchor:GetCenter())
+            if tank:GetModelName() == "models/props_combine/combine_consoles/glass_tank_holo.vmdl" and
+                parent and parent:GetClassname() == "item_hlvr_combine_console_rack" then
+                outline = true
+            end
+            if tank:GetMass() > 0 and tank:GetGraphParameter("bAwake") ~= true then
+                if not openingSpare and tank:Attribute_GetIntValue("picked_up", 0) ~= 0 then return false end
+                if distanceFromStorage <= 256 * 256 or (parent and parent:GetClassname() == "item_combine_tank_locker") then
+                    storageSpare = true
+                end
+                if not parent and tank:GetModelName() ==
+                    "models/props_combine/combine_consoles/combine_memory_tank_3.vmdl" and
+                    distanceFromStorage > 480 * 480 then
+                    lost = tank
+                elseif trainLockerLooseSpare(tank, anchor, player, sight, hit, direction, surface, distanceFromStorage) then
+                    chosen, closest = tank, -1
+                elseif openLocker(parent) and
+                    (hit == tank or hit == parent or hitParent == parent) then
+                    local rel = at - sight.startpos
+                    local depth = rel.x * direction.x + rel.y * direction.y + rel.z * direction.z
+                    local offset = VectorDistanceSq(at, sight.startpos + direction * depth)
+                    if depth > 0 and depth <= math.min(surface + 16, 72) and offset < closest then
+                        chosen, closest = tank, offset
+                    end
+                end
+            end
+            tank = Entities:FindByClassname(tank, class)
+        end
+        if openingSpare then
+            local parent=openingSpare:GetMoveParent()
+            if (parent and parent~=anchor) or openingSpare:GetMass()<=0 or
+                openingSpare:Attribute_GetIntValue("picked_up",0)~=0 or
+                openingSpare:Attribute_GetIntValue("ag_train_spare_grounded",0)==1 or
+                openingSpare:GetGraphParameter("bAwake")==true then return false end
+            chosen = openingSpare
+        end
+        if not chosen and outline and (atOpenLocker or aimAtOriginal) and not storageSpare then chosen = lost end
+        if not chosen or chosen:GetContext("ag_train_spare_releasing") == "1" then return false end
+
+        local eye = player:EyePosition()
+        local mins, maxs = Vector(-7,-7,-5), Vector(7,7,5)
+        local point, aim
+        if not openingSpare then
+        for _, offset in ipairs({Vector(22,0,0), Vector(19,-13,0), Vector(19,13,0)}) do
+            local target = scoutView(player, offset)
+            local path = {startpos=eye,endpos=target,ignore=player,mask=33636363,min=mins,max=maxs}
+            TraceHull(path)
+            if not path.hit and not path.startsolid then
+                local support = {startpos=target,endpos=target-Vector(0,0,72),
+                    ignore=player,mask=33636363,min=mins,max=maxs}
+                TraceHull(support)
+                if support.hit and not support.startsolid and target.z-support.pos.z > 2 and
+                    (not support.normal or support.normal.z > 0.5) then
+                    point, aim = target, offset.y == 0
+                    break
+                end
+            end
+        end
+        end
+        local onFloor = false
+        if not point then
+            point = findTrainSpareAisle(player, chosen, openingSpare ~= nil)
+            onFloor = point ~= nil
+        end
+        if not point then
+            if openingSpare and GlobalSys:CommandLineCheck("-ankergames-log-locker") then
+                print("[AGLOCKER] no clear placement for tracked original "..chosen:entindex())
+            end
+            if player:GetContext("ag_train_spare_no_room") ~= "1" then
+                local german = GlobalSys:CommandLineCheck("-ankergames-german")
+                if showNoVRHint(player, german and "Der Tank klemmt. Kein freier Boden am Fach gefunden." or
+                    "The tank is stuck. No clear floor was found nearby.", 4) then
+                    player:SetContext("ag_train_spare_no_room", "1", 4)
+                end
+            end
+            return true
+        end
+
+        -- Use the same physical tank and leave its original name intact.
+        local german = GlobalSys:CommandLineCheck("-ankergames-german")
+        local function stuck()
+            showNoVRHint(player, german and "Der Tank klemmt noch." or "The tank is still stuck.", 4)
+        end
+        local function placeReleasedTank()
+            if not openingSpare then DoEntFireByInstanceHandle(chosen,"EnablePickup","",0,player,player) end
+            local settleElapsed, quiet, previous = 0, 0, nil
+            if openingSpare then
+                DoEntFireByInstanceHandle(chosen,"EnableMotion","",0.15,player,player)
+            end
+            player:SetThink(function()
+                if not IsValidEntity(chosen) then return end
+                if chosen:GetMoveParent() or chosen:Attribute_GetIntValue("picked_up", 0) ~= 0 then return end
+                -- On restored lockers the native physics bookkeeping can reset
+                -- the body to the map origin on detachment. Reposition after
+                -- pickup is enabled and the detached body has settled.
+                if openingSpare then
+                    local at=chosen:GetCenter()
+                    settleElapsed=settleElapsed+0.12
+                    if previous and VectorDistanceSq(at,previous)<0.6*0.6 then quiet=quiet+1 else quiet=0 end
+                    previous=at
+                    if settleElapsed < 3.8 or quiet < 4 then
+                        if settleElapsed < 6 then return 0.12 end
+                        stuck()
+                        return
+                    end
+                    -- Finish the validated placement at the locker even if
+                    -- the player backs away while the detached body settles.
+                end
+                local centerOffset = chosen:GetCenter() - chosen:GetOrigin()
+                chosen:SetOrigin(point - centerOffset + Vector(0,0,openingSpare and 0 or 1.5))
+                player:SetThink(function()
+                    if not IsValidEntity(chosen) then return end
+                    if VectorDistanceSq(chosen:GetCenter(), point) > 15 * 15 then
+                        stuck()
+                        return
+                    end
+                    if onFloor then
+                        chosen:Attribute_SetIntValue("ag_train_spare_grounded", 1)
+                        chosen:Attribute_SetIntValue("ag_train_wait_for_floor",0)
+                        DoEntFireByInstanceHandle(chosen,"DisablePickup","",0,player,player)
+                        if openingSpare then
+                            anchor:Attribute_SetIntValue("ag_train_spare_pending_id",0)
+                            if GlobalSys:CommandLineCheck("-ankergames-log-locker") then
+                                print("[AGLOCKER] tracked original safely placed "..chosen:entindex())
+                            end
+                        end
+                        local key = "[" .. string.upper(INTERACT) .. "]"
+                        showNoVRHint(player, german and ("Der Tank liegt auf dem Boden neben dir. Aufheben mit " .. key .. ".") or
+                            ("The tank is on the floor beside you. Pick it up with " .. key .. "."), 5)
+                        return
+                    end
+                    local useRay = {startpos=player:EyePosition(),endpos=scoutView(player,Vector(64,0,0)),
+                        ignore=player,mask=33636363}
+                    TraceLine(useRay)
+                    if aim and useRay.enthit == chosen then
+                        local alreadyReleased = player:Attribute_GetIntValue("use_released", 1) == 1
+                        SendToConsole("+use;useextra")
+                        if alreadyReleased then
+                            -- A short tap may end before the recovered body is
+                            -- ready. Pair the deferred press with its own release.
+                            player:SetThink(function() SendToConsole("-use;useextra_release") end,
+                                "AnkerGamesTrainLockerFinishTap", 0.12)
+                        end
+                    else
+                        local key = "[" .. string.upper(INTERACT) .. "]"
+                        showNoVRHint(player, german and ("Der Ersatztank ist frei. Aufheben mit " .. key .. ".") or
+                            ("The spare tank is free. Pick it up with " .. key .. "."), 4)
+                    end
+                end, "AnkerGamesTrainLockerNativeUse", 0.1)
+            end, "AnkerGamesTrainLockerSettle", 0.12)
+        end
+        chosen:SetContext("ag_train_spare_releasing", "1", openingSpare and 7 or 1)
+        chosen:Attribute_SetIntValue("ag_train_locker_spare", 1)
+        if not openingSpare then player:Attribute_SetIntValue("use_released", 0) end
+        if not chosen:GetMoveParent() then
+            placeReleasedTank()
+            return true
+        end
+
+        -- In saved lockers, attempting to move the tank in the same frame
+        -- can still hit the old attachment. Wait for the parent to clear.
+        if openingSpare then DoEntFireByInstanceHandle(chosen,"DisableMotion","",0,player,player) end
+        DoEntFireByInstanceHandle(chosen, "ClearParent", "", openingSpare and 0.1 or 0, player, player)
+        local retries = 0
+        player:SetThink(function()
+            if not IsValidEntity(chosen) then return end
+            if not chosen:GetMoveParent() then placeReleasedTank(); return end
+            if chosen:GetGraphParameter("bAwake") == true or not openLocker(chosen:GetMoveParent()) then
+                return
+            end
+            if retries >= 4 then stuck(); return end
+            retries = retries + 1
+            chosen:SetParent(nil, "")
+            return 0.05
+        end, "AnkerGamesTrainLockerWaitForDetach", openingSpare and 0.15 or 0.05)
+        return true
+    end
+
+    Convars:RegisterCommand("ankergames_train_native_locker_opened", function()
+        if GetMapName() ~= "a2_train_yard" then return end
+        local player = Entities:GetLocalPlayer()
+        local anchor = Entities:FindByName(nil, "console_tank_locker_2")
+        if not player or not anchor then return end
+        local id = tonumber(anchor:GetContext("ag_train_native_locker_spare") or "")
+        if not id then return end
+        anchor:SetContext("ag_train_native_locker_spare", "", 0)
+        local kind = "item_hlvr_combine_console_tank"
+        local spare = Entities:FindByClassname(nil, kind)
+        while spare and spare:entindex() ~= id do spare = Entities:FindByClassname(spare, kind) end
+        if not spare or spare:GetModelName() ~=
+            "models/props_combine/combine_consoles/combine_memory_tank_3.vmdl" then return end
+        anchor:Attribute_SetIntValue("ag_train_spare_pending_id",id)
+        spare:Attribute_SetIntValue("ag_train_wait_for_floor",1)
+        DoEntFireByInstanceHandle(spare,"DisablePickup","",0,player,player)
+        local de=GlobalSys:CommandLineCheck("-ankergames-german")
+        if showNoVRHint(player,de and "Tank wird gel\195\182st. Warte kurz." or
+            "Releasing the tank. Wait a moment.",5) and
+            GlobalSys:CommandLineCheck("-ankergames-log-locker") then
+            print("[AGLOCKER] showing release wait hint")
+        end
+        local remaining = 36
+        local dropSent = false
+        player:SetThink(function()
+            if not IsValidEntity(anchor) or not IsValidEntity(spare) or not IsValidEntity(player) or
+                player:GetHealth() <= 0 or GetMapName() ~= "a2_train_yard" or
+                VectorDistanceSq(player:EyePosition(),anchor:GetCenter()) > 96 * 96 then return end
+            if anchor:GetCycle() > 0.72 then
+                local parent = spare:GetMoveParent()
+                if (parent and parent ~= anchor) or spare:GetGraphParameter("bAwake") == true then return end
+                if spare:Attribute_GetIntValue("picked_up",0) == 0 then
+                    if GlobalSys:CommandLineCheck("-ankergames-log-locker") then
+                        print("[AGLOCKER] original available for recovery "..id)
+                    end
+                    releaseOpenTrainLockerTank(player, spare)
+                    return
+                end
+                -- Opening with E may also grab the stock spare before the door
+                -- clears. Release only this exact tank and wait for the real
+                -- drop handler. Never move a body still owned by the carry controller.
+                if not dropSent then
+                    dropSent = true
+                    if GlobalSys:CommandLineCheck("-ankergames-log-locker") then
+                        print("[AGLOCKER] opening grabbed the original; requesting native drop "..id)
+                    end
+                    DoEntFireByInstanceHandle(spare, "ForceDrop", "", 0, player, player)
+                end
+            end
+            remaining = remaining - 1
+            if remaining > 0 then return 0.07 end
+        end, "AnkerGamesNativeLockerOpening", 0.07)
+    end, "", 0)
+'''
+
+
+TRAIN_TANK_HOLD_MARKER = b'-- AnkerGames track native train tank pickup until native drop'
+
+
+def fix_train_tank_native_hold(content):
+    if TRAIN_TANK_HOLD_MARKER in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    anchor = (b'            if ent:GetClassname() == "item_hlvr_grenade_frag" or ent:GetClassname() == "item_hlvr_grenade_xen" or '
+              b'ent:GetClassname() == "item_hlvr_combine_console_tank" or ent:GetClassname() == "item_healthvial" then')
+    if content.count(anchor) != 1:
+        raise ValueError("the mod does not have the expected NoVR native tank pickup handler")
+    hook = br'''            -- AnkerGames track native train tank pickup until native drop
+            if GetMapName() == "a2_train_yard" and ent:GetClassname() == "item_hlvr_combine_console_tank" then
+                -- Native E may lift the stock spare before the locker fallback
+                -- runs. Identify this known tank by its exact model and locker
+                -- location as well as by an explicit locker recovery.
+                local originalLocker = Entities:FindByName(nil, "console_tank_locker_2")
+                if originalLocker and originalLocker:GetClassname() == "item_combine_tank_locker" and
+                    ent:GetModelName() == "models/props_combine/combine_consoles/combine_memory_tank_3.vmdl" and
+                    VectorDistanceSq(ent:GetCenter(), originalLocker:GetCenter()) <= 64 * 64 then
+                    ent:Attribute_SetIntValue("ag_train_locker_spare", 1)
+                end
+                -- Native desktop pickup can keep the tank's physical mass.
+                -- Do not clear the held state merely because it isn't 1.
+                ent:Attribute_SetIntValue("picked_up", 1)
+                SendToConsole("r_drawviewmodel 0")
+                player:SetThink(function()
+                    if IsValidEntity(ent) then
+                        if ent:Attribute_GetIntValue("picked_up", 0) == 0 then return end
+                        local parent = ent:GetMoveParent()
+                        if not parent or parent:GetClassname() ~= "item_hlvr_combine_console_rack" or
+                            ent:GetGraphParameter("bAwake") ~= true then return 0.12 end
+                        ent:Attribute_SetIntValue("picked_up", 0)
+                    end
+                    local hud = Convars:GetInt("hidehud")
+                    if hud ~= 96 and hud ~= 1 and hud ~= 67 then SendToConsole("r_drawviewmodel 1") end
+                end, "AnkerGamesTrainTankHeld", 0.12)
+'''.replace(b'\n', newline)
+    return content.replace(anchor, hook + anchor.replace(b'            if ', b'            elseif ', 1), 1)
+
+
+TRAIN_LOCKER_V13_SHA256 = "c12d37200e0b6b04743a28290a4dc749f5aec1d7ddaeb66ced01d9ba250e08fa"
+TRAIN_LOCKER_V12_SHA256 = "2a7be8edc6aad02c8cbe9f982618c7ec5a563ceb30d1a6da85f6ef35350e48a3"
+TRAIN_LOCKER_V11_SHA256 = "b28b2f0a9bf6df923a357d8e312bf8a9dc2671fe2d485519b82309867b4c174c"
+TRAIN_LOCKER_V10_SHA256 = "11b712c7b11f6e84c6d6c36d3904604e86af319f8ad21aa0001daa5b59b5cddb"
+TRAIN_LOCKER_V9_SHA256 = "54d8ed786cac098a93a7078855caf047a48e29b0c567a38689f74241b86741a2"
+TRAIN_LOCKER_V8_SHA256 = "c7e709c3c23202bfee5e363c310bc3e1082098c5fdc2c31808d6b86039951b61"
+TRAIN_LOCKER_V7_SHA256 = "6326f53ac3f2f3883260bb69a6ab2177adfe4231ef7d9a7c89fd81b56649bbd3"
+TRAIN_LOCKER_V6_SHA256 = "b79dd817919e34736829bf5d35e4f2fc3e71523d034280c2a33670f36358bcff"
+TRAIN_LOCKER_V4_SHA256 = "aa6d564cd76e66269ab97a53c8e62b243fee735d200299134fb2a80f74e64308"
+TRAIN_LOCKER_V3_SHA256 = "531fe745acb584b378864abcc568990d5c33286561d622c32e2143470d2c1a8b"
+TRAIN_LOCKER_V2_SHA256 = "9b996676a5829bee27fcef0139ee5338aaa676ab505c4d863e80baa9bda11c93"
+TRAIN_LOCKER_V1_SHA256 = "b6eede6269a1a41a23e27b00921323fe10921f252524cd67c3029049024bd6a2"
+
+
+def fix_train_locker_tank(content):
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    registration = b'    Convars:RegisterCommand("ankergames_collect_or_use", function()'
+    fallback = b'            maybeShowTrainTankHint(player)'
+    script = TRAIN_LOCKER_TANK_SCRIPT.replace(b'\n', newline)
+    carry_hook = b'        if interactWithGroundedTrainSpare(player) then return end'
+    collect_open = (registration + newline + b'        local player = Entities:GetLocalPlayer()' +
+                    newline + b'        if not player or player:GetHealth() <= 0 then return end')
+    if carry_hook not in content:
+        if content.count(collect_open) != 1:
+            raise ValueError("the train carry entry point did not match")
+        content = content.replace(collect_open, collect_open + newline + carry_hook, 1)
+    restore_marker = b'        -- AnkerGames resume the original train tank carrier'
+    if restore_marker in content and b'if ownedGroundedTrainSpare(t) and' not in content:
+        first=content.index(restore_marker)
+        end=content.index(b'        -- AnkerGames local locker trace',first)
+        content=content[:first]+content[end:]
+    if restore_marker not in content:
+        event = b"    player_spawn_ev = ListenToGameEvent('player_activate', function(info)"
+        if content.count(event) != 1:
+            raise ValueError("the train carry restore entry point did not match")
+        restore = [restore_marker,b'        if GetMapName()=="a2_train_yard" then',
+            b'            local pl=Entities:GetLocalPlayer()',
+            b'            local carried=Entities:FindByName(nil,originalTrainCarrier)',
+            b'            if pl then',
+            b'                for _, t in ipairs(Entities:FindAllByClassname("item_hlvr_combine_console_tank")) do',
+            b'                    if ownedGroundedTrainSpare(t) and t:GetGraphParameter("bAwake")~=true then',
+            b'                        DoEntFireByInstanceHandle(t,"DisablePickup","",0,pl,pl)',
+            b'                    end',
+            b'                end',
+            b'            end',
+            b'            local spare=carried and carried:GetChildren()[1]',
+            b'            if pl and spare and spare:Attribute_GetIntValue("ag_train_spare_grounded",0)==1 then',
+            b'                trackOriginalTrainCarry(pl,carried,spare)',
+            b'            end',b'        end']
+        content=content.replace(event,event+newline+newline.join(restore),1)
+    if TRAIN_LOCKER_TANK_MARKER in content:
+        if b'-- AnkerGames exclusive NoVR grab for the grounded original tank' in content:
+            return content
+        marker_line = b'    ' + TRAIN_LOCKER_TANK_MARKER
+        if content.count(marker_line) != 1 or content.count(registration) != 1:
+            raise ValueError("the installed train locker patch could not be identified")
+        start = content.index(marker_line)
+        stop = content.index(registration, start)
+        previous = content[start:stop].replace(b'\r\n', b'\n')
+        if hashlib.sha256(previous).hexdigest() not in (TRAIN_LOCKER_V1_SHA256, TRAIN_LOCKER_V2_SHA256, TRAIN_LOCKER_V3_SHA256, TRAIN_LOCKER_V4_SHA256, TRAIN_LOCKER_V6_SHA256, TRAIN_LOCKER_V7_SHA256, TRAIN_LOCKER_V8_SHA256, TRAIN_LOCKER_V9_SHA256, TRAIN_LOCKER_V10_SHA256, TRAIN_LOCKER_V11_SHA256, TRAIN_LOCKER_V12_SHA256, TRAIN_LOCKER_V13_SHA256):
+            raise ValueError("the installed train locker patch differs from the verified prior version")
+        return content[:start] + script.lstrip(b'\r\n') + newline + content[stop:]
+    if content.count(registration) != 1 or content.count(fallback) != 1:
+        raise ValueError("the mod does not have the expected NoVR train locker hook")
+    content = content.replace(registration, script + newline + registration, 1)
+    hook = (b'            armTrainRackForHeldSpare(player)' + newline +
+            b'            if releaseOpenTrainLockerTank(player) then return end')
+    return content.replace(fallback, hook + newline + fallback, 1)
+
+
+def fix_train_tank_hint(content):
+    if TRAIN_TANK_HINT_MARKER in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    registration = b'    Convars:RegisterCommand("ankergames_collect_or_use", function()'
+    fallback = b'            SendToConsole("+use;useextra")'
+    if content.count(registration) != 1 or content.count(fallback) != 1:
+        raise ValueError("the mod does not have the expected NoVR train tank hint hook")
+    content = content.replace(registration, TRAIN_TANK_HINT_SCRIPT.replace(b'\n', newline) + newline + registration, 1)
+    return content.replace(fallback, b'            maybeShowTrainTankHint(player)' + newline + fallback, 1)
+
+
 def fix_hand_attachment(content):
     """Allow player activation to finish while the first-person model is loading."""
     marker = b"-- AnkerGames deferred glove attachment"
@@ -1140,11 +2453,13 @@ def fix_tunnel_canister_carry(content):
 def fix_pocket_position(content):
     old = b'holdtime 0.11 x 0.162 y -0.030'
     previous = b'holdtime 0.11 x 0.034 y 0.70'
-    new = b'holdtime 0.11 x 0.030 y 0.72'
+    compact = b'holdtime 0.11 x 0.030 y 0.72'
+    new = b'holdtime 0.11 x 0.030 y 0.67'
     if new in content:
         return content
-    if content.count(previous) == 1:
-        return content.replace(previous, new)
+    for prior in (compact, previous):
+        if content.count(prior) == 1:
+            return content.replace(prior, new)
     if content.count(old) != 1:
         raise ValueError("unexpected NoVR pocket display position")
     return content.replace(old, new)
@@ -1218,7 +2533,7 @@ def fix_battery_pickup(content):
         if not WristPockets_PlayerHasFreePocketSlot(player) then
             local key = string.upper(DROP_ITEM)
             local interact = string.upper(INTERACT)
-            local message = "Pockets full. Aim at clear ground and drop an item [" .. key .. "].\nPick up the battery [" .. interact .. "]."
+            local message = "Pockets full.\nAim at clear ground and drop an item [" .. key .. "].\nPick up the battery [" .. interact .. "]."
             if GlobalSys:CommandLineCheck("-ankergames-german") then
                 message = "Taschen voll. Gegenstand auf freien Boden ablegen [" .. key .. "].\nBatterie aufnehmen [" .. interact .. "]."
             end
@@ -1306,18 +2621,26 @@ def fix_winch_bar(content):
     if disable_pickup not in content:
         content = content.replace(activation, activation + newline + disable_pickup, 1)
     call = b'        if interactWithTunnelWinch(player) then return end'
-    for previous in (b'        if releaseTunnelWinchBar(player) then return end', call):
-        content = content.replace(previous + newline, b'')
+    old_call = b'        if releaseTunnelWinchBar(player) then return end'
+    content = content.replace(old_call + newline, b'')
     block = WINCH_BAR_SCRIPT.replace(b'\n', newline)
     if marker in content or old_marker in content:
         start = content.index(marker if marker in content else old_marker)
-        updated = content[:start] + block.lstrip(b'\r\n') + newline + content[content.index(command, start):]
-        content = updated
+        # Later interaction helpers share this region ahead of the Use command.
+        # Replacing the whole region would erase them on every subsequent start.
+        end = content.index(command, start)
+        for marker in (DRAINAGE_BAR_MARKER, DRAINAGE_WHEEL_CARRY_MARKER):
+            following = content.find(b'    ' + marker, start, end)
+            if following != -1:
+                end = following
+        content = content[:start] + block.lstrip(b'\r\n') + newline + content[end:]
     else:
         start = content.index(command)
         content = (content[:start].rstrip(b'\r\n') + newline + newline +
                    block.lstrip(b'\r\n') + newline + content[start:])
-    return content.replace(collect, call + newline + collect, 1)
+    if content.count(call) == 1:
+        return content
+    return content.replace(call + newline, b'').replace(collect, call + newline + collect, 1)
 
 
 def fix_winch_glove_pull(content):
@@ -1345,7 +2668,13 @@ def fix_pocket_display(content):
         local german = GlobalSys:CommandLineCheck("-ankergames-german")
         local names = {
             HP = german and "Heilspritze" or "Health pen",
-            BA = german and "Batterie" or "Battery"
+            BA = german and "Batterie" or "Battery",
+            KC = german and "Schl\195\188sselkarte" or "Keycard",
+            GR = german and "Granate" or "Grenade",
+            XG = german and "Xen-Granate" or "Xen grenade",
+            HV = german and "Heilkapsel" or "Health vial",
+            RH = german and "Blitzhundherz" or "Reviver heart",
+            BO = german and "Flasche" or "Bottle"
         }
         if pocketSlot1Msg == "HP" and pocketSlot2Msg == "HP" then
             message = german and "2 Heilspritzen" or "2 health pens"
@@ -1354,7 +2683,7 @@ def fix_pocket_display(content):
             for _, item in ipairs({pocketSlot1Msg, pocketSlot2Msg}) do
                 if item ~= " " then table.insert(slots, names[item] or item) end
             end
-            message = table.concat(slots, " \194\183 ")
+            message = table.concat(slots, "\n")
             if message == "" then message = " " end
         end
     end
@@ -1417,50 +2746,93 @@ def fix_duplicate_resin_pickup_notice(content):
 ACTIVE_WEAPON_HUD_MARKER = b'-- AnkerGames desktop active weapon indicator'
 ACTIVE_WEAPON_HUD_SCRIPT = br'''
     -- AnkerGames desktop active weapon indicator
+    -- AnkerGames v18 controls and active weapon underline
     local function watchDesktopWeapon(player)
-        if not GlobalSys:CommandLineCheck("-ankergames-desktop-active-hud") then return end
+        local used = {}
+        for _, name in ipairs({
+            "PRIMARY_ATTACK", "SECONDARY_ATTACK", "TERTIARY_ATTACK", "GRENADE",
+            "RELOAD", "QUICK_SWAP", "MOVE_FORWARD", "MOVE_BACK", "MOVE_LEFT", "MOVE_RIGHT",
+            "JUMP", "CONSOLE", "CROUCH", "SPRINT", "INTERACT", "FLASHLIGHT", "COVER_MOUTH",
+            "QUICK_SAVE", "QUICK_LOAD", "MAIN_MENU", "PAUSE", "NOCLIP", "VIEWM_INSPECT",
+            "ZOOM", "USE_HEALTHPEN", "DROP_ITEM", "UNEQUIP_WEARABLE"
+        }) do
+            local binding = _G[name]
+            if type(binding) == "string" then used[string.upper(binding)] = true end
+        end
+        local shortcuts = {}
+        if not used.F8 then
+            SendToConsole("bind F8 \"sv_cheats 1;impulse 101\"")
+            shortcuts[#shortcuts + 1] = "[F8] Impulse 101"
+        end
         local german = GlobalSys:CommandLineCheck("-ankergames-german")
+        if not used.F7 then
+            SendToConsole("bind F7 \"sv_cheats 1;god\"")
+            shortcuts[#shortcuts + 1] = german and "[F7] Gottmodus" or "[F7] God mode"
+        end
+        local weaponOverlay = GlobalSys:CommandLineCheck("-ankergames-desktop-active-hud")
         local labels = {
-            {"/v_pistol", german and "Pistole" or "Pistol"},
-            {"/v_shotgun", german and "Schrotflinte" or "Shotgun"},
-            {"/v_smg1", german and "Schnellfeuer" or "Rapidfire"},
+            {"/v_pistol", german and "Pistole" or "Pistol", 0.884},
+            {"/v_shotgun", german and "Schrotflinte" or "Shotgun", 0.919},
+            {"/v_smg1", german and "Schnellfeuer" or "Rapidfire", 0.955},
         }
-        local panel, current
+        local function key(k) return "["..string.upper(k).."]" end
+        local controls = german and
+            (key(INTERACT).." Benutzen   "..key(RELOAD).." Nachladen\n"..
+             key(FLASHLIGHT).." Licht   "..key(USE_HEALTHPEN).." Heilen\n"..
+             key(QUICK_SAVE).." Speichern   "..key(QUICK_LOAD).." Laden") or
+            (key(INTERACT).." Interact   "..key(RELOAD).." Reload\n"..
+             key(FLASHLIGHT).." Light   "..key(USE_HEALTHPEN).." Heal\n"..
+             key(QUICK_SAVE).." Save   "..key(QUICK_LOAD).." Load")
+        if #shortcuts > 0 then controls = controls .. "\n" .. table.concat(shortcuts, "   ") end
+        local guide, label, underline, current
+        local function textPanel(name,channel,x,y,color,message)
+            local stale=Entities:FindByName(nil,name)
+            if stale then stale:Kill() end
+            return SpawnEntityFromTableSynchronous("game_text",{
+                targetname=name, spawnflags="1", channel=channel,x=x,y=y,
+                effect=0,color=color,fadein=0,fadeout=0,holdtime=0.35,message=message
+            })
+        end
         player:SetThink(function()
+            local hide=Convars:GetInt("hidehud")
+            if player:GetHealth()<=0 or math.floor(hide/4)%2==1 or math.floor(hide/32)%2==1 or
+                Convars:GetBool("vr_enable_fake_vr") then return 0.20 end
+            if not guide or not IsValidEntity(guide) then
+                guide=textPanel("ag_controls_guide",1,0.76,0.038,"150 155 160",controls)
+            end
+            if guide then DoEntFireByInstanceHandle(guide,"Display","",0,player,player) end
             local vm = Entities:FindByClassname(nil, "viewmodel")
             local model = vm and vm:GetModelName() or ""
             local selected
-            if player:GetHealth() > 0 and Convars:GetInt("hlvr_spectator_hud_size") > 0 then
+            if weaponOverlay and Convars:GetInt("hlvr_spectator_hud_size") > 0 then
                 for _, entry in ipairs(labels) do
-                    if string.find(model, entry[1], 1, true) then selected = entry[2]; break end
+                    if string.find(model, entry[1], 1, true) then selected = entry; break end
                 end
             end
-            if not selected then return 0.25 end
-            if not panel or not IsValidEntity(panel) then
-                panel = SpawnEntityFromTableSynchronous("game_text", {
-                    targetname = "ankergames_desktop_weapon_text", spawnflags = "1", channel = 3,
-                    x = 0.88, y = 0.831, effect = 0, color = "246 196 31",
-                    fadein = 0, fadeout = 0, holdtime = 0.60
-                })
-                current = nil
+            if not selected then return 0.20 end
+            if selected~=current or not label or not IsValidEntity(label) or not underline or not IsValidEntity(underline) then
+                label=textPanel("ankergames_desktop_weapon_text",3,0.880,0.832,"246 196 31",selected[2])
+                underline=textPanel("ag_active_weapon_tick",6,selected[3],0.805,"246 196 31","-")
+                current=selected
             end
-            if panel then
-                if current ~= selected then
-                    DoEntFireByInstanceHandle(panel, "SetText", selected, 0, player, player)
-                    current = selected
-                end
-                DoEntFireByInstanceHandle(panel, "Display", "", 0.02, player, player)
-            end
-            return 0.25
-        end, "WatchDesktopWeapon", 0.25)
+            if label then DoEntFireByInstanceHandle(label,"Display","",0,player,player) end
+            if underline then DoEntFireByInstanceHandle(underline,"Display","",0,player,player) end
+            return 0.20
+        end, "WatchDesktopWeapon", 0.20)
     end
 '''
 
 
 def fix_desktop_weapon_hud(content):
-    if ACTIVE_WEAPON_HUD_MARKER in content:
-        return content
     newline = b'\r\n' if b'\r\n' in content else b'\n'
+    if ACTIVE_WEAPON_HUD_MARKER in content:
+        if b'-- AnkerGames v18 controls and active weapon underline' in content:
+            return content
+        start = content.index(b'    ' + ACTIVE_WEAPON_HUD_MARKER)
+        stop = content.index(b'    ' + TRAIN_BAR_HINT_MARKER, start)
+        if b'local function watchDesktopWeapon(player)' not in content[start:stop]:
+            raise ValueError("the installed active weapon HUD could not be identified")
+        return content[:start] + ACTIVE_WEAPON_HUD_SCRIPT.strip(b'\r\n').replace(b'\n',newline) + newline + newline + content[stop:]
     anchor = b'    ' + TRAIN_BAR_HINT_MARKER
     setup = b'            WristPockets_CheckPocketItemsOnLoading(Entities:GetLocalPlayer(), loading_save_file)'
     if content.count(anchor) != 1 or content.count(setup) != 1:
@@ -1523,6 +2895,377 @@ def fix_impulse_101_loadout(content):
     return content.replace(anchor, anchor + recovery.replace(b"\n", newline), 1)
 
 
+
+def add_local_tank_trace(content):
+    marker = b"-- AnkerGames local locker trace"
+    if marker in content:
+        return content
+    anchor = b"    player_spawn_ev = ListenToGameEvent('player_activate', function(info)"
+    if content.count(anchor) != 1:
+        raise ValueError("the NoVR character activation hook could not be located")
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    block = br'''
+        -- AnkerGames local locker trace
+        if GetMapName() == "a2_train_yard" and GlobalSys:CommandLineCheck("-ankergames-log-locker") then
+            local subject = Entities:GetLocalPlayer()
+            if subject then
+                local previous, activeTicks, samples = {}, 0, 0
+                print("[AGLOCKER] observer ready")
+                subject:SetThink(function()
+                    if not IsValidEntity(subject) or GetMapName() ~= "a2_train_yard" then return end
+                    local main = Entities:FindByName(nil,"console_tank_locker_2")
+                    if not main or VectorDistanceSq(subject:EyePosition(),main:GetCenter()) > 180 * 180 then
+                        return 0.5
+                    end
+                    local function changed(key, value)
+                        if previous[key] ~= value then
+                            previous[key]=value
+                            if samples < 125 then samples=samples+1;print("[AGLOCKER] "..key.." "..value) end
+                        end
+                    end
+                    for i=1,5 do
+                        local name="console_tank_locker_"..i
+                        local locker=Entities:FindByName(nil,name)
+                        if locker then
+                            changed(name,string.format("cycle=%.1f",locker:GetCycle())..
+                                " native="..tostring(locker:GetContext("ag_train_native_locker_spare")))
+                        end
+                    end
+                    local kind="item_hlvr_combine_console_tank"
+                    local tank=Entities:FindByClassname(nil,kind)
+                    while tank do
+                        if string.find(tank:GetModelName(),"combine_memory_tank_3",1,true) then
+                            local at=tank:GetCenter()
+                            local parent=tank:GetMoveParent()
+                            changed("tank "..tank:entindex(),string.format("xyz=%.0f %.0f %.0f",at.x,at.y,at.z)..
+                                " parent="..(parent and parent:GetName() or "-")..
+                                " holding="..tank:Attribute_GetIntValue("picked_up",0)..
+                                " recovery="..tostring(tank:GetContext("ag_train_spare_releasing")))
+                        end
+                        tank=Entities:FindByClassname(tank,kind)
+                    end
+                    local vm=Entities:FindByClassname(nil,"viewmodel")
+                    changed("hud","model="..(vm and vm:GetModelName() or "-")..
+                        " overlay="..tostring(GlobalSys:CommandLineCheck("-ankergames-desktop-active-hud"))..
+                        " hidehud="..tostring(Convars:GetInt("hidehud")))
+                    activeTicks=activeTicks+1
+                    if activeTicks < 900 and samples < 125 then return 0.12 end
+                end,"AnkerGamesLocalTrainLockerTrace",0.15)
+            end
+        end
+'''
+    return content.replace(anchor, anchor + block.replace(b'\n', newline), 1)
+
+def fix_station_card_reader(content):
+    name = b"-- AnkerGames station card reader"
+    if name in content: return content
+    nl = b"\r\n" if b"\r\n" in content else b"\n"
+    command = b'Convars:RegisterCommand("wristpockets_dropitem", function()'
+    if content.count(command) != 1: raise ValueError("unexpected pocket command")
+    head, tail = content.split(command, 1)
+    def once(old,new):
+        nonlocal tail
+        old=old.replace(b"\n",nl)
+        if tail.count(old)!=1: raise ValueError("unexpected station pocket hook")
+        tail=tail.replace(old,new.replace(b"\n",nl),1)
+    old=b"        if pocketSlotId ~= 0 then"
+    once(old,br"""        local wantedCard, cardPosition = stationCardReader(player)
+        if wantedCard then
+            local match
+            for slot=1,2 do
+                local prefix="pocketslots_slot"..slot
+                if player:Attribute_GetIntValue(prefix,0)==4 and
+                    Storage:LoadString(prefix.."_objname")==wantedCard and
+                    Storage:LoadString(prefix.."_objmodel")=="models/props/misc/keycard_001.vmdl" then
+                    match=slot
+                    break
+                end
+            end
+            if not match then
+                StartSoundEventFromPosition("Keycard.Fail",player:EyePosition())
+                return
+            end
+            pocketSlotId=match
+        end
+""" + old)
+    old=b"            if traceTable.hit then -- TODO: under certain angle you still can drop item into wall"
+    once(old,b"            if cardPosition then\n                traceTable.pos=cardPosition\n            elseif"+old.lstrip()[2:])
+    old=b"                    -- special treatment for the materials of keycards in chapter 4"
+    once(old,b"                    if not IsValidEntity(ent) then return end\n"+old)
+    old=b'                DoEntFireByInstanceHandle(ent, "Use", "", 0, player, player) -- pickup quest item'
+    once(old,br"""                if not cardPosition then
+                    DoEntFireByInstanceHandle(ent, "Use", "", 0, player, player)
+                else
+                    print("[AGKEYCARD] Placed "..wantedCard.." at native sensor")
+                end""")
+    lua=br"""
+-- AnkerGames station card reader
+local function stationCardReader(player)
+    if GetMapName() ~= "a3_station_street" then return nil end
+    local eye=player:EyePosition()
+    local trace={startpos=eye,endpos=eye+RotatePosition(Vector(0,0,0),player:EyeAngles(),Vector(64,0,0)),
+        ignore=player,mask=33636363}
+    TraceLine(trace)
+    local reader=trace.enthit
+    if not trace.hit or not reader or reader:GetModelName()~="models/props/misc/keycard_reader_001.vmdl" then return nil end
+    local door=string.match(reader:GetName(),"^(control_door_[12])_lock_light$")
+    if not door then return nil end
+    local sensor=Entities:FindByName(nil,door.."_lock_trigger")
+    if not sensor or sensor:GetClassname()~="trigger_multiple" then return nil end
+    local position=sensor:GetOrigin()
+    if VectorDistanceSq(position,trace.pos)>24*24 then return nil end
+    return door.."_key_prop",position
+end
+
+"""
+    return head+lua.replace(b"\n",nl)+command+tail
+
+
+def fix_hotel_elevator_picture(content):
+    """Clear the picture and its backing at the Hotel elevator."""
+    newline = b"\r\n" if b"\r\n" in content else b"\n"
+    command = newline.join((
+        b'    Convars:RegisterCommand("ankergames_collect_or_use", function()',
+        b"        local player = Entities:GetLocalPlayer()",
+        b"        if not player or player:GetHealth() <= 0 then return end",
+    ))
+    call = newline + b"        if clearHotelElevatorPicture(player) then return end"
+    if content.count(command) != 1:
+        raise ValueError("the NoVR interaction command could not be located")
+
+    helper = b'''    -- AnkerGames Hotel elevator picture and backing
+    local hotelPictureModel = "models/props/interior_deco/interior_picture_medium_landscape_002a_break.vmdl"
+    local hotelBackingModel = "models/props/interior_deco/interior_picture_medium_landscape_002a_break/back_10.vmdl"
+
+    local function clearHotelElevatorPicture(player)
+        if GetMapName() ~= "a3_hotel_lobby_basement" then return false end
+
+        local panel = Entities:FindByName(nil, "electrical_panel_2_door")
+        if not IsValidEntity(panel) then return false end
+
+        local target = scoutTrace(player, 72).enthit
+        if not IsValidEntity(target) then return false end
+
+        local function isBacking(entity)
+            return entity:GetClassname() == "prop_physics" and
+                entity:GetModelName() == hotelBackingModel and
+                VectorDistanceSq(entity:GetCenter(), panel:GetOrigin()) < 72 * 72
+        end
+
+        if isBacking(target) then
+            DoEntFireByInstanceHandle(target, "Kill", "", 0, player, player)
+            return true
+        end
+
+        if target:GetName() ~= "hidden_panel_painting_prop" or
+            target:GetClassname() ~= "prop_physics" or target:GetModelName() ~= hotelPictureModel then
+            return false
+        end
+
+        DoEntFireByInstanceHandle(target, "Break", "", 0, player, player)
+        player:SetThink(function()
+            if not IsValidEntity(panel) then return end
+            -- Break creates a full-size wooden back in addition to the visual shards.
+            for _, entity in ipairs(Entities:FindAllByClassnameWithin("prop_physics", panel:GetOrigin(), 72)) do
+                if isBacking(entity) then
+                    DoEntFireByInstanceHandle(entity, "Kill", "", 0, player, player)
+                end
+            end
+        end, "AnkerGamesClearHotelElevatorBacking", 0.12)
+        return true
+    end
+
+'''.replace(b"\n", newline)
+
+    command_start = content.index(command)
+    previous = b"    local function clearHotelElevatorPicture(player)"
+    marker = b"    -- AnkerGames Hotel elevator picture and backing"
+    helper_start = command_start
+    for anchor in (marker, previous):
+        start = content.find(anchor)
+        if start != -1 and start < command_start:
+            helper_start = start
+            break
+    guard_end = command_start + len(command)
+    tail = content[guard_end:]
+    if tail.startswith(call):
+        tail = tail[len(call):]
+    quest_pickup = content.find(b"    -- AnkerGames pocket items without a native grip",
+                                helper_start, command_start)
+    interaction_helpers = content[quest_pickup:command_start] if quest_pickup != -1 else b""
+    return content[:helper_start] + helper + interaction_helpers + command + call + tail
+
+
+def fix_quest_pocket_grip(content):
+    """Resolve Xen grenades and Reviver hearts before native E can grab."""
+    marker = b"    -- AnkerGames pocket items without a native grip"
+    newline = b"\r\n" if b"\r\n" in content else b"\n"
+    command = b'    Convars:RegisterCommand("ankergames_collect_or_use", function()'
+    fallback = b"        if collectLooseBattery(player, findBatteryInReach(player)) then return end"
+    call = b"        if AnkerGamesTryQuestPocketPickup(player, scoutTrace(player, 72).enthit) then return end"
+    if any(content.count(part) != 1 for part in (command, fallback)):
+        raise ValueError("the NoVR pocket interaction hooks could not be located")
+
+    # Older helpers inserted another call each time the Hotel block removed
+    # the pickup helper. Rebuild that single hook for existing installations.
+    content = content.replace(newline + call, b"")
+    content = content.replace(fallback, fallback + newline + call, 1)
+    if marker in content:
+        return (content.replace(
+            b"Pockets full. Aim at clear ground and drop an item [",
+            br"Pockets full.\nAim at clear ground and drop an item [",
+        ).replace(
+            b"Taschen voll. Auf freien Boden zielen und mit [",
+            br"Taschen voll.\nAuf freien Boden zielen und mit [",
+        ))
+
+    lua = br'''    -- AnkerGames pocket items without a native grip
+    function AnkerGamesTryQuestPocketPickup(player, target)
+        if not IsValidEntity(target) then return false end
+
+        local class = target:GetClassname()
+        if class == "prop_dynamic" then
+            local model = target:GetModelName() or ""
+            if string.find(model, "models/hands/alyx_hand_", 1, true) == 1 then
+                target = target:GetMoveParent()
+                if not IsValidEntity(target) then return false end
+                class = target:GetClassname()
+            end
+        end
+        if class ~= "item_hlvr_grenade_xen" and class ~= "prop_reviver_heart" then
+            return false
+        end
+        if target:Attribute_GetIntValue("no_pick_up", 0) ~= 0 then return false end
+
+        local full = not WristPockets_PlayerHasFreePocketSlot(player)
+        if full then
+            local key = string.upper(DROP_ITEM)
+            local message = "Pockets full.\nAim at clear ground and drop an item [" .. key .. "]."
+            if GlobalSys:CommandLineCheck("-ankergames-german") then
+                message = "Taschen voll.\nAuf freien Boden zielen und mit [" .. key .. "] einen Gegenstand ablegen."
+            end
+            showNoVRHint(player, message, 4, 0.57)
+        end
+        if target:Attribute_GetIntValue("picked_up", 0) ~= 0 then
+            -- Let the native drop handler clear the grip before another pickup.
+            DoEntFireByInstanceHandle(target, "ForceDrop", "", 0, player, player)
+            return true
+        end
+        if full then return true end
+        if target:GetMoveParent() then return false end
+
+        DoEntFireByInstanceHandle(target, "RunScriptFile", "useextra", 0, player, player)
+        return true
+    end
+
+'''.replace(b"\n", newline)
+
+    return content.replace(command, lua + command, 1)
+
+
+def fix_quest_pocket_gloves(content):
+    """Pocket the pulled item before the gravity glove requests a native grip."""
+    marker = b"            -- AnkerGames pocket a pulled quest item without native Use"
+    if marker in content:
+        return content
+    newline = b"\r\n" if b"\r\n" in content else b"\n"
+    anchor = b"        if vlua.find(ents, thisEntity) then"
+    if content.count(anchor) != 1:
+        raise ValueError("the NoVR gravity glove arrival hook could not be located")
+    block = newline.join((
+        marker,
+        b"            if AnkerGamesTryQuestPocketPickup and AnkerGamesTryQuestPocketPickup(player, thisEntity) then",
+        b"                return nil",
+        b"            end",
+    ))
+    return content.replace(anchor, anchor + newline + block, 1)
+
+
+def fix_hotel_heart_socket(content):
+    """Place the Hotel basement heart inside the map's own socket sensor."""
+    marker = b"-- AnkerGames Hotel basement heart socket"
+    if marker in content:
+        return content
+    newline = b"\r\n" if b"\r\n" in content else b"\n"
+    command = b'Convars:RegisterCommand("wristpockets_dropitem", function()'
+    player = b"    local player = Entities:GetLocalPlayer()"
+    anchor = command + newline + player
+    if content.count(anchor) != 1:
+        raise ValueError("the NoVR pocket drop hook could not be located")
+
+    lua = br'''-- AnkerGames Hotel basement heart socket
+local pendingHotelHeart
+local function tryHotelHeartSocket(player)
+    if GetMapName() ~= "a3_hotel_lobby_basement" then return false end
+    if IsValidEntity(pendingHotelHeart) then return true end
+    local slot
+    for index = 1, 2 do
+        if player:Attribute_GetIntValue("pocketslots_slot" .. index, 0) == 6 then
+            slot = "pocketslots_slot" .. index
+            break
+        end
+    end
+    if not slot then return false end
+
+    local post = Entities:FindByName(nil, "12_3451_mesh_power_unit")
+    local seat = Entities:FindByName(nil, "12_3451_powerunit_teleport_point_reviver")
+    if not post or not seat then return false end
+    local eye = player:EyePosition()
+    local position = seat:GetOrigin()
+    if VectorDistanceSq(eye, position) > 64 * 64 then return false end
+    local trace = {
+        startpos = eye,
+        endpos = eye + RotatePosition(Vector(0, 0, 0), player:EyeAngles(), Vector(64, 0, 0)),
+        ignore = player, mask = 33636363
+    }
+    TraceLine(trace)
+    if trace.enthit ~= post then return false end
+
+    if not post:GetGraphParameter("bPlayerNear") or post:GetGraphParameter("bGrabReviver") then
+        StartSoundEventFromPosition("PlayerTeleport.Fail", eye)
+        return true
+    end
+
+    -- Native Use would pick the heart up again. Let the proximity sensor
+    -- deliver the actual heart as activator to the stock insertion relay.
+    local angle = seat:GetAngles()
+    local heart = SpawnEntityFromTableSynchronous("prop_reviver_heart", {
+        targetname = Storage:LoadString(slot .. "_objname"),
+        model = Storage:LoadString(slot .. "_objmodel"),
+        origin = string.format("%f %f %f", position.x, position.y, position.z),
+        angles = string.format("%f %f %f", angle.x, angle.y, angle.z)
+    })
+    if not IsValidEntity(heart) then return true end
+    heart:Attribute_SetIntValue("no_pick_up", 1)
+    pendingHotelHeart = heart
+    local checks = 0
+    player:SetThink(function()
+        if IsValidEntity(heart) and IsValidEntity(post) and heart:GetMoveParent() == post then
+            player:Attribute_SetIntValue(slot, 0)
+            Storage:SaveString(slot .. "_objname", "")
+            Storage:SaveString(slot .. "_objmodel", "")
+            Storage:SaveString(slot .. "_materialgrouphash", "")
+            Storage:SaveBoolean(slot .. "_keepacrossmaps", false)
+            Storage:SaveBoolean(slot .. "_keepiteminstance", false)
+            pendingHotelHeart = nil
+            print("[WristPockets] Heart seated in the Hotel basement socket.")
+            return
+        end
+        checks = checks + 1
+        if checks < 10 then return 0.05 end
+        if IsValidEntity(heart) then heart:Kill() end
+        pendingHotelHeart = nil
+        StartSoundEventFromPosition("PlayerTeleport.Fail", eye)
+    end, "WatchHotelHeartInsertion", 0.05)
+    return true
+end
+
+'''.replace(b"\n", newline)
+
+    call = b"    if tryHotelHeartSocket(player) then return end"
+    return content.replace(anchor, lua + anchor + newline + call, 1)
+
+
 def fix_scripts(game):
     script = game / "hlvr/scripts/vscripts/novr.lua"
     content = script.read_bytes()
@@ -1538,6 +3281,7 @@ def fix_scripts(game):
         patched = fix_quarantine_window_hint(patched)
         patched = fix_quarantine_multitool(patched)
         patched = fix_supply_pickup(patched)
+        patched = fix_loose_supply_reach(patched)
         patched = fix_train_bar_hint(patched)
         patched = fix_health_station_hint(patched)
         patched = fix_drainage_wheel_hints(patched)
@@ -1551,28 +3295,173 @@ def fix_scripts(game):
         patched = fix_winch_bar(patched)
         patched = fix_drainage_gate_bar(patched)
         patched = fix_drainage_wheel_carry(patched)
+        patched = fix_both_drainage_wheels(patched)
+        patched = fix_drainage_wheel_drop(patched)
+        patched = fix_drainage_barnacle_wheel(patched)
+        patched = fix_train_battery_interact(patched)
+        patched = fix_train_tank_hint(patched)
+        patched = fix_train_desk_brake(fix_train_reload_controls(fix_train_locker_tank(patched)))
+        patched = fix_train_tank_native_hold(patched)
+        patched = add_local_tank_trace(patched)
         patched = fix_multitool_attack_release(patched)
         patched = fix_impulse_101_loadout(patched)
         patched = fix_desktop_weapon_hud(patched)
+        patched = fix_hotel_elevator_picture(patched)
+        patched = fix_quest_pocket_grip(patched)
     except ValueError as error:
         raise ValueError(f"{script}: {error}") from error
     pockets = script.with_name("wristpockets.lua")
     pocket_content = pockets.read_bytes()
-    pocket_patch = fix_pocket_position(fix_pocket_display(pocket_content))
+    pocket_patch = fix_station_card_reader(fix_train_battery_wristpockets(fix_pocket_position(fix_pocket_display(pocket_content))))
+    pocket_patch = fix_hotel_heart_socket(pocket_patch)
     gloves = script.with_name("gravity_gloves.lua")
     glove_content = gloves.read_bytes()
     glove_patch = fix_winch_glove_pull(fix_mask_pull(glove_content))
+    glove_patch = fix_quest_pocket_gloves(glove_patch)
     drop = script.with_name("drop_object.lua")
     drop_content = drop.read_bytes()
     drop_patch = fix_drop_viewmodel(drop_content)
     use = script.with_name("useextra.lua")
     if use.is_file():
         use_content = use.read_bytes()
-        write_script_if_changed(use, use_content, fix_duplicate_resin_pickup_notice(use_content))
+        use_patch = fix_first_health_pen_pickup(fix_duplicate_resin_pickup_notice(use_content))
+        write_script_if_changed(use, use_content, guard_native_train_locker_pickup(fix_native_train_locker_open(use_patch)))
     write_script_if_changed(drop, drop_content, drop_patch)
     write_script_if_changed(gloves, glove_content, glove_patch)
     write_script_if_changed(pockets, pocket_content, pocket_patch)
     write_script_if_changed(script, content, patched)
+
+
+def fix_train_desk_brake(content):
+    mark = b"-- AnkerGames train desk brake physical grip"
+    if mark in content:
+        return content
+    nl = b'\r\n' if b'\r\n' in content else b'\n'
+    entry = b'    Convars:RegisterCommand("ankergames_collect_or_use", function()'
+    hook = b'        if interactWithGroundedTrainSpare(player) then return end'
+    if content.count(entry) != 1 or content.count(hook) != 1:
+        raise ValueError("the train desk brake interaction hook could not be located")
+    block = br'''
+    -- AnkerGames train desk brake physical grip
+    local function pullTrainDeskBrake(player)
+        if GetMapName() ~= "a2_train_yard" then return false end
+        local handle=Entities:FindByName(nil,"combine_console_handle")
+        local body=Entities:FindByName(nil,"combine_console_lever")
+        local plug=Entities:FindByName(nil,"5325_3947_console_hacking_plug")
+        if not handle or not body or not plug or
+            handle:GetClassname()~="prop_physics_override" or
+            handle:GetModelName()~="models/props_combine/combine_consoles/lever_main_slide.vmdl" or
+            handle:GetMoveParent()~=body or body:GetSequence()~="lever_deploy" or
+            plug:Attribute_GetIntValue("used",0)~=1 then return false end
+        local sight=scoutTrace(player,76)
+        local at=handle:GetCenter()
+        if VectorDistanceSq(at,sight.startpos)>72*72 then return false end
+        if sight.enthit~=handle then
+            local delta=at-sight.startpos
+            local direction=(sight.endpos-sight.startpos):Normalized()
+            local depth=delta.x*direction.x+delta.y*direction.y+delta.z*direction.z
+            if depth<=0 or depth>72 or VectorDistanceSq(delta,direction*depth)>12*12 or
+                (sight.hit and depth>(sight.pos-sight.startpos):Length()+10) then return false end
+            local vis={startpos=sight.startpos,endpos=at,ignore=player,mask=33636363}
+            TraceLine(vis)
+            if vis.startsolid or (vis.hit and vis.enthit~=handle and vis.enthit~=body) then return false end
+        end
+        if handle:GetContext("ag_train_brake_pull")=="1" then return true end
+        handle:SetContext("ag_train_brake_pull","1",2)
+        -- The map connects this specific grab output to detaching the grip
+        -- and its own brake-failure sequence. Do not trigger the next quest step.
+        handle:FireOutput("OnPhysGunPickup",player,handle,nil,0)
+        if GlobalSys:CommandLineCheck("-ankergames-log-locker") then
+            print("[AGLOCKER] train desk brake normal E forwarded to native grip")
+        end
+        return true
+    end
+
+'''.lstrip(b'\r\n').replace(b'\n',nl)
+    content=content.replace(entry,block+entry,1)
+    return content.replace(hook,hook+nl+b'        if pullTrainDeskBrake(player) then return end',1)
+
+
+def fix_train_reload_controls(content):
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    mouse_mark = b'                -- AnkerGames restore Train Yard mouse after hiding reload menu'
+    if mouse_mark not in content:
+        at = b'                SendToConsole("gameui_allowescape;gameui_preventescapetoshow;gameui_hide")'
+        if content.count(at)!=1:
+            raise ValueError("the NoVR reload menu could not be located")
+        patch = newline.join((mouse_mark,
+            b'                if GetMapName()=="a2_train_yard" and loading_save_file and',
+            b'                    not Convars:GetBool("vr_enable_fake_vr") then',
+            b'                    SendToConsole("mouse_disableinput 0")',
+            b'                end'))
+        content = content.replace(at,at+newline+patch,1)
+    guard_mark = b'        -- AnkerGames suppress closed locker native pickup after entity restore'
+    if guard_mark not in content:
+        at = b'        SendToConsole("mouse_pitchyaw_sensitivity " .. MOUSE_SENSITIVITY)'
+        if content.count(at)!=1:
+            raise ValueError("the NoVR restore input hook could not be located")
+        patch = newline.join((guard_mark,
+            b'        if GetMapName()=="a2_train_yard" then',
+            b'            local pl=Entities:GetLocalPlayer()',
+            b'            if pl then',
+            b'                blockNativeGrabInClosedTrainLocker(pl)',
+            b'                pl:SetThink(function() blockNativeGrabInClosedTrainLocker(pl) end,',
+            b'                    "AnkerGamesTrainRestoredLockerPickupGuard",0.15)',
+            b'            end',b'        end'))
+        content = content.replace(at,patch+newline+at,1)
+    return content
+
+
+def guard_native_train_locker_pickup(content):
+    mark = b'        -- AnkerGames do not re-enable the closed original train tank'
+    if mark in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    start=content.index(b'        -- AnkerGames match native train locker opening')
+    end=content.index(b'if class == "item_healthcharger_reservoir"',start)
+    body=content[start:end]
+    pickup=b'                DoEntFireByInstanceHandle(ent, "EnablePickup", "", 0, nil, nil)'
+    if body.count(pickup)!=1:
+        raise ValueError("the native locker pickup toggle could not be located")
+    body=body.replace(pickup,newline.join((mark,
+        b'                if not (map=="a2_train_yard" and',
+        b'                    (ent:Attribute_GetIntValue("ag_train_wait_for_floor",0)==1 or',
+        b'                     (ent:GetMoveParent():GetName()=="console_tank_locker_2" and',
+        b'                      ent:GetModelName()=="models/props_combine/combine_consoles/combine_memory_tank_3.vmdl"))) then',
+        pickup,
+        b'                end')),1)
+    return content[:start]+body+content[end:]
+
+
+def fix_native_train_locker_open(content):
+    marker = b"-- AnkerGames match native train locker opening"
+    if marker in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    anchor = newline.join((
+        b'if class == "item_combine_tank_locker" then',
+        b'    if thisEntity:GetCycle() <= 0.5 then',
+    ))
+    if content.count(anchor) != 1:
+        raise ValueError("the NoVR native tank locker opening could not be located")
+    body = newline.join((
+        b'        ' + marker,
+        b'        if map == "a2_train_yard" and name == "console_tank_locker_2" then',
+        b'            local spare',
+        b'            for _, child in ipairs(thisEntity:GetChildren()) do',
+        b'                if child:GetClassname() == "item_hlvr_combine_console_tank" and child:GetModelName() ==',
+        b'                    "models/props_combine/combine_consoles/combine_memory_tank_3.vmdl" then',
+        b'                    if spare then spare = nil; break end',
+        b'                    spare = child',
+        b'                end',
+        b'            end',
+        b'            if spare then',
+        b'                thisEntity:SetContext("ag_train_native_locker_spare", tostring(spare:entindex()), 3)',
+        b'                SendToConsole("ankergames_train_native_locker_opened")',
+        b'            end',
+        b'        end',
+    ))
+    return content.replace(anchor, anchor + newline + body, 1)
 
 
 def write_script_if_changed(script, content, patched):
@@ -1961,6 +3850,9 @@ def spectator_ammo_command(game, command, scratch):
 
 
 def launch_with_novr_fixes(game, command):
+    command = [*command, "-ankergames-log-locker"]
+    if "-condebug" not in command:
+        command.append("-condebug")
     modules = game / "hlvr/bin/win64"
     fixes = (
         ("weapon origins", modules / "server.dll", WEAPON_SERVER_HASH, WEAPON_ORIGIN_PATCHES),

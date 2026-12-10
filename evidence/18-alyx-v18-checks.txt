@@ -1,0 +1,28 @@
+Alyx Linux v18 candidate, 2026-12-10
+Base: wrapper origin/main bd7eb9f (published Alyx Linux v17).
+Starter checks: 11 tests, shell syntax, diff check.
+Lua checked on both the Steam Deck branch sources and the existing mod
+scripts. Updating repeatedly leaves one Hotel quest-pickup hook.
+Launch: private KWin display, separate D-Bus, bwrap overlays for game
+and prefix, UMU/Proton. The private starter bypassed its binary process
+patch step. Hotel underground save and fresh a1_intro_world both loaded.
+The original saves were untouched.
+
+Controls: confirmed bindings E (+useextra), F7 (sv_cheats 1;god), and
+F8 (sv_cheats 1;impulse 101). Executed the bound command strings using
+the console. With god mode off, hurtme 10 reduced health from 100 to
+90. After toggling it on, another hurtme 10 left health at 90. The
+impulse command on the fresh intro map produced weapon_pistol,
+weapon_shotgun, and weapon_ar2. Physical F7/F8 were not verified.
+HUD: the screenshot shows the German key guide, a two-line health
+pen/grenade pocket display, and an underline under the rapidfire icon at
+1366 x 768. Also saw the Lua underline and label move to the pistol after
+switching. The screenshot run used r_drawvgui 1 and did not mount the
+normal runtime spectator style patch.
+
+Upstream HLA-NoVR main: fafb85b35a3b7ef0718dbd4dfa124a76c0f20f0b.
+PRs 318 through 329 each merged individually in a local merge-tree
+check, and checked Lua/Python sources compiled. The examined heads had
+no review or check results. Pairwise merge conflicts were:
+320/321, 320/323, 320/329, 321/323, 321/329, 323/329, and 324/325.
+#327 uses an optional Proton wrapper, documented separately in that PR.

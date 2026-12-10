@@ -226,6 +226,22 @@ automatisch an.
 - Beim Zielen auf eine Heilstation in Reichweite den nächsten Schritt
   anzeigen.
 
+### NoVR-Tasten und Hotelkeller in v18
+
+Mit **E** benutzt du weiterhin Gegenstände. **F8** führt `impulse 101` für
+alle Waffen und Munition aus. **F7** schaltet den Gottmodus ein oder aus.
+Beide Kürzel aktivieren beim Drücken die Konsolen-Cheats für die laufende
+Spielsitzung. Der Starter zeigt die Kürzel oben rechts in der Tastenhilfe
+an. Wenn F7 oder F8 bereits in der NoVR-Datei `bindings.lua` belegt ist,
+bleibt diese Belegung erhalten.
+
+Ziel am Hotelfahrstuhl auf das Bild und drück **E**, um Bild und Rückwand
+wegzuräumen. Am Sicherungskasten spielst du das ursprüngliche Stromrätsel.
+Heb im Keller das Blitzhundherz mit **E** auf. Geh mit dem Herz in der
+Tasche vor den Sockel, ziel darauf und drück **X**. Sind beide Taschen voll,
+ziel zuerst auf freien Boden und mach mit **X** einen Platz frei.
+[Hotel-Testprotokoll](../../../evidence/17-half-life-alyx-hotel-heart-socket.txt)
+
 ![Alyx-Hauptmenü nach dem Start in NoVR über AnkerGames](../../../assets/half-life-alyx-novr-menu-launcher.jpg)
 
 <details>

@@ -213,6 +213,21 @@ The starter applies these HLA-NoVR fixes automatically when you choose
 - Restore the icons in the NoVR weapon selector.
 - Show the next action when you aim at a nearby health station.
 
+### NoVR controls and the Hotel basement in v18
+
+**E** still interacts. **F8** runs `impulse 101` for the all-weapons and
+ammo loadout. **F7** toggles god mode. Either shortcut enables console
+cheats for the current game session when pressed. The starter shows the
+shortcuts in the upper-right controls guide. If F7 or F8 is already
+used in NoVR’s `bindings.lua`, that binding keeps its key.
+
+At the Hotel elevator, aim at the picture and press **E** to clear the
+picture and backing. The electrical panel still uses the original puzzle.
+In the basement, pick up the Reviver heart with **E**. With the heart in a
+pocket, approach the front of the power unit, aim at it, and press **X**. If
+both pockets are full, aim at clear floor and free a slot with **X** before
+picking up the heart. [Hotel test log](../../../evidence/17-half-life-alyx-hotel-heart-socket.txt)
+
 ![Alyx main menu after starting NoVR through AnkerGames](../../../assets/half-life-alyx-novr-menu-launcher.jpg)
 
 <details>

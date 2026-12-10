@@ -1,0 +1,28 @@
+Hotel basement, insert the Reviver heart, 2026-12-10
+Launch: private KWin display and separate D-Bus instance, bwrap overlays
+for game and prefix, private UMU/Proton run. The same starter applied the
+candidate Lua. Its binary runtime patch step was bypassed in the test
+copy. The installed starter was checked separately in dry-run.
+Map load: copy-on-write quicksave restored in a3_hotel_lobby_basement.
+The test used a spawned heart of the stock class and model. The real NoVR
+pickup put it in slot 2. A test teleport placed the player in front of the
+socket. The X bind resolves to wristpockets_dropitem. The test dispatched
+that command through the game's console. Synthetic X input in this
+isolated window did not register reliably.
+The real map sensor attached the heart and played the normal door-opening
+sequence. Two consecutive commands spawned exactly one heart and left the
+other pocket item intact. Normal forward movement, without noclip or a
+teleport through the door, went from y=-1182 to beyond y=-1060.
+bind [player 0]: "x" = "wristpockets_dropitem"
+QA_HOTEL eye=Vector 00000000012AC3E0 [1156.000000 -1201.000000 -31.968857] aim=qa_hotel_heart hit=Vector 000000000123E100 [1152.675293 -1158.755615 -48.235085] door=close_idle cycle=0 near=true grab=false slots=1/6 heart=Vector 000000000123E098 [1151.716675 -1156.932495 -49.147144] parent=none
+Found 1 matches.
+QA_HOTEL eye=Vector 0000000001254E60 [1156.000000 -1201.000000 -31.968857] aim=qa_hotel_heart hit=Vector 000000000123F970 [1152.709961 -1159.196533 -48.065338] door=open cycle=1 near=true grab=true slots=1/0 heart=Vector 000000000123F908 [1152.051758 -1156.691162 -48.649895] parent=12_3451_mesh_power_unit
+setpos 1208.000000 -1182.000000 -31.968872;setang 0.000000 90.000000 0.000000
+setpos 1208.000000 -1060.362305 -31.968872;setang 0.000000 90.000000 0.000000
+QA_TICKS 11.800000190735 pos=Vector 000000000124EF88 [1208.000000 -1057.110474 -95.968872] eye=Vector 000000000124F030 [1208.000000 -1057.110474 -31.968872] health=100
+12/10 11:28:17 [VScript] [WristPockets] Heart seated in the Hotel basement socket.
+
+Player confirmation, normal AnkerGames Start without VR:
+The player killed the Reviver, freed a slot when prompted, picked up the
+original heart, used X at the socket, and reported that it worked and
+they continued playing.

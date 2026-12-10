@@ -1,0 +1,27 @@
+Half-Life: Alyx NoVR quest pocket pickup, 2026-12-10
+Launch: isolated KWin and D-Bus, bwrap mount and network namespaces,
+Proton/UMU. Direct UMU in the private starter skipped its process-patching
+launch stage. The first isolated run with that stage did not reach the map.
+Map load: Hotel basement from a copied quicksave. Physical E through XTEST
+on the private display. Both test entities used the stock class and model.
+Full (slots 1/1): entity stayed in the world with picked=0 and no children.
+One slot free: Xen grenade filled slot 2 with item 7 and heart with item 6.
+The plant-detachment path and recovery of a previously stuck hand were not
+confirmed. Stock X targeted the lower socket and spent slot 6, but the heart
+remained outside the socket. Native insertion was not confirmed.
+Installed helper matches the one tested. Installed starter dry run selects
+that helper in German NoVR mode. Full AnkerGames Play launch not retested.
+Repository: 10 launcher tests passed, both patched Lua sources parsed, and
+git diff --check passed.
+12/10 10:55:11 [Client] Map: "a3_hotel_lobby_basement"
+12/10 10:55:39 [VScript] QA_POCKET slots=1/1 exists=true picked=0 children= targeted=qa_pocket_item center=Vector 00000000011B59F0 [973.998108 -1180.971680 138.028198]
+12/10 10:55:40 [VScript] QA_POCKET slots=1/1 exists=true picked=0 children= targeted=qa_pocket_item center=Vector 00000000011FE330 [973.998108 -1180.971680 138.028198]
+12/10 10:55:42 [VScript] QA_POCKET slots=1/7 exists=false picked=nil children= targeted= center=nil
+12/10 10:56:30 [VScript] QA_POCKET slots=1/1 exists=true picked=0 children= targeted=qa_pocket_item center=Vector 0000000001222948 [988.000000 -1177.000000 200.531235]
+12/10 10:56:31 [VScript] QA_POCKET slots=1/1 exists=true picked=0 children= targeted=qa_pocket_item center=Vector 00000000012B1078 [988.000000 -1177.000000 200.531235]
+12/10 10:56:33 [VScript] QA_POCKET slots=1/6 exists=false picked=nil children= targeted=nil center=nil
+12/10 10:56:56 [VScript] QA_POCKET slots=1/6 exists=false picked=nil children= targeted=12_3451_mesh_power_unit center=nil
+12/10 10:57:06 [VScript] [WristPockets] Player has dropped item (Type 6) from slot #2.
+12/10 11:00:17 [VScript] QA_POCKET slots=1/6 exists=false picked=nil children= targeted=12_3451_mesh_power_unit center=nil
+12/10 11:00:18 [VScript] [WristPockets] Tried to insert item.
+12/10 11:00:18 [VScript] [WristPockets] Player has dropped item (Type 6) from slot #2.
