@@ -26,3 +26,23 @@ check, and checked Lua/Python sources compiled. The examined heads had
 no review or check results. Pairwise merge conflicts were:
 320/321, 320/323, 320/329, 321/323, 321/329, 323/329, and 324/325.
 #327 uses an optional Proton wrapper, documented separately in that PR.
+
+Release verification
+The full v18 launcher ran in an isolated UMU/Proton session with its
+binary patch phase enabled. It reported the spectator overlay, weapon
+origins, empty-weapon switching/selection, and gameplay HUD patches.
+The NoVR startup map and copied Hotel underground save both loaded.
+The full HUD screenshot shows a single ammo panel, the control guide,
+and the underline. E, X, F7 and F8 bindings were read from the loaded
+game. The synthetic function-key attempts did not register reliably.
+The starter and helper scripts used for this run were byte-identical
+to the release scripts.
+
+NoVR integration
+#320 and #325 moved their separate prompt helpers. #331 preserves the
+shared Use fallback when it is present. #333 combines #321, #323 and
+#329 into one dispatcher. The resolved versions, #318–319, #322, #324,
+#326–328 and #330–332 built one combined Git tree with no merge
+conflicts. The changed Lua files and the Python wrapper compiled.
+Eight Lua cases verified the dispatcher’s priority and fallback.
+The exact upstream combination still needs gameplay review.

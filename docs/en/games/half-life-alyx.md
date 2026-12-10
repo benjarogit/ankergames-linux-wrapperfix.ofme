@@ -123,7 +123,7 @@ You need an AnkerGames installation of Alyx, `python3`, `curl`, and
 `kdialog` or `zenity` for the dialogs. The Steam fix
 needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
-1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v17/alyx-linux-fix.zip) and extract it.
+1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v18/alyx-linux-fix.zip) and extract it.
    The ZIP contains only the five setup scripts. Open the extracted folder
    containing `scripts/`.
 2. Close AnkerGames completely so the launcher does not overwrite its
@@ -168,7 +168,7 @@ against the checksum from GitHub and reports the result. If you decline or
 GitHub is unavailable, you can start the game with the installed version.
 
 If you use the AnkerGames AppImage and **Play** stops before the language
-dialog, install v17 manually. Use the same steps if you already use an older
+dialog, install v18 manually. Use the same steps if you already use an older
 version. Close AnkerGames, extract the package in [step 1](#shared-setup), and run
 `sh scripts/prepare-half-life-alyx-launcher.sh --starter` once from it.
 v16 keeps the AppImage's bundled libraries out of the system dialog tools,

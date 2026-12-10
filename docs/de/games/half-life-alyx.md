@@ -129,7 +129,7 @@ Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
 Steam-Fix brauchst du `7z` oder `bsdtar`. Wenn du NoVR installieren willst,
 brauchst du `bsdtar` aus libarchive.
 
-1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v17/alyx-linux-fix.zip) herunter und entpacke es.
+1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v18/alyx-linux-fix.zip) herunter und entpacke es.
    Das Paket enthält nur die fünf Installationsskripte. Öffne den entpackten
    Ordner, in dem `scripts/` liegt.
 2. Beende AnkerGames vollständig, damit der Launcher seine Konfiguration beim
@@ -175,7 +175,7 @@ meldet das Ergebnis. Wenn du ablehnst oder GitHub gerade unerreichbar ist,
 kannst du mit der installierten Version starten.
 
 Wenn du das AnkerGames-AppImage nutzt und **Play** vor dem Sprachdialog
-abbricht, installiere v17 manuell. Das gilt auch, wenn du eine ältere Version
+abbricht, installiere v18 manuell. Das gilt auch, wenn du eine ältere Version
 nutzt. Beende AnkerGames, entpacke das Paket aus
 [Schritt 1](#gemeinsame-einrichtung) und führe daraus einmal
 `sh scripts/prepare-half-life-alyx-launcher.sh --starter` aus. v16 hält die
