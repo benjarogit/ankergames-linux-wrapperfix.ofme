@@ -1,0 +1,10 @@
+2026-12-15  AnkerGames NoVR local candidate, unreleased
+Starter suite: 20 tests passed. Managed settings suite: 12 tests passed.
+Exported launcher UI on Xvfb: canceled and confirmed W reassignment from
+Forward to Crouch. Displaced action displayed as unbound. Settings were
+submitted to a stub on Play only.
+User report, normal launch: game started, saved game loaded, changed
+bindings worked. E entered the parking garage station, J exited it.
+The Vault screenshot shows PGUP/PGDN volume hints. Volume changes and
+E to exit were not confirmed by that report. The separate parking QA
+request was withdrawn before it started to avoid interfering with play.

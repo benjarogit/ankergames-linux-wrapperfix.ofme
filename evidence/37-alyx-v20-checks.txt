@@ -1,0 +1,33 @@
+Alyx Linux v20, 2026-12-15
+Wrapper base 495330e8d72858877f25238e4d1eb5aaa3fb2b6c (v18).
+Godot 4.4.1 launcher source benjarogit/HLA-NoVR-Launcher f5c01cdbf29149fe1be10e1f803a4c927351f8e0.
+The binary in the full package matches the launcher used by the player.
+NoVR integration build 0a328d1. The standard installer uses upstream steam_deck (0d29fc0 when checked).
+The launcher package contains the setup scripts, settings helper and UI, not the game or mod.
+
+Package checks
+- Installed each ZIP via prepare-half-life-alyx-launcher.sh --starter in a temporary data/config root.
+  Mocked the process check for a dummy library only. Verified the wrapper preference.
+- Ran v18 install_fix_update against the exact five-file v20 archive with a local download stub.
+  Compared all extracted files to source. No network or interactive update prompt in this test.
+- Applied each installed helper three times to disposable Lua trees from steam_deck and the
+  separately built fork adapter. Last two applications matched. Lua 5.1 syntax passed.
+- Shell syntax passed. 20 starter and 12 managed settings tests passed.
+- Simulated native menu F10, Pause, credits relay, HUD, pockets, door handles and tower gates.
+- Dry runs of both packaged starters covered VR and NoVR flags using a dummy executable.
+  They did not launch the game, load a map or exercise a headset.
+
+Gameplay observations on the pre-package local build
+- Player used the launcher, changed keys, completed the Water Tower transition,
+  exited the mounted interaction and opened the inverted bedroom door.
+- Original session log on December 15 shows a5_vault restored from quick and a5_ending loaded.
+  The player confirmed that energy returned. An independent replay is pending.
+- Following the pause and credits change, a5_ending loaded, credits spawned at 18:30:29,
+  startup loaded at 18:32:03 and the engine shut down at 18:32:31.
+  These events do not prove which key was pressed or that the credits were shortened.
+- F10 is a keyboard fallback for the default main menu. The native Quit button was not rebuilt.
+  Physical F10, pause/resume, credits skip and a full game run of the final ZIP remain unverified.
+  No Windows VM run is claimed.
+f10768d27b039af047cf1c11000079c21fc915bdae9a2ae774905eaa09a63e02  alyx-linux-fix.zip
+13bf3ca4e43aa10090ee04630093e9256c5ebef51f1708fc824f322d62bfedcf  alyx-linux-launcher.zip
+977cca3cc5441fab3fc88f31cac8a3bd00d99f73fb1975f451ebf811237d9ee6  launcher-source.zip

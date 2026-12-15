@@ -1,0 +1,64 @@
+Half-Life: Alyx NoVR Hotel control room, 2026-12-10
+Map: a3_hotel_interior_rooftop
+The stock weapon pickup and emptied magazine tray advance the map counter.
+The authentic map relay releases both props and removes the blocking brush.
+The previous NoVR pickup skipped the weapon output.
+
+Test setup: private KWin and D-Bus, Proton with copy-on-write game and prefix.
+Launch and rooftop map load verified separately. Commands bound to E and
+movement ran from the console at the encounter, without user saves.
+The concurrent private run reached the map then encountered an NVIDIA
+memory allocation error. The successful private run followed closure of the normal game.
+
+Saved-state recovery was staged by removing the map weapon without its
+pickup output. The blocker stayed in place while a magazine remained. After
+picking up that magazine, using the empty crate restored the map relay.
+The player already had a rapidfire weapon in the integrated run.
+
+old-ammo-present
+QA_ROOF player=Vector [2295.000000 -2491.000000 400.031250] eye=Vector [2295.000000 -2491.000000 464.031250] aim=controlroom_guncrate position=Vector [2295.541992 -2535.587891 438.137695]
+QA_ROOF func_brush controlroom_table_blockbrush Vector [2296.003906 -2557.015381 448.000000]
+QA_ROOF prop_physics controlroom_table Vector [2295.500244 -2536.000000 416.640808]
+QA_ROOF item_hlvr_clip_rapidfire controlroom_smg_clips Vector [2299.778564 -2539.227051 438.986816]
+QA_ROOF prop_physics controlroom_guncrate Vector [2294.987793 -2534.146484 437.631714]
+QA_ROOF player=Vector [2295.000000 -2491.000000 400.031250] eye=Vector [2295.000000 -2491.000000 464.031250] aim=controlroom_guncrate position=Vector [2295.541992 -2535.587891 438.137695]
+QA_ROOF func_brush controlroom_table_blockbrush Vector [2296.003906 -2557.015381 448.000000]
+QA_ROOF prop_physics controlroom_table Vector [2295.500244 -2536.000000 416.640808]
+QA_ROOF item_hlvr_clip_rapidfire controlroom_smg_clips Vector [2299.778564 -2539.227051 438.986816]
+QA_ROOF prop_physics controlroom_guncrate Vector [2294.987793 -2534.146484 437.631714]
+old-before-recovery
+QA_ROOF player=Vector [2295.000000 -2491.000000 400.031250] eye=Vector [2295.000000 -2491.000000 464.031250] aim=controlroom_guncrate position=Vector [2299.940674 -2540.862061 438.137695]
+QA_ROOF func_brush controlroom_table_blockbrush Vector [2296.003906 -2557.015381 448.000000]
+QA_ROOF prop_physics controlroom_table Vector [2295.500244 -2536.000000 416.640808]
+QA_ROOF prop_physics controlroom_guncrate Vector [2294.987793 -2534.146484 437.631714]
+old-after-recovery
+QA_ROOF player=Vector [2295.000000 -2491.000000 400.031250] eye=Vector [2295.000000 -2491.000000 464.031250] aim=controlroom_guncrate position=Vector [2299.813721 -2539.581787 438.802521]
+QA_ROOF prop_physics controlroom_table Vector [2295.446045 -2535.959961 417.151794]
+QA_ROOF prop_physics controlroom_guncrate Vector [2294.867188 -2534.149902 438.086914]
+integrated-unlock
+QA_ROOF player=Vector [2295.000000 -2491.000000 400.031250] eye=Vector [2295.000000 -2491.000000 464.031250] aim=controlroom_guncrate position=Vector [2295.532471 -2534.800293 438.595154]
+QA_ROOF prop_physics controlroom_table Vector [2295.458252 -2535.941650 417.150696]
+QA_ROOF prop_physics controlroom_guncrate Vector [2296.557373 -2529.321289 437.899750]
+integrated-shove
+QA_ROOF player=Vector [2295.000000 -2491.000000 400.031250] eye=Vector [2295.000000 -2491.000000 464.031250] aim=nil position=Vector [2295.840820 -2560.176758 423.858215]
+QA_ROOF prop_physics controlroom_table Vector [2295.895996 -2594.703369 416.508240]
+integrated-walk
+QA_ROOF player=Vector [2295.004150 -2553.544922 401.031189] eye=Vector [2295.004150 -2553.544922 465.031189] aim=nil position=Vector [2295.004150 -2633.544922 465.031189]
+QA_ROOF prop_physics controlroom_table Vector [2295.896729 -2594.803711 416.435669]
+integrated-cross
+QA_ROOF player=Vector [2295.014404 -2618.484619 400.031250] eye=Vector [2295.014404 -2618.484619 464.031250] aim=nil position=Vector [2295.014404 -2698.484619 464.031250]
+
+Fresh map without the weapon in inventory, before and after the bound use action:
+Searching for entities with class/target name containing substring: 'weapon_ar2'
+Found 0 matches.
+QA_ROOF player=Vector [2295.000000 -2491.000000 400.031250] eye=Vector [2295.000000 -2491.000000 464.031250] aim=rapidfiregun1 position=Vector [2295.484375 -2530.853760 440.886963]
+QA_ROOF func_brush controlroom_table_blockbrush Vector [2296.003906 -2557.015381 448.000000]
+QA_ROOF item_hlvr_weapon_rapidfire rapidfiregun1 Vector [2295.499268 -2532.077148 440.176514]
+Searching for entities with class/target name containing substring: 'weapon_ar2'
+   'weapon_ar2' : '' (entindex 1102)
+Found 1 matches.
+Searching for entities with class/target name containing substring: 'controlroom_table_blockbrush'
+Found 0 matches.
+
+Private game screenshot matched the reported doorway and displayed [L] Noclip.
+The normal starter helper was updated locally and compared to the tested checkout.

@@ -1,0 +1,7 @@
+Alyx NoVR: two Water Tower gates, local V19 / AnkerGames first, 2026-12-14 CET.
+The user confirmed the launcher and the first gate on the desktop, then reported a second gate beyond it.
+Exact second save 17:34:18 CET SHA256 7ccee61d145bca15048132a340ad9afd4e70fd77da015a350d5fbf8d3c4f9a43.
+On the private game copy, the first gate was already open (-90 yaw); the visible second gate was procedural_door_name_0 at (3020,6082,128), yaw +45, the same physics class and grille model as gate 4.
+Baseline: E left the second gate at +45; directly addressed native Use opened it to -90. Candidate: one E opened it to -90 with the shared native retry, with no diagnostic direct Use. The patch only retries these two measured gates when directly seen and still shut; no Unlock, teleport, change to collision or bypass of the level.
+19 wrapper tests and nine gate-selector Lua 5.1 checks passed (both target doors, other maps/models/origins, locked name, not visible, already open and in-flight native movement).
+Activated only the gate change for the next NoVR start, helper SHA 1634ec01f432c30b67f978ab4095ff613161f4a8ee9025c662b2a1000363e873. Rollback copy kept; no user save edits, game force-close, commit, push or release. First gate real-game proof for the previous helper is in evidence/29, retained by selector checks in this revision.

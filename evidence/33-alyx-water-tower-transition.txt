@@ -1,0 +1,67 @@
+2026-12-15 CET. AnkerGames NoVR helper candidate, no deployment.
+Helper SHA256 249beda0b62a9b01e4963cfe2080d04f765055a4cd5b62db9525f5ddd8ff7a98
+Original quick.sav before/after e333eb9e1c20d9227c28d1794fa94a7c874c0cc56c224858f422343a946d56d4
+Local logs in HLANoVR/evidence/water-tower-parking-crash-20261214/transition-run{2..7}
+qa-slot alyx runtime, private D-Bus/KWin, disposable game, home and prefix overlays.
+German helper preparation and --launch-novr under Proton, virtual display, no GUI Play click.
+Loaded copy from startup. QA moved the player to the authored trigger instead of walking
+the route. No forced ChangeLevel, direct destination map, inventory grant or health edits.
+Run 2 with fake VR true failed. Run 3 experimental client guard not verified active,
+same client.dll +0x46f0e9 access violation. No client guard included. Two separate
+entity snapshots map the faulting handle index (1749 or 2342) to lift_button_box_cable_target.
+Run 4 removing the named effect and target on change_level_activated passed.
+Run 5 obsolete harness assertion before launch. Run 6 stalled restoring tower, before
+the trigger, serializedentity.h assertion observed, cause unknown. Harness timed out.
+Run 7 integrated class/name/map checks in existing callback, original GUI command retained.
+20 starter tests pass. Relevant game log follows. QA_MOVED follows +forward/-forward.
+RIG_CONFIG columns include fake VR, health, pocket 1 and 2. Health 100 -> 20 by first
+parking sample, cause unconfirmed. Both pocket IDs and all four player-owned classes
+matched before, after and on reload. Exact reserve counts and all quest flags not measured.
+12/15 06:16:38 [Server] SV:  Spawn Server: a4_c17_water_tower
+12/15 06:17:01 [VScript] RIG_CONFIG	false	100	1	0	unavailable	prop_hmd_avatar:hmd_avatar
+12/15 06:17:01 [VScript] RIG_ENTITY	weapon_pistol:	models/weapons/pistol/w_pistol.vmdl	localplayer	localplayer	unavailable
+12/15 06:17:01 [VScript] RIG_ENTITY	weapon_shotgun:	models/weapons/vr_shotgun/vr_shotgun.vmdl	localplayer	localplayer	unavailable
+12/15 06:17:01 [VScript] RIG_ENTITY	weapon_physcannon:	models/weapons/gravitygun/w_physics.vmdl	localplayer	localplayer	unavailable
+12/15 06:17:01 [VScript] RIG_ENTITY	weapon_ar2:	models/weapons/vr_irifle/vr_irifle.vmdl	localplayer	localplayer	unavailable
+12/15 06:17:03 [Server] Changelevel a4_c17_parking_garage landmark_antlions_to_strider
+12/15 06:17:05 [Server] SV:  Spawn Server: a4_c17_parking_garage: [landmark_antlions_to_strider]
+12/15 06:17:34 [VScript] GATE4_TARGET_READY	Vector 00000000011FE4E0 [-957.993774 -842.000000 905.534790]
+12/15 06:17:34 [VScript] RIG_CONFIG	false	20	1	0	unavailable	prop_hmd_avatar:hmd_avatar
+12/15 06:17:34 [VScript] RIG_ENTITY	weapon_pistol:	models/weapons/pistol/w_pistol.vmdl	localplayer	localplayer	unavailable
+12/15 06:17:34 [VScript] RIG_ENTITY	weapon_shotgun:	models/weapons/vr_shotgun/vr_shotgun.vmdl	localplayer	localplayer	unavailable
+12/15 06:17:34 [VScript] RIG_ENTITY	weapon_physcannon:	models/weapons/gravitygun/w_physics.vmdl	localplayer	localplayer	unavailable
+12/15 06:17:34 [VScript] RIG_ENTITY	weapon_ar2:	models/weapons/vr_irifle/vr_irifle.vmdl	localplayer	localplayer	unavailable
+12/15 06:17:40 [HostStateManager] CHostStateMgr::QueueNewRequest( Restoring Save (qa_park_check), 5 )
+12/15 06:17:43 [Server] SV:  Spawn Server: a4_c17_parking_garage
+12/15 06:17:58 [HostStateManager] Restoring Save (qa_park_check)
+12/15 06:18:09 [VScript] GATE4_TARGET_READY	Vector 0000000001210860 [-957.987549 -842.000000 905.533813]
+12/15 06:18:09 [VScript] RIG_CONFIG	false	20	1	0	unavailable	prop_hmd_avatar:hmd_avatar
+12/15 06:18:09 [VScript] RIG_ENTITY	weapon_pistol:	models/weapons/pistol/w_pistol.vmdl	localplayer	localplayer	unavailable
+12/15 06:18:09 [VScript] RIG_ENTITY	weapon_shotgun:	models/weapons/vr_shotgun/vr_shotgun.vmdl	localplayer	localplayer	unavailable
+12/15 06:18:09 [VScript] RIG_ENTITY	weapon_physcannon:	models/weapons/gravitygun/w_physics.vmdl	localplayer	localplayer	unavailable
+12/15 06:18:09 [VScript] RIG_ENTITY	weapon_ar2:	models/weapons/vr_irifle/vr_irifle.vmdl	localplayer	localplayer	unavailable
+12/15 06:18:09 [VScript] QA_RELOAD_READY	Vector 0000000001293250 [-957.987549 -842.000000 905.533813]
+12/15 06:18:10 [VScript] QA_MOVED	Vector 00000000012D4140 [-964.537842 -831.205872 906.040039]
+QA_CHILD_EXIT=0
+
+Follow-up on 2026-12-15. Installed only the Water Tower change in the local
+AnkerGames helper (e0d7f4dbec09b069a9f818473808f04ad537748751d2a1879eaed0256b3cee8c).
+The starter dry run selected this helper, mode novr, lang german, save novr:quick.sav.
+sh -n, generated Lua syntax and repeat application passed.
+Health resolved from the shipped a4_c17_parking_garage.vpk, default_ents.vents_c.
+Read-only KV3 output connection in the map (string IDs 141,144,145,146):
+OnMapSpawn -> [PR#]player_proxy_intro -> SetPlayerHealth -> 20.
+This is an absolute scripted value, not evidence of 80 damage from the fix.
+No health override added.
+Run 8 crashed during tower restore, before changelevel. Run 9 above the trigger timed out without a transition. Run 10 used a byte-identical copy of the installed helper and positioned the player inside the map trigger. Private Proton run, not full manual traversal.
+12/15 06:52:49 [VScript] QA_HEALTH	a4_c17_water_tower	100	Vector 00000000011D9318 [2399.231689 5154.147949 929.626343]
+12/15 06:52:54 [VScript] RIG_CONFIG	false	100	1	0	unavailable	prop_hmd_avatar:hmd_avatar
+12/15 06:52:54 [VScript] QA_LEAVE	100	Vector 00000000012F0518 [-204.000000 4924.000000 -140.000000]
+12/15 06:52:57 [Server] Changelevel a4_c17_parking_garage landmark_antlions_to_strider
+12/15 06:53:15 [VScript] QA_HEALTH	a4_c17_parking_garage	20	Vector 000000000130A3E0 [-958.000000 -842.000000 910.000000]
+12/15 06:53:23 [VScript] RIG_CONFIG	false	20	1	0	unavailable	prop_hmd_avatar:hmd_avatar
+12/15 06:53:47 [VScript] QA_HEALTH	a4_c17_parking_garage	20	Vector 00000000012AA3F0 [-957.993774 -842.000000 905.534790]
+12/15 06:53:54 [VScript] RIG_CONFIG	false	20	1	0	unavailable	prop_hmd_avatar:hmd_avatar
+12/15 06:53:54 [VScript] QA_RELOAD_READY	Vector 0000000001292490 [-957.987549 -842.000000 905.533813]
+12/15 06:53:54 [VScript] QA_MOVED	Vector 00000000012D4050 [-964.537842 -831.205872 906.040039]
+QA_CHILD_EXIT=0

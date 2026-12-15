@@ -52,6 +52,7 @@ WEAPON_ICON_GLYPHS = {
     b"weapon_smg1": b"e",
 }
 HUD_PACK_FILES = {
+    (b"scripts", b"weapon_manifest", b"txt"),
     (b"resource", b"clientscheme", b"res"),
     (b"scripts", b"hudlayout", b"res"),
     *((b"scripts", name, b"txt") for name in WEAPON_ICON_GLYPHS),
@@ -2454,10 +2455,11 @@ def fix_pocket_position(content):
     old = b'holdtime 0.11 x 0.162 y -0.030'
     previous = b'holdtime 0.11 x 0.034 y 0.70'
     compact = b'holdtime 0.11 x 0.030 y 0.72'
-    new = b'holdtime 0.11 x 0.030 y 0.67'
+    prior_v18 = b'holdtime 0.11 x 0.030 y 0.67'
+    new = b'holdtime 0.11 x 0.030 y 0.715'
     if new in content:
         return content
-    for prior in (compact, previous):
+    for prior in (prior_v18, compact, previous):
         if content.count(prior) == 1:
             return content.replace(prior, new)
     if content.count(old) != 1:
@@ -2517,6 +2519,36 @@ def fix_battery_pickup(content):
         end
     end
 
+    local function showFullBatteryPocketHint(player)
+        local key = string.upper(DROP_ITEM)
+        local interact = string.upper(INTERACT)
+        local message = "Pockets full.\nAim at clear ground and drop an item [" .. key .. "].\nPick up the battery [" .. interact .. "]."
+        if GlobalSys:CommandLineCheck("-ankergames-german") then
+            message = "Taschen voll. Gegenstand auf freien Boden ablegen [" .. key .. "].\nBatterie aufnehmen [" .. interact .. "]."
+        end
+        showNoVRHint(player, message, 4, 0.57)
+    end
+
+    -- AnkerGames reject a glove pull before moving a loose battery.
+    function AnkerGamesBlockFullBatteryPull(player, target)
+        if not IsValidEntity(target) or target:GetClassname() ~= "item_hlvr_prop_battery" or
+            target:GetMoveParent() or target:Attribute_GetIntValue("no_pick_up", 0) ~= 0 or
+            string.find(target:GetModelName(), "hologram", 1, true) or
+            WristPockets_PlayerHasFreePocketSlot(player) then return false end
+        showFullBatteryPocketHint(player)
+        return true
+    end
+
+    function AnkerGamesShowBottlePocketHint(player)
+        if GetMapName() ~= "a3_distillery" then return end
+        local key = string.upper(DROP_ITEM)
+        local message = "Bottle stored. Aim at a clear spot and take it out [" .. key .. "]."
+        if GlobalSys:CommandLineCheck("-ankergames-german") then
+            message = "Flasche eingesteckt. Auf eine freie Stelle zielen und mit [" .. key .. "] herausholen."
+        end
+        showNoVRHint(player, message, 4, 0.57)
+    end
+
     local function collectLooseBattery(player, target)
         if not target or target:GetClassname() ~= "item_hlvr_prop_battery" or
             target:GetMoveParent() or target:Attribute_GetIntValue("no_pick_up", 0) ~= 0 or
@@ -2531,13 +2563,7 @@ def fix_battery_pickup(content):
                 string.find(model, "combine_battery_large", 1, true) then return false end
         end
         if not WristPockets_PlayerHasFreePocketSlot(player) then
-            local key = string.upper(DROP_ITEM)
-            local interact = string.upper(INTERACT)
-            local message = "Pockets full.\nAim at clear ground and drop an item [" .. key .. "].\nPick up the battery [" .. interact .. "]."
-            if GlobalSys:CommandLineCheck("-ankergames-german") then
-                message = "Taschen voll. Gegenstand auf freien Boden ablegen [" .. key .. "].\nBatterie aufnehmen [" .. interact .. "]."
-            end
-            showNoVRHint(player, message, 4, 0.57)
+            showFullBatteryPocketHint(player)
         else
             target:StopThink("GrabItem")
             WristPockets_PickUpValuableItem(player, target)
@@ -2746,7 +2772,9 @@ def fix_duplicate_resin_pickup_notice(content):
 ACTIVE_WEAPON_HUD_MARKER = b'-- AnkerGames desktop active weapon indicator'
 ACTIVE_WEAPON_HUD_SCRIPT = br'''
     -- AnkerGames desktop active weapon indicator
-    -- AnkerGames v18 controls and active weapon underline
+    -- AnkerGames desktop HUD with mode feedback
+    -- AnkerGames configurable cheat shortcuts
+    -- AnkerGames managed key transfers v4
     local function watchDesktopWeapon(player)
         local used = {}
         for _, name in ipairs({
@@ -2757,18 +2785,70 @@ ACTIVE_WEAPON_HUD_SCRIPT = br'''
             "ZOOM", "USE_HEALTHPEN", "DROP_ITEM", "UNEQUIP_WEARABLE"
         }) do
             local binding = _G[name]
-            if type(binding) == "string" then used[string.upper(binding)] = true end
+            if type(binding) == "string" and _G["ANKER_DISABLED_" .. name] ~= "1" then
+                used[string.upper(binding)] = true
+            end
         end
         local shortcuts = {}
-        if not used.F8 then
-            SendToConsole("bind F8 \"sv_cheats 1;impulse 101\"")
-            shortcuts[#shortcuts + 1] = "[F8] Impulse 101"
-        end
         local german = GlobalSys:CommandLineCheck("-ankergames-german")
-        if not used.F7 then
-            SendToConsole("bind F7 \"sv_cheats 1;god\"")
-            shortcuts[#shortcuts + 1] = german and "[F7] Gottmodus" or "[F7] God mode"
+        local function configuredShortcut(value, default)
+            if type(value) ~= "string" then return default end
+            value = string.upper(value)
+            if string.match(value, "^[A-Z0-9]+$") and #value <= 10 then return value end
+            return default
         end
+        local function shortcut(preferred, legacy, command, label)
+            local shown
+            for _, key in ipairs({preferred, legacy}) do
+                if not used[key] then
+                    SendToConsole("bind " .. key .. " \"" .. command .. "\"")
+                    used[key] = true
+                    shown = shown or key
+                end
+            end
+            if shown then shortcuts[#shortcuts + 1] = "[" .. shown .. "] " .. label end
+        end
+        local godLabel = german and "Gottmodus" or "God mode"
+        local godNoticeUntil = 0
+        local godNotice
+        Convars:RegisterCommand("ankergames_toggle_god", function()
+            if not IsValidEntity(player) or player:GetHealth() <= 0 then return end
+            local turnOn = player:Attribute_GetIntValue("ag_hotkey_god", 0) == 0
+            SendToConsole(turnOn and "sv_cheats 1;god 1" or "sv_cheats 1;god 0")
+            player:Attribute_SetIntValue("ag_hotkey_god", turnOn and 1 or 0)
+            godNotice = godLabel .. ": " .. (german and (turnOn and "An" or "Aus") or
+                (turnOn and "On" or "Off"))
+            godNoticeUntil = Time() + 3
+        end, "", 0)
+        if ANKER_DISABLED_ANKER_IMPULSE_101 ~= "1" then
+            shortcut(configuredShortcut(ANKER_IMPULSE_101, "I"), "F8", "sv_cheats 1;impulse 101", "Impulse 101")
+        elseif not used["F8"] then
+            SendToConsole("unbind F8")
+        end
+        if ANKER_DISABLED_ANKER_GOD_MODE ~= "1" then
+            shortcut(configuredShortcut(ANKER_GOD_MODE, "O"), "F7", "ankergames_toggle_god", godLabel)
+        elseif not used["F7"] then
+            SendToConsole("unbind F7")
+        end
+        local volumeKeys = {}
+        local function volumeAction(name, fallback, command, delta, label)
+            if _G["ANKER_DISABLED_"..name] == "1" then return end
+            local k = configuredShortcut(_G[name], fallback)
+            if used[k] then return end
+            used[k] = true
+            Convars:RegisterCommand(command, function()
+                local current = Convars:GetFloat("volume")
+                if not current then return end
+                local value = math.max(0, math.min(100, math.floor(current * 100 + 0.5) + delta))
+                SendToConsole("volume "..tostring(value/100))
+                godNotice = (german and "Lautst" .. string.char(195,164) .. "rke" or "Volume") .. ": "..value.."%"
+                godNoticeUntil = Time() + 2
+            end, "", 0)
+            SendToConsole("bind "..k.." "..command)
+            volumeKeys[#volumeKeys+1] = "["..k.."] "..label
+        end
+        volumeAction("ANKER_VOLUME_UP","PGUP","ag_volume_up",5,german and "Lauter" or "Louder")
+        volumeAction("ANKER_VOLUME_DOWN","PGDN","ag_volume_down",-5,german and "Leiser" or "Quieter")
         local weaponOverlay = GlobalSys:CommandLineCheck("-ankergames-desktop-active-hud")
         local labels = {
             {"/v_pistol", german and "Pistole" or "Pistol", 0.884},
@@ -2776,15 +2856,27 @@ ACTIVE_WEAPON_HUD_SCRIPT = br'''
             {"/v_smg1", german and "Schnellfeuer" or "Rapidfire", 0.955},
         }
         local function key(k) return "["..string.upper(k).."]" end
-        local controls = german and
-            (key(INTERACT).." Benutzen   "..key(RELOAD).." Nachladen\n"..
-             key(FLASHLIGHT).." Licht   "..key(USE_HEALTHPEN).." Heilen\n"..
-             key(QUICK_SAVE).." Speichern   "..key(QUICK_LOAD).." Laden") or
-            (key(INTERACT).." Interact   "..key(RELOAD).." Reload\n"..
-             key(FLASHLIGHT).." Light   "..key(USE_HEALTHPEN).." Heal\n"..
-             key(QUICK_SAVE).." Save   "..key(QUICK_LOAD).." Load")
-        if #shortcuts > 0 then controls = controls .. "\n" .. table.concat(shortcuts, "   ") end
-        local guide, label, underline, current
+        local rows = {}
+        local function row(first, left, second, right)
+            local labels = {}
+            for _, item in ipairs({{first,left},{second,right}}) do
+                local action = item[1]
+                local value = _G[action]
+                if _G["ANKER_DISABLED_"..action] ~= "1" and type(value) == "string" and value ~= "" then
+                    labels[#labels+1] = key(value) .. " " .. item[2]
+                end
+            end
+            if #labels > 0 then rows[#rows+1] = table.concat(labels,"   ") end
+        end
+        row("INTERACT", german and "Benutzen" or "Interact", "RELOAD", german and "Nachladen" or "Reload")
+        row("FLASHLIGHT", german and "Licht" or "Light", "USE_HEALTHPEN", german and "Heilen" or "Heal")
+        row("QUICK_SAVE", german and "Speichern" or "Save", "QUICK_LOAD", german and "Laden" or "Load")
+        if #shortcuts > 0 then rows[#rows+1] = table.concat(shortcuts, "   ") end
+        if #volumeKeys > 0 then rows[#rows+1] = table.concat(volumeKeys, "   ") end
+        local controls = table.concat(rows,"\n")
+        local noclipKey = ANKER_DISABLED_NOCLIP ~= "1" and type(NOCLIP) == "string" and NOCLIP ~= "" and key(NOCLIP)
+        local consoleKey = ANKER_DISABLED_CONSOLE ~= "1" and type(CONSOLE) == "string" and CONSOLE ~= "" and key(CONSOLE)
+        local guide, guideText, label, underline, current
         local function textPanel(name,channel,x,y,color,message)
             local stale=Entities:FindByName(nil,name)
             if stale then stale:Kill() end
@@ -2797,8 +2889,31 @@ ACTIVE_WEAPON_HUD_SCRIPT = br'''
             local hide=Convars:GetInt("hidehud")
             if player:GetHealth()<=0 or math.floor(hide/4)%2==1 or math.floor(hide/32)%2==1 or
                 Convars:GetBool("vr_enable_fake_vr") then return 0.20 end
+            local message = controls
+            if GetMapName() == "a4_c17_parking_garage" then
+                local seat = Entities:FindByName(nil,"combine_gun_interact")
+                if IsValidEntity(seat) and seat:Attribute_GetIntValue("active",0) == 1 then
+                    local exits = {}
+                    if ANKER_DISABLED_INTERACT ~= "1" then exits[#exits+1] = key(INTERACT) end
+                    if seat:Attribute_GetIntValue("ag_exit_j",0) == 1 then exits[#exits+1] = "[J]" end
+                    message = table.concat(exits, " / ") .. (german and " Aussteigen" or " Exit") .. "\n" .. controls
+                end
+            end
+            if consoleKey then
+                message = message .. "\n" .. consoleKey .. (german and " Konsole" or " Console")
+            end
+            if noclipKey then
+                local flying = player:IsNoclipping()
+                local state = german and (flying and "An" or "Aus") or (flying and "On" or "Off")
+                message = message .. "\n" .. noclipKey .. " Noclip: " .. state
+            end
+            if Time() < godNoticeUntil then message = message .. "\n" .. godNotice end
             if not guide or not IsValidEntity(guide) then
-                guide=textPanel("ag_controls_guide",1,0.76,0.038,"150 155 160",controls)
+                guide = textPanel("ag_controls_guide", 1, 0.775, 0.046, "185 192 197", message)
+                guideText = message
+            elseif guideText ~= message then
+                DoEntFireByInstanceHandle(guide, "SetText", message, 0, player, player)
+                guideText = message
             end
             if guide then DoEntFireByInstanceHandle(guide,"Display","",0,player,player) end
             local vm = Entities:FindByClassname(nil, "viewmodel")
@@ -2811,7 +2926,7 @@ ACTIVE_WEAPON_HUD_SCRIPT = br'''
             end
             if not selected then return 0.20 end
             if selected~=current or not label or not IsValidEntity(label) or not underline or not IsValidEntity(underline) then
-                label=textPanel("ankergames_desktop_weapon_text",3,0.880,0.832,"246 196 31",selected[2])
+                label=textPanel("ankergames_desktop_weapon_text",3,0.880,0.839,"246 196 31",selected[2])
                 underline=textPanel("ag_active_weapon_tick",6,selected[3],0.805,"246 196 31","-")
                 current=selected
             end
@@ -2826,7 +2941,7 @@ ACTIVE_WEAPON_HUD_SCRIPT = br'''
 def fix_desktop_weapon_hud(content):
     newline = b'\r\n' if b'\r\n' in content else b'\n'
     if ACTIVE_WEAPON_HUD_MARKER in content:
-        if b'-- AnkerGames v18 controls and active weapon underline' in content:
+        if b'-- AnkerGames managed key transfers v4' in content and b'ag_volume_up' in content:
             return content
         start = content.index(b'    ' + ACTIVE_WEAPON_HUD_MARKER)
         stop = content.index(b'    ' + TRAIN_BAR_HINT_MARKER, start)
@@ -2841,6 +2956,145 @@ def fix_desktop_weapon_hud(content):
     content = content.replace(anchor, script + newline + anchor, 1)
     start = b'            watchDesktopWeapon(Entities:GetLocalPlayer())'
     return content.replace(setup, setup + newline + start, 1)
+
+
+
+def fix_pause_and_credits(content):
+    """Keep the launcher dispatch key separate from the player's pause action."""
+    content = content.replace(b'.. PAUSE .. " main_menu_exec"', b'.. PAUSE .. " pause"')
+    content = content.replace(b'SendToConsole("bind PAUSE main_menu_exec")',
+                              b'SendToConsole(DEFAULT_MENU and "bind PAUSE pause" or "bind PAUSE main_menu_exec")')
+    if b"ag_quit_from_menu" not in content:
+        nl = b"\r\n" if b"\r\n" in content else b"\n"
+        cmd = b'    Convars:RegisterCommand("main_menu_exec", function()'
+        startup = b'            SendToConsole("addon_enable novr")'
+        if content.count(cmd) == 1 and content.count(startup) == 1:
+            guard = b'''    Convars:RegisterCommand("ag_quit_from_menu", function()
+        if DEFAULT_MENU and GetMapName() == "startup" then SendToConsole("quit") end
+    end, "", 0)
+'''
+            menu = b'''            if DEFAULT_MENU then
+                SendToConsole("mouse_disableinput 0")
+                SendToConsole("bind F10 ag_quit_from_menu")
+            end'''
+            content = content.replace(cmd, guard.replace(b"\n", nl) + cmd)
+            content = content.replace(startup, startup + nl + menu.replace(b"\n", nl))
+    if b'novr_skip_requested' in content:
+        return content
+    anchor = b'        if clearHotelElevatorPicture(player) then return end'
+    if content.count(anchor) != 1:
+        return content
+    nl = b"\r\n" if b"\r\n" in content else b"\n"
+    skip = b'''        -- Use the map's own credits transition, including its post-credits sequence.
+        if GetMapName() == "a5_ending" and IsValidEntity(Entities:FindByName(nil, "credits_panel_middle")) then
+            local skip = Entities:FindByName(nil, "@relay_credits_skip")
+            if IsValidEntity(skip) and skip:GetClassname() == "logic_relay" then
+                if skip:Attribute_GetIntValue("novr_skip_requested", 0) == 0 then
+                    skip:Attribute_SetIntValue("novr_skip_requested", 1)
+                    DoEntFireByInstanceHandle(skip, "Trigger", "", 0, player, player)
+                end
+                return
+            end
+        end
+'''
+    return content.replace(anchor, anchor + nl + skip.rstrip().replace(b"\n", nl), 1)
+
+
+def fix_parking_exit(content):
+    if b'-- NoVR parking exit via Interact' in content:
+        return content
+    nl = b"\r\n" if b"\r\n" in content else b"\n"
+    hook = b"        if clearHotelElevatorPicture(player) then return end"
+    exit_hook = b'                            Convars:RegisterCommand("novr_leavecombinegun", function()'
+    if content.count(hook) != 1 or content.count(exit_hook) != 1:
+        raise ValueError("Unexpected parking garage interaction hooks")
+    intercept = b'''        -- NoVR parking exit via Interact
+        if GetMapName() == "a4_c17_parking_garage" then
+            local seat = Entities:FindByName(nil, "combine_gun_interact")
+            if IsValidEntity(seat) and seat:Attribute_GetIntValue("active", 0) == 1 then
+                SendToConsole("novr_leavecombinegun")
+                return
+            end
+        end'''
+    content = content.replace(hook, hook + nl + intercept.replace(b"\n", nl))
+    start = content.index(exit_hook)
+    end = content.index(b'                            end, "", 0)', start) + len(b'                            end, "", 0)')
+    block = content[start:end].replace(b'ent = Entities:FindByName', b'local ent = Entities:FindByName')
+    block = block.replace(b'if ent:Attribute_GetIntValue("active"', b'if IsValidEntity(ent) and ent:Attribute_GetIntValue("active"')
+    block = block.replace(b'ent:SetAngles(gunAngle.x,gunAngle.y,gunAngle.z)', b'if gunAngle then ent:SetAngles(gunAngle.x,gunAngle.y,gunAngle.z) end')
+    block = block.replace(b'SendToConsole("unbind J")',b'if ent:Attribute_GetIntValue("ag_exit_j", 0) == 1 then SendToConsole("unbind J") end')
+    load = b'                                SendToConsole("novr_leavecombinegun") -- avoid softlock'
+    if content.count(load) != 1:
+        raise ValueError("Unexpected parking garage restore hook")
+    # Register first, then recover a save made while attached.
+    content = content[:start] + block + nl + b'                            if loading_save_file then SendToConsole("novr_leavecombinegun") end' + content[end:]
+    content = content.replace(b'                            if loading_save_file then'+nl+load+nl+b'                            else', b'                            if not loading_save_file then')
+    anchor = b'            if ANKER_DISABLED_INTERACT ~= "1" then SendToConsole("bind " .. INTERACT .. " +useextra") end'
+    if content.count(anchor) != 1:
+        raise ValueError("Unexpected managed interact bind")
+    content = content.replace(anchor, anchor + nl + b'            if ANKER_DISABLED_PAUSE ~= "1" then SendToConsole("bind " .. PAUSE .. " pause") end', 1)
+    return content
+
+
+def fix_parking_hint(content):
+    if b'-- NoVR parking exit shortcut' in content:
+        return content
+    nl = b"\r\n" if b"\r\n" in content else b"\n"
+    start = content.index(b'    SendToConsole("bind J novr_leavecombinegun")')
+    end = content.index(b'        ent:Attribute_SetIntValue("ready", 1)',start)
+    setup = b'''    -- NoVR parking exit shortcut
+    local ent = Entities:FindByName(nil, "combine_gun_interact")
+    if not IsValidEntity(ent) or ent:Attribute_GetIntValue("active", 0) == 1 then return end
+    local free = true
+    for name,value in pairs(_G) do
+        if value == "J" and type(name) == "string" and _G["ANKER_DISABLED_"..name] ~= "1" then free = false end
+    end
+    if not free and ANKER_DISABLED_INTERACT == "1" then return end
+    ent:Attribute_SetIntValue("ag_exit_j", free and 1 or 0)
+    if free then SendToConsole("bind J novr_leavecombinegun") end
+    if thisEntity:Attribute_GetIntValue("used", 0) == 0 then
+'''
+    return content[:start]+setup.replace(b"\n", nl)+content[end:]
+
+
+def guard_managed_bindings(content):
+    # Cover activation, temporary map bindings and the post-death rebind.
+    pattern = rb'(?m)^([ \t]*)(SendToConsole\("bind "\s*\.\.\s*([A-Z_0-9]+)\s*\.\.[^\r\n]*?\))([ \t]*(?:--[^\r\n]*)?\r?)$'
+    def guard(match):
+        indent, command, action, tail = match.groups()
+        if action == b"CONSOLE":  # Already guarded in transfer v3.
+            return match.group()
+        return indent + b'if ANKER_DISABLED_' + action + b' ~= "1" then ' + command + b' end' + tail
+    return re.sub(pattern, guard, content)
+
+
+def fix_managed_control_transfers(content):
+    # Guard the native console hook and clear validated abandoned keys.
+    marker = b"            -- AnkerGames clear abandoned managed bindings"
+    if marker in content:
+        return guard_managed_bindings(content)
+    newline = b"\r\n" if b"\r\n" in content else b"\n"
+    originals = (
+        b'        SendToConsole("bind " .. CONSOLE .. " +toggleconsole")',
+        b'        SendToConsole("bind ".. CONSOLE          .." ".. keyBind)',
+    )
+    anchor = b'            SendToConsole("bind " .. INTERACT .. " +useextra")'
+    if any(content.count(part) != 1 for part in originals + (anchor,)):
+        raise ValueError("the NoVR managed key transfer hooks could not be located")
+    for line in originals:
+        guard = b'        if ANKER_DISABLED_CONSOLE ~= "1" then' + newline
+        content = content.replace(line, guard + b"    " + line + newline + b"        end", 1)
+    lua = b'''            -- AnkerGames clear abandoned managed bindings
+            if type(ANKER_MANAGED_CLEAR_KEYS) == "string" then
+                for token in string.gmatch(ANKER_MANAGED_CLEAR_KEYS, "[^,]+") do
+                    if #token <= 10 and string.match(token, "^[A-Z0-9]+$") and token ~= "F7" and token ~= "F8" then
+                        SendToConsole("unbind " .. token)
+                    end
+                end
+            end
+'''
+    return guard_managed_bindings(content.replace(anchor, lua.replace(b"\n", newline) + anchor, 1))
+
 
 
 def fix_impulse_101_loadout(content):
@@ -3037,7 +3291,48 @@ def fix_hotel_elevator_picture(content):
     local hotelPictureModel = "models/props/interior_deco/interior_picture_medium_landscape_002a_break.vmdl"
     local hotelBackingModel = "models/props/interior_deco/interior_picture_medium_landscape_002a_break/back_10.vmdl"
 
+    local function interactWithHotelControlRoom(player)
+        -- Older NoVR pickups may have removed the gun without telling the map.
+        local target = scoutTrace(player, 72).enthit
+        if not IsValidEntity(target) then return false end
+        local name = target:GetName()
+        local prefix = name:match("^(.*)controlroom_table_blockbrush$") or
+            name:match("^(.*)controlroom_table$") or name:match("^(.*)controlroom_guncrate$")
+        if not prefix then return false end
+
+        local block = Entities:FindByName(nil, prefix .. "controlroom_table_blockbrush")
+        local tray = Entities:FindByName(nil, prefix .. "rapidfire_crate_ammogone_trigger")
+        local relay = Entities:FindByName(nil, prefix .. "rapidfiregun1_pickup_relay")
+        if not tray or not relay or
+            Entities:FindByName(nil, prefix .. "rapidfiregun1") then return false end
+        for _, clip in ipairs(Entities:FindAllByClassnameWithin("item_hlvr_clip_rapidfire", tray:GetCenter(), 18)) do
+            if clip:GetName() == prefix .. "controlroom_smg_clips" then return false end
+        end
+
+        if block then
+            DoEntFireByInstanceHandle(relay, "Trigger", "", 0, player, player)
+            return true
+        end
+
+        local direction = player:EyeAngles():Forward()
+        local push = Vector(direction.x, direction.y, 0):Normalized() * 180 + Vector(0, 0, 35)
+        local moved = false
+        for _, suffix in ipairs({"controlroom_table", "controlroom_guncrate"}) do
+            local prop = Entities:FindByName(nil, prefix .. suffix)
+            if prop and prop:GetClassname() == "prop_physics" and not prop:GetMoveParent() and
+                VectorDistanceSq(prop:GetCenter(), target:GetCenter()) <= 48 * 48 then
+                prop:EnableMotion()
+                prop:ApplyAbsVelocityImpulse(push)
+                moved = true
+            end
+        end
+        return moved
+    end
+
     local function clearHotelElevatorPicture(player)
+        if GetMapName() == "a3_hotel_interior_rooftop" then
+            return interactWithHotelControlRoom(player)
+        end
         if GetMapName() ~= "a3_hotel_lobby_basement" then return false end
 
         local panel = Entities:FindByName(nil, "electrical_panel_2_door")
@@ -3094,6 +3389,23 @@ def fix_hotel_elevator_picture(content):
                                 helper_start, command_start)
     interaction_helpers = content[quest_pickup:command_start] if quest_pickup != -1 else b""
     return content[:helper_start] + helper + interaction_helpers + command + call + tail
+
+
+def fix_hotel_rapidfire_pickup(content):
+    """Preserve the original Hotel rooftop weapon pickup output."""
+    output = b'        thisEntity:FireOutput("OnPlayerPickup", player, thisEntity, nil, 0)'
+    if output in content:
+        return content
+
+    newline = b"\r\n" if b"\r\n" in content else b"\n"
+    branch = newline.join((
+        b'elseif class == "item_hlvr_weapon_rapidfire" and not vlua.find(name, "weapon_in_fabricator") then',
+        b'    SendToConsole("give weapon_ar2")',
+        b'    if map == "a3_hotel_interior_rooftop" then',
+    ))
+    if content.count(branch) != 1:
+        raise ValueError("the Hotel rapidfire pickup branch could not be located")
+    return content.replace(branch, branch + newline + output, 1)
 
 
 def fix_quest_pocket_grip(content):
@@ -3181,6 +3493,44 @@ def fix_quest_pocket_gloves(content):
     return content.replace(anchor, anchor + newline + block, 1)
 
 
+def fix_full_battery_pull(content):
+    """Keep the original battery in place when the pockets are full."""
+    marker = b"    -- AnkerGames full battery pocket preflight"
+    if marker in content:
+        return content
+    newline = b"\r\n" if b"\r\n" in content else b"\n"
+    anchor = b"    local parent = thisEntity:GetMoveParent()"
+    if content.count(anchor) != 1:
+        raise ValueError("the NoVR pre-pull battery hook could not be located")
+    block = newline.join((
+        marker,
+        b'    if class == "item_hlvr_prop_battery" and AnkerGamesBlockFullBatteryPull and',
+        b"        AnkerGamesBlockFullBatteryPull(player, thisEntity) then return end",
+        b"",
+        anchor,
+    ))
+    return content.replace(anchor, block, 1)
+
+
+def fix_bottle_pocket_hint(content):
+    """Tell the player how to retrieve the pocketed bottle, on successful pickup only."""
+    marker = b"            -- AnkerGames bottle pickup feedback"
+    if marker in content:
+        return content
+    newline = b"\r\n" if b"\r\n" in content else b"\n"
+    anchor = b'            print("[WristPockets] Item ID " .. itemId .. " acquired on slot #" .. pocketSlotId .. ".")'
+    if content.count(anchor) != 1:
+        raise ValueError("the NoVR bottle pickup feedback hook could not be located")
+    block = newline.join((
+        anchor,
+        marker,
+        b'            if itemModel == "models/props/distillery/bottle_vodka.vmdl" and AnkerGamesShowBottlePocketHint then',
+        b"                AnkerGamesShowBottlePocketHint(playerEnt)",
+        b"            end",
+    ))
+    return content.replace(anchor, block, 1)
+
+
 def fix_hotel_heart_socket(content):
     """Place the Hotel basement heart inside the map's own socket sensor."""
     marker = b"-- AnkerGames Hotel basement heart socket"
@@ -3266,6 +3616,274 @@ end
     return content.replace(anchor, lua + anchor + newline + call, 1)
 
 
+def insert_use_handler(content, marker, handler):
+    if marker in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    entry = b'    Convars:RegisterCommand("useextra", function()'
+    anchor = b'        player:Attribute_SetIntValue("used_gravity_gloves", 0)'
+    start = content.find(entry)
+    pos = content.find(anchor, start) if start >= 0 else -1
+    if pos < 0 or b'Convars:RegisterCommand(' in content[start + len(entry):pos]:
+        return content
+    return content[:pos] + handler.replace(b'\n', newline) + content[pos:]
+
+
+def fix_door_handle_target(content):
+    """Use the attached door before falling back to the closest hinge."""
+    old = b'''    local door = Entities:FindByClassnameNearest("prop_door_rotating_physics", thisEntity:GetOrigin(), 60)'''
+    new = b'''    -- A nearby door's hinge can be closer to the handle than its own hinge.
+    local door = thisEntity:GetMoveParent()
+    if not IsValidEntity(door) or door:GetClassname() ~= "prop_door_rotating_physics" then
+        door = Entities:FindByClassnameNearest("prop_door_rotating_physics", thisEntity:GetOrigin(), 60)
+    end
+    if not IsValidEntity(door) then return end'''
+    nl = b"\r\n" if b"\r\n" in content else b"\n"
+    new = new.replace(b"\n", nl)
+    if new in content:
+        return content
+    if content.count(old) != 1:
+        raise ValueError("Unexpected door handle lookup")
+    return content.replace(old, new)
+
+
+def fix_processing_plant_gate(content):
+    return insert_use_handler(content, b'NoVRMineRoomGate', b'''        -- The chain-link gate above the mine room can ignore native +use.
+        if GetMapName() == "a3_c17_processing_plant" and player:GetHealth() > 0 then
+            local eye = player:EyePosition()
+            local trace = {startpos = eye, endpos = eye + player:EyeAngles():Forward() * 72, ignore = player, mask = -1}
+            TraceLine(trace)
+            local gate = trace.enthit
+            if trace.hit and gate and gate:GetClassname() == "prop_door_rotating_physics"
+                and math.abs(gate:GetAngles().y) > 179.9
+                and gate:GetModelName() == "models/props/chainlink_fence/chainlink_fence_gate_001_64_door.vmdl"
+                and (gate:GetOrigin() - Vector(-1364, -3938, 280)):Length() < 2 then
+                -- Let native Use move it first. Never toggle an already opening gate.
+                gate:SetThink(function()
+                    if IsValidEntity(player) and player:GetHealth() > 0 and math.abs(gate:GetAngles().y) > 179.9 then
+                        DoEntFireByInstanceHandle(gate, "Use", "", 0, player, player)
+                    end
+                end, "NoVRMineRoomGate", 0.15)
+                return
+            end
+        end
+
+''')
+
+
+def fix_water_tower_transition(content):
+    # A restored hoist cable can outlive its target during client teardown.
+    # Retire only the outgoing map's effect once the level change is active.
+    hook = b"    changelevel_ev = ListenToGameEvent('change_level_activated', function(info)"
+    marker = b"        -- AnkerGames Water Tower cable teardown"
+    if marker in content or content.count(hook) != 1:
+        return content
+    newline = b"\r\n" if b"\r\n" in content else b"\n"
+    cleanup = b'''        -- AnkerGames Water Tower cable teardown
+        if GetMapName() == "a4_c17_water_tower" then
+            local function retireCablePart(name, class)
+                local part = Entities:FindByName(nil, name)
+                if IsValidEntity(part) and part:GetClassname() == class then
+                    part:Kill()
+                end
+            end
+            retireCablePart("lift_button_box_cable", "info_particle_system")
+            retireCablePart("lift_button_box_cable_target", "info_particle_target")
+        end'''
+    return content.replace(hook, hook + newline + cleanup.replace(b"\n", newline), 1)
+
+
+def fix_water_tower_intro_gate(content):
+    newline = b"\r\n" if b"\r\n" in content else b"\n"
+    handler = b'''        -- Retry native Use only for proven, visible Water Tower physics gates.
+        if GetMapName() == "a4_c17_water_tower" and IsValidEntity(player) and player:GetHealth() > 0 then
+            local eye = player:EyePosition()
+            local trace = {startpos = eye, endpos = eye + player:EyeAngles():Forward() * 112, ignore = player, mask = -1}
+            TraceLine(trace)
+            local gate = trace.enthit
+            if trace.hit and IsValidEntity(gate) and gate:GetClassname() == "prop_door_rotating_physics" and
+                gate:GetModelName() == "models/props/chainlink_fence/chainlink_fence_gate_001_64_door.vmdl" then
+                local name = gate:GetName()
+                local entry
+                if name == "intro_zombie_door" then
+                    entry = {Vector(3156, 6082, 128), 15}
+                elseif name == "procedural_door_name_0" then
+                    entry = {Vector(3020, 6082, 128), 45}
+                end
+                if entry and (gate:GetOrigin() - entry[1]):Length() < 2 and
+                    math.abs(gate:GetAngles().y - entry[2]) < 0.5 then
+                    gate:SetThink(function()
+                        if IsValidEntity(gate) and IsValidEntity(player) and player:GetHealth() > 0 and
+                            (gate:GetCenter() - player:EyePosition()):Length() < 128 and
+                            math.abs(gate:GetAngles().y - entry[2]) < 0.5 then
+                            DoEntFireByInstanceHandle(gate, "Use", "", 0, player, player)
+                            print("[AnkerGames] Retried native Use for Water Tower gate: " .. name)
+                        end
+                    end, "NoVRWaterTowerPhysicsGates", 0.18)
+                    return
+                end
+            end
+        end
+
+'''
+    old_handler = b'''        -- Retry the authored gate Use when desktop +use leaves it shut.
+        if GetMapName() == "a4_c17_water_tower" and IsValidEntity(player) and player:GetHealth() > 0 then
+            local eye = player:EyePosition()
+            local trace = {startpos = eye, endpos = eye + player:EyeAngles():Forward() * 112, ignore = player, mask = -1}
+            TraceLine(trace)
+            local gate = trace.enthit
+            if trace.hit and IsValidEntity(gate) and gate:GetName() == "intro_zombie_door" and
+                gate:GetClassname() == "prop_door_rotating_physics" and
+                (gate:GetOrigin() - Vector(3156, 6082, 128)):Length() < 2 and
+                math.abs(gate:GetAngles().y - 15) < 0.5 then
+                gate:SetThink(function()
+                    if IsValidEntity(gate) and IsValidEntity(player) and player:GetHealth() > 0 and
+                        (gate:GetCenter() - player:EyePosition()):Length() < 128 and
+                        math.abs(gate:GetAngles().y - 15) < 0.5 then
+                        DoEntFireByInstanceHandle(gate, "Use", "", 0, player, player)
+                        print("[AnkerGames] Retried native Use for Water Tower gate 4.")
+                    end
+                end, "NoVRWaterTowerGate4", 0.18)
+                return
+            end
+        end
+
+'''.replace(b"\n", newline)
+    if b"NoVRWaterTowerGate4" in content:
+        if content.count(old_handler) != 1:
+            raise ValueError("unexpected installed Water Tower gate handler")
+        return content.replace(old_handler, handler.replace(b"\n", newline), 1)
+    return insert_use_handler(content, b"NoVRWaterTowerPhysicsGates", handler)
+
+
+def fix_distillery_latch(content):
+    return insert_use_handler(content, b'5628_2901_door_frame_mesh_handle', b'''        -- The introductory sliding door and its frame can hide the small red latch.
+        if GetMapName() == "a3_distillery" and player:GetHealth() > 0 then
+            local eye = player:EyePosition()
+            local trace = {startpos = eye, endpos = eye + player:EyeAngles():Forward() * 60, ignore = player, mask = -1}
+            TraceLine(trace)
+            local target = trace.hit and trace.enthit and trace.enthit:GetName()
+            if target == "5628_2901_barricade_door" or target == "5628_2901_door_frame_mesh_handle" then
+                local latch = Entities:FindByName(nil, "5628_2901_barricade_door_hook")
+                if latch and latch:Attribute_GetIntValue("used", 0) == 0 and latch:GetCycle() > 0.99 then
+                    DoEntFireByInstanceHandle(latch, "RunScriptFile", "useextra", 0, player, player)
+                    return
+                end
+            end
+        end
+
+''')
+
+
+def fix_distillery_elevator_return_gate(content):
+    # Reopen only the wheel-operated return gate, not the elevator doors.
+    if b"NoVRKeepJeffReturnGateOpen" in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    relay = b'''    function EnableJeffElevatorDoorToner()
+        local ent = Entities:FindByName(nil, "freezer_toner_outlet_1")
+        ent:Attribute_SetIntValue("used", 0)
+    end'''.replace(b'\n', newline)
+    restore = b'''                    elseif GetMapName() == "a3_distillery" then
+                        ent = Entities:FindByName(nil, "exit_counter")'''.replace(b'\n', newline)
+    if content.count(relay) != 1 or content.count(restore) != 1:
+        return content
+    helper = b'''    function NoVRKeepJeffReturnGateOpen()
+        if GetMapName() ~= "a3_distillery" then return end
+        local player = Entities:GetLocalPlayer()
+        local port = Entities:FindByName(nil, "freezer_toner_outlet_1")
+        if not player or not port
+            or player:Attribute_GetIntValue("circuit_a3_distillery_freezer_toner_junction_1_completed", 0) ~= 0
+            or (port:Attribute_GetIntValue("disabled", 1) ~= 0 and port:Attribute_GetIntValue("used", 1) ~= 0) then
+            return
+        end
+        local gate = Entities:FindByName(nil, "@verticaldoor")
+        if gate and gate:GetClassname() == "func_movelinear" then
+            DoEntFireByInstanceHandle(gate, "SetSpeed", "100", 0, player, player)
+            DoEntFireByInstanceHandle(gate, "Open", "", 0.02, player, player)
+        end
+    end
+
+'''.replace(b'\n', newline)
+    relay_call = newline + b'        NoVRKeepJeffReturnGateOpen()' + newline + b'    end'
+    restore_call = newline.join((b'                        if loading_save_file then NoVRKeepJeffReturnGateOpen() end',
+                                 b'                        ent = Entities:FindByName(nil, "exit_counter")'))
+    return (content.replace(relay, helper + relay.rsplit(newline, 1)[0] + relay_call)
+                   .replace(restore, restore.split(newline, 1)[0] + newline + restore_call))
+
+
+def fix_distillery_elevator_cabin(content):
+    # The lower cabin can accept the button but stall before Jeff's scripted mark.
+    if b"NoVRResumeJeffCabin" in content:
+        return content
+    newline = b'\r\n' if b'\r\n' in content else b'\n'
+    anchor = b'''    if name == "11479_2386_button_pusher_prop" then
+        SendToConsole("ent_fire_output 11479_2386_button_center_pusher onin")
+    end'''.replace(b'\n', newline)
+    if content.count(anchor) != 1:
+        return content
+    extra = b'''
+        -- Let native Use and a moving Jeff finish normally before retrying.
+        if player:Attribute_GetIntValue("circuit_a3_distillery_freezer_toner_junction_1_completed", 0) == 1
+            and player:Attribute_GetIntValue("circuit_a3_distillery_freezer_toner_junction_7_completed", 0) == 1 then
+            local jeff = Entities:FindByName(nil, "@blind_zombie")
+            local mark = Entities:FindByName(nil, "elevator_bz_ss_1")
+            if jeff and mark then
+                local previous = jeff:GetOrigin()
+                thisEntity:SetThink(function()
+                    if not IsValidEntity(player) or not IsValidEntity(jeff) or not IsValidEntity(mark)
+                        or player:GetHealth() <= 0 or (player:GetOrigin() - mark:GetOrigin()):Length() > 84
+                        or mark:Attribute_GetIntValue("NoVRResumeJeffCabin", 0) ~= 0
+                        or jeff:GetSequence() ~= "blind_zombie_wander_walk_n_base"
+                        or (jeff:GetOrigin() - previous):Length() > 2
+                        or jeff:GetVelocity():Length() > 3 then return end
+                    local distance = (jeff:GetOrigin() - mark:GetOrigin()):Length()
+                    if distance >= 20 and distance <= 65 then
+                        mark:Attribute_SetIntValue("NoVRResumeJeffCabin", 1)
+                        DoEntFireByInstanceHandle(mark, "BeginSequence", "", 0, player, player)
+                    end
+                end, "NoVRResumeJeffCabin", 3)
+            end
+        end'''.replace(b'\n', newline)
+    return content.replace(anchor, anchor.rsplit(newline, 1)[0] + extra + newline + b'    end')
+
+
+def fix_shack_wiring(content):
+    # Only modify the known NoVR script, preserving custom and updated builds.
+    if hashlib.sha256(content).hexdigest() != 'ecc1406ef27d3d55cd807446c7060fb5327cbdac602fda8fdc72ed836b39836a':
+        return content
+    anchor = b'if class == "info_hlvr_toner_port" and ('
+    return content.replace(anchor, b'''-- The first shack circuit schedules a global clear three seconds later.
+-- Keep it from erasing a newer drawing when the second puzzle starts.
+if map == "a3_c17_processing_plant" and toner_start_junction == "shack_path_1_junction_1"
+    and player:Attribute_GetIntValue("circuit_" .. map .. "_" .. toner_start_junction .. "_completed", 0) == 0 then
+    if class == "info_hlvr_toner_junction" and toner_junctions[name] then
+        player:StopThink("TonerComplete")
+    elseif class == "info_hlvr_toner_port" and name == "shack_path_1_port_1"
+        and thisEntity:Attribute_GetIntValue("disabled", 0) == 0 then
+        player:StopThink("TonerComplete")
+        -- This port starts marked used. A repeat scan should only draw the circuit.
+        if thisEntity:Attribute_GetIntValue("used", 0) == 1 and thisEntity:Attribute_GetIntValue("redraw_toner", 0) == 0 then
+            DebugDrawClear()
+            for id, junction in pairs(toner_junctions) do
+                local ent = Entities:FindByName(nil, id)
+                if ent then
+                    local angles = ent:GetAngles()
+                    DrawTonerJunction(junction, junction[2], QAngle(angles.x, angles.y, ent:Attribute_GetIntValue("junction_rotation", 0) * 90))
+                end
+            end
+            for id, path in pairs(toner_paths) do
+                local ent = Entities:FindByName(nil, id)
+                if ent then DrawTonerPath(path, id == "shack_path_1" or ent:Attribute_GetIntValue("toner_path_powered", 0) == 1) end
+            end
+            return
+        end
+    end
+end
+
+''' + anchor, 1)
+
+
 def fix_scripts(game):
     script = game / "hlvr/scripts/vscripts/novr.lua"
     content = script.read_bytes()
@@ -3306,18 +3924,26 @@ def fix_scripts(game):
         patched = fix_multitool_attack_release(patched)
         patched = fix_impulse_101_loadout(patched)
         patched = fix_desktop_weapon_hud(patched)
+        patched = fix_managed_control_transfers(patched)
         patched = fix_hotel_elevator_picture(patched)
+        patched = fix_parking_exit(patched)
+        patched = fix_pause_and_credits(patched)
         patched = fix_quest_pocket_grip(patched)
+        patched = fix_processing_plant_gate(patched)
+        patched = fix_water_tower_intro_gate(patched)
+        patched = fix_water_tower_transition(patched)
+        patched = fix_distillery_latch(patched)
+        patched = fix_distillery_elevator_return_gate(patched)
     except ValueError as error:
         raise ValueError(f"{script}: {error}") from error
     pockets = script.with_name("wristpockets.lua")
     pocket_content = pockets.read_bytes()
     pocket_patch = fix_station_card_reader(fix_train_battery_wristpockets(fix_pocket_position(fix_pocket_display(pocket_content))))
-    pocket_patch = fix_hotel_heart_socket(pocket_patch)
+    pocket_patch = fix_bottle_pocket_hint(fix_hotel_heart_socket(pocket_patch))
     gloves = script.with_name("gravity_gloves.lua")
     glove_content = gloves.read_bytes()
     glove_patch = fix_winch_glove_pull(fix_mask_pull(glove_content))
-    glove_patch = fix_quest_pocket_gloves(glove_patch)
+    glove_patch = fix_full_battery_pull(fix_quest_pocket_gloves(glove_patch))
     drop = script.with_name("drop_object.lua")
     drop_content = drop.read_bytes()
     drop_patch = fix_drop_viewmodel(drop_content)
@@ -3325,10 +3951,17 @@ def fix_scripts(game):
     if use.is_file():
         use_content = use.read_bytes()
         use_patch = fix_first_health_pen_pickup(fix_duplicate_resin_pickup_notice(use_content))
+        use_patch = fix_hotel_rapidfire_pickup(use_patch)
+        use_patch = guard_managed_bindings(fix_distillery_elevator_cabin(use_patch))
+        use_patch = fix_door_handle_target(fix_parking_hint(use_patch))
         write_script_if_changed(use, use_content, guard_native_train_locker_pickup(fix_native_train_locker_open(use_patch)))
     write_script_if_changed(drop, drop_content, drop_patch)
     write_script_if_changed(gloves, glove_content, glove_patch)
-    write_script_if_changed(pockets, pocket_content, pocket_patch)
+    write_script_if_changed(pockets, pocket_content, guard_managed_bindings(pocket_patch))
+    tool = script.with_name("multitool.lua")
+    if tool.is_file():
+        data = tool.read_bytes()
+        write_script_if_changed(tool, data, fix_shack_wiring(data))
     write_script_if_changed(script, content, patched)
 
 
@@ -3479,7 +4112,20 @@ def write_script_if_changed(script, content, patched):
             temporary.unlink(missing_ok=True)
 
 
+def restore_suppressor_entry(content):
+    """Keep NoVR's nine entries and the stock Suppressor asset reference."""
+    # Only rewrite the exact manifest from the affected NoVR archive.
+    if hashlib.sha256(content).hexdigest() != "d333f1ee19073eb186bccabc466fd45909c12c3e03189f1b693c177794864faa":
+        return content
+    paths = re.findall(rb'"file"\s+"([^"]+)"', content)
+    paths.append(b"scripts/weapon_heavymg.txt")
+    lines = b"".join(b'\t"file"\t"' + path + b'"\r\n' for path in paths)
+    return (b"weapon_manifest\r\n{\r\n" + lines + b"}\r\n").ljust(len(content))
+
+
 def fix_weapon_icon_entry(folder, name, extension, content):
+    if (folder, name, extension) == (b"scripts", b"weapon_manifest", b"txt"):
+        return restore_suppressor_entry(content)
     glyph = WEAPON_ICON_GLYPHS.get(name)
     if glyph and folder == b"scripts" and extension == b"txt":
         # Remove one indentation byte per restored glyph. This keeps
@@ -3491,14 +4137,16 @@ def fix_weapon_icon_entry(folder, name, extension, content):
             content,
         )
     if (folder, name, extension) == (b"resource", b"clientscheme", b"res"):
-        # Size the dedicated game_text font to match the lower HUD labels.
+        # Match only known size/weight pairs, including previously patched packs.
+        def compact_text(match):
+            if (match[2], match[4]) in {(b"20", b"900"), (b"13", b"700"), (b"12", b"600")}:
+                return match[1] + b"10" + match[3] + b"500"
+            return match[0]
+
         content = re.sub(
-            rb'(^[ \t]*CenterPrintText[ \t]*\r?\n[ \t]*\{[^}]*?)'
-            rb'("tall"[ \t]+)"20"([^}]*?"weight"[ \t]+)"900"',
-            rb'\1\2"13"\3"700"',
-            content,
-            count=1,
-            flags=re.M,
+            rb'(^[ \t]*CenterPrintText[ \t]*\r?\n[ \t]*\{[^}]*?"tall"[ \t]+")(\d+)'
+            rb'("[^}]*?"weight"[ \t]+")(\d+)(?=")',
+            compact_text, content, count=1, flags=re.M,
         )
         # The basic HUD uses 38-unit selection slots. Fit the glyphs above
         # the label and preserve the separate small icon font.
@@ -3521,7 +4169,7 @@ def fix_weapon_icon_entry(folder, name, extension, content):
 
 
 def fix_weapon_icon_pack(pack):
-    """Adjust the NoVR weapon icons and message font in its embedded HUD files."""
+    """Update known NoVR HUD and manifest entries without moving other files."""
     data = bytearray(pack.read_bytes())
     header = struct.Struct("<7I")
     entry = struct.Struct("<IHHIIH")
@@ -3798,6 +4446,41 @@ def prepare_spectator_ammo_overlay(hlvr, scratch, *, neutral_weapons=False):
     return mounts
 
 
+def upright_german_radio_caption(content):
+    """Use upright bold for the affected cyan radio caption; preserve VCCD offsets."""
+    if len(content) < 24 or content[:8] != b"VCCD\x02\0\0\0":
+        return content
+    encode = lambda value: value.encode("utf-16le")
+    anchor = encode("Code: Angreifen, isolieren, neutralisieren.")
+    if content.count(anchor) != 1:
+        return content
+    position = content.index(anchor)
+    opening = encode("<clr:166,242,255><I>")
+    closing = encode("<I>")
+    start = content.rfind(opening, max(24, position - 768), position)
+    end = position + len(anchor)
+    if start < 0 or position % 2 != start % 2 or content[end:end + len(closing)] != closing:
+        return content
+    if b"\0\0" in content[start:position:2] or content[end + len(closing):end + len(closing) + 2] != b"\0\0":
+        return content
+    bold = encode("<B>")
+    return (content[:start + len(opening) - len(closing)] + bold
+            + content[start + len(opening):end] + bold + content[end + len(closing):])
+
+
+def prepare_german_radio_caption_overlay(hlvr, scratch):
+    original = hlvr / "resource/subtitles/closecaption_german.dat"
+    if not original.is_file() or original.stat().st_size > 16 * 1024 * 1024:
+        return []
+    content = original.read_bytes()
+    candidate = upright_german_radio_caption(content)
+    if candidate == content:
+        return []
+    replacement = scratch / original.name
+    replacement.write_bytes(candidate)
+    return [(replacement, original)]
+
+
 def gamemode_safe_mount_command(mount_command):
     """Keep the GameMode client out of bwrap, but pass it to the game."""
     preload = os.environ.get("LD_PRELOAD", "")
@@ -3813,7 +4496,7 @@ def gamemode_safe_mount_command(mount_command):
 
 
 def spectator_ammo_command(game, command, scratch):
-    """Mount only the two generated archives for this NoVR process."""
+    """Mount generated HUD and caption resources for this NoVR process only."""
     bwrap = shutil.which("bwrap")
     true = shutil.which("true")
     if not bwrap or not true:
@@ -3830,6 +4513,8 @@ def spectator_ammo_command(game, command, scratch):
             mounts = prepare_spectator_ammo_overlay(game / "hlvr", scratch)
             print("[half-life-alyx-starter] NoVR active weapon indicator not supported by this HUD",
                   file=sys.stderr, flush=True)
+        if "-ankergames-german" in command:
+            mounts.extend(prepare_german_radio_caption_overlay(game / "hlvr", scratch))
         mount_command = [bwrap, "--die-with-parent", "--bind", "/", "/", "--dev-bind", "/dev", "/dev"]
         for replacement, original in mounts:
             mount_command.extend(("--ro-bind", str(replacement), str(original)))

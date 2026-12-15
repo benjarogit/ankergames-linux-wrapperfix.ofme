@@ -112,6 +112,11 @@ find_icon() {
 
 if [ "$mode" = starter ]; then
   mkdir -p "$data_dir"
+  if [ -f "$script_dir/HLA-NoVR-Launcher-Linux" ]; then
+    [ -f "$script_dir/half-life-alyx-managed-settings.py" ] || die "missing managed settings helper"
+    install -m 644 "$script_dir/half-life-alyx-managed-settings.py" "$data_dir/"
+    install -m 755 "$script_dir/HLA-NoVR-Launcher-Linux" "$data_dir/"
+  fi
   for f in half-life-alyx-starter.sh fix-half-life-alyx.sh \
     install-half-life-alyx-novr.sh half-life-alyx-novr-subtitles.py; do
     cp -f "$script_dir/$f" "$data_dir/$f"

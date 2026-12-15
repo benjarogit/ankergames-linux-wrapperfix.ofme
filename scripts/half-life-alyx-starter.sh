@@ -90,7 +90,7 @@ case "${APPDIR:-}:${LD_LIBRARY_PATH:-}:${PATH:-}" in
 esac
 
 GBE_DLL_SHA256=70d9826a402d3a78b0c07e9f7ea7c6832468a1113013f31ea570fccaa5445ea9
-FIX_RELEASE=18
+FIX_RELEASE=20
 NOVR_REPO="HLANoVR/HLA-NoVR"
 NOVR_BRANCH="steam_deck"
 # Enable captions on startup. The patched NoVR script positions the extra
@@ -511,8 +511,32 @@ EOF
 }
 
 # --- choose ---------------------------------------------------------------
-# 1. language, 2. what to start
+# The managed NoVR launcher owns its language selector. Other launch modes
+# keep the original language dialog and native starter behavior.
+community_launcher=${HLA_ANKER_LAUNCHER-"$script_dir/HLA-NoVR-Launcher-Linux"}
+managed_settings="$script_dir/half-life-alyx-managed-settings.py"
+# Script-only automatic updates reuse the installed launcher pair.
+if [ "$script_dir" != "$update_root" ] && [ -z "${HLA_ANKER_LAUNCHER+x}" ] \
+  && [ ! -f "$managed_settings" ] && [ -x "$update_root/HLA-NoVR-Launcher-Linux" ] \
+  && [ -f "$update_root/half-life-alyx-managed-settings.py" ]; then
+  community_launcher="$update_root/HLA-NoVR-Launcher-Linux"
+  managed_settings="$update_root/half-life-alyx-managed-settings.py"
+fi
+defer_language=0
+case "$community_launcher" in
+  /*)
+    if [ "$novr_ok" -eq 1 ] && [ -f "$community_launcher" ] && [ -x "$community_launcher" ] \
+      && [ -f "$managed_settings" ] && [ "${HLA_ANKER_LAUNCHER_CHILD:-0}" != 1 ] \
+      && [ "${HLA_STARTER_DRY_RUN:-0}" != 1 ]; then
+      defer_language=1
+    fi
+    ;;
+esac
 choice=${HLA_STARTER_MODE:-}
+original_language_prompt=0
+if [ -z "$choice" ] && [ "${HLA_STARTER_LANGUAGE_ASKED:-0}" != 1 ]; then
+  original_language_prompt=1
+fi
 if [ -z "$choice" ] && ! command -v kdialog >/dev/null 2>&1 \
    && ! command -v zenity >/dev/null 2>&1; then
   choice=$(cat "$mode_file" 2>/dev/null || true)
@@ -524,7 +548,7 @@ if [ -z "$choice" ] && ! command -v kdialog >/dev/null 2>&1 \
       ;;
   esac
 fi
-if [ -z "$choice" ] && [ "${HLA_STARTER_LANGUAGE_ASKED:-0}" != 1 ]; then
+if [ -z "$choice" ] && [ "$original_language_prompt" -eq 1 ] && [ "$defer_language" -eq 0 ]; then
   ask_language || { log "cancelled"; exit 0; }
 fi
 if [ "$check_updates" -eq 1 ] && [ -z "$choice" ] && [ "${HLA_STARTER_DRY_RUN:-0}" != 1 ]; then
@@ -538,6 +562,10 @@ last=$(cat "$mode_file" 2>/dev/null || true)
 [ "$last" = vr ] || last=novr
 [ "$novr_ok" -eq 1 ] || last=vr
 
+if [ "$original_language_prompt" -eq 1 ] && [ "$defer_language" -eq 1 ] && [ "$fix_ok" -eq 1 ]; then
+  choice=novr
+  export HLA_ANKER_LAST_MODE="$last"
+fi
 while [ -z "$choice" ]; do
   if [ "$novr_ok" -eq 1 ] && [ "$last" = novr ]; then
     set -- novr "Start without VR (HLA-NoVR)" vr "Start in VR (needs a headset)"
@@ -549,16 +577,28 @@ while [ -z "$choice" ]; do
       set -- "$@" install "Install HLA-NoVR first"
     fi
   fi
+  if [ "$novr_ok" -eq 1 ] && [ -n "$community_launcher" ] && [ -x "$community_launcher" ]; then
+    set -- "$@" novr-direct "$(mod_text 'Ohne VR direkt starten (ohne NoVR-Launcher)' 'Start without VR directly (without NoVR Launcher)')"
+  fi
   [ "$fix_ok" -eq 1 ] || set -- "$@" fix "Apply the Steam fix (game stops on the Valve logo)"
   set -- "$@" quit "Do not start"
   answer=$(menu "How do you want to start? (language: $(lang_name "$lang"))" "$@") \
     || { log "cancelled"; exit 0; }
   case "$answer" in
+    novr-direct) choice=novr; HLA_ANKER_LAUNCHER_CHILD=1 ;;
     vr|novr|install|fix|quit) choice=$answer ;;
     *) log "unexpected selection: $answer"; exit 0 ;;
   esac
 done
-case "$choice" in vr|novr) remember "$choice" ;; esac
+if [ "$defer_language" -eq 1 ] && [ "$original_language_prompt" -eq 1 ]; then
+  case "$choice:${HLA_ANKER_LAUNCHER_CHILD:-0}" in
+    novr:0|none:*|quit:*) ;;
+    *) ask_language || { log "cancelled"; exit 0; } ;;
+  esac
+fi
+case "$choice:$defer_language:${HLA_ANKER_LAUNCHER_CHILD:-0}" in
+  vr:*|novr:0:*|novr:*:1) remember "$choice" ;;
+esac
 
 case "$choice" in
   none|quit) log "cancelled"; exit 0 ;;
@@ -576,6 +616,27 @@ $HOME/.local/share/net.ankergames.launcher/logs/games/prefix-265.log"; exit 1; }
     restart_with
     ;;
 esac
+
+# Optional managed NoVR UI: hand back the original runner, executable and
+# arguments; this starter remains the only component applying Anker patches.
+if [ "$choice" = novr ] && [ "$novr_ok" -eq 1 ] \
+  && [ "${HLA_ANKER_LAUNCHER_CHILD:-0}" != 1 ] \
+  && [ "${HLA_STARTER_DRY_RUN:-0}" != 1 ]; then
+  case "$community_launcher" in
+    /*)
+      if [ -f "$community_launcher" ] && [ -x "$community_launcher" ]; then
+        set -- "$cmd" "$exe"
+        while IFS= read -r a; do
+          set -- "$@" "$a"
+        done < "$args"
+        rm -f "$args"
+        trap - EXIT
+        exec "$community_launcher" -- --ankergames "$script_dir/${0##*/}" "$@"
+      fi
+      log "managed NoVR launcher unavailable; using the existing starter"
+      ;;
+  esac
+fi
 
 # --- rebuild the argument list --------------------------------------------
 # Drop the NoVR flags the launcher may still have in its arguments field, so
@@ -609,6 +670,24 @@ if [ "$choice" = novr ]; then
     python3 "$starter_helper" "$game" ||
       log "could not apply the NoVR patches"
   fi
+fi
+if [ "${HLA_ANKER_MANAGED_SETTINGS:-0}" = 1 ] \
+  && [ "${HLA_ANKER_LAUNCHER_CHILD:-0}" = 1 ] \
+  && [ "${HLA_STARTER_DRY_RUN:-0}" != 1 ]; then
+  picked=${HLA_ANKER_GAME_LANGUAGE:-}
+  if [ -n "$picked" ]; then
+    is_language "$picked" || die "unsupported managed game language"
+  fi
+  if [ "$choice" = novr ] && [ -n "${HLA_ANKER_BINDINGS_JSON:-}" ] && [ "$HLA_ANKER_BINDINGS_JSON" != '{}' ]; then
+    [ -f "$managed_settings" ] || die "managed NoVR settings helper is missing"
+    python3 "$managed_settings" "$game" || die "NoVR key settings were not applied"
+  fi
+  if [ -n "$picked" ] && [ "$picked" != "$lang" ]; then
+    write_language "$picked" || die "could not set game language"
+    lang=$picked
+  fi
+fi
+if [ "$choice" = novr ]; then
   # shellcheck disable=SC2086
   set -- "$@" $NOVR_FLAGS
   # Let the compositor keep the desktop mode across Show Desktop / restore.

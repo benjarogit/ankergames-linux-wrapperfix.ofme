@@ -1,0 +1,15 @@
+2026-12-15  Local candidate 5fee36ad098e2874782934d20636a7aaef303f306b74e5f89cabdd578766c6d7
+18:10:00 restored quick in a5_vault. Player confirmed the energy returned.
+18:12:41 a5_ending spawned. 18:17:28 spawner_credits.
+18:18:49 and 18:18:55 QueuePresentAndWait warnings. 18:18:55 Quitting.
+18:18:56 MainLoop returning, Source2Shutdown. No new dump found.
+Saved P and PAUSE both dispatched main_menu_exec. Installed main_menu_exec.lua
+contained SendToConsole("quit"). No keypress trace captured.
+Use native pause for the managed key. Reserve the launcher's PAUSE dispatch
+only in external menu mode. Interact requests @relay_credits_skip while the
+middle panel exists on a5_ending. Original save contains that relay and its
+panel cleanup and logo transition. No direct level change.
+20 starter and 12 managed settings tests passed. Lua simulated pause and
+credits, HUD, pockets, door and Water Tower tests passed. Repeat patching
+on temporary script copies passed. Local helper installed with backup.
+Actual pause/resume and credits skip in game still require runtime checks.

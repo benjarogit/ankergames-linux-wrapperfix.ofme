@@ -1,0 +1,6 @@
+Alyx NoVR: Water Tower gate 4, local V19 / AnkerGames first, 2026-12-14 CET.
+Exact 17:26:31 water tower save SHA256 970b2b576ce0afcbc80bf16172a54f5e3be1d61b57ad850f61fd3e1613ee13b9.
+The save thumbnail and runtime trace identified intro_zombie_door on a4_c17_water_tower, near (3156,6082,128), authored closed yaw +15.
+Baseline isolated Proton/private KWin: focused E left yaw +15; native Use fired directly on that entity opened it to -90. No unlock, teleport or save edits.
+Candidate, same save and saved camera angle, focused physical-key injection E once: scoped fallback logged once, yaw -90, no diagnostic direct Use. A guarded short delay respects normal door movement first. Only the exact entity with direct line of sight is targeted. Walk-through not separately measured.
+19 starter tests passed, patched Lua parsed via Lua 5.1. Original save copy compared byte-for-byte; installed helper changed only by the gate patch, to a9a94ef53f1bdb475346a28381a002a1c5ce048948da7a77d0c0b7a10b000a17, with rollback preserved. Restart NoVR to apply. Running game not restarted. No fork push, PR or release yet; carry the map fix separately without Anker-specific launcher logic.

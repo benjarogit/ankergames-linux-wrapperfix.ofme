@@ -197,6 +197,135 @@ class SpectatorAmmoOverlayTest(unittest.TestCase):
         cls.helper = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.helper)
 
+    def test_mine_room_gate_is_scoped_and_repeatable(self):
+        patch = self.helper.fix_processing_plant_gate
+        entry = b'    Convars:RegisterCommand("useextra", function()'
+        anchor = b'        player:Attribute_SetIntValue("used_gravity_gloves", 0)'
+        for nl in (b'\n', b'\r\n'):
+            original = nl.join((entry, b'        local player = Entities:GetLocalPlayer()', anchor))
+            patched = patch(original)
+            self.assertEqual(patched.count(b'NoVRMineRoomGate'), 1)
+            self.assertEqual(patched, patch(patched))
+            self.assertNotIn(b'\n', patched.replace(nl, b''))
+            self.assertEqual(patch(anchor), anchor)
+            unrelated = nl.join((entry, b'    Convars:RegisterCommand("other", function()', anchor))
+            self.assertEqual(patch(unrelated), unrelated)
+
+    def test_distillery_and_gate_coexist(self):
+        h = self.helper
+        original = (b'    Convars:RegisterCommand("useextra", function()\n'
+                    b'        local player = Entities:GetLocalPlayer()\n'
+                    b'        player:Attribute_SetIntValue("used_gravity_gloves", 0)')
+        upgraded = h.fix_distillery_latch(h.fix_processing_plant_gate(original))
+        self.assertEqual(upgraded.count(b"5628_2901_door_frame_mesh_handle"), 1)
+        self.assertEqual(upgraded.count(b"NoVRMineRoomGate"), 1)
+        self.assertEqual(h.fix_processing_plant_gate(h.fix_distillery_latch(upgraded)), upgraded)
+        self.assertEqual(h.fix_shack_wiring(b"custom multitool"), b"custom multitool")
+
+    def test_jeff_return_gate_requires_both_hooks_and_is_idempotent(self):
+        patch = self.helper.fix_distillery_elevator_return_gate
+        fixture = b'''                    elseif GetMapName() == "a3_distillery" then
+                        ent = Entities:FindByName(nil, "exit_counter")
+    function EnableJeffElevatorDoorToner()
+        local ent = Entities:FindByName(nil, "freezer_toner_outlet_1")
+        ent:Attribute_SetIntValue("used", 0)
+    end'''
+        for newline in (b'\n', b'\r\n'):
+            original = fixture.replace(b'\n', newline)
+            changed = patch(original)
+            self.assertEqual(changed.count(b'NoVRKeepJeffReturnGateOpen()'), 3)
+            self.assertEqual(changed.count(b'FindByName(nil, "@verticaldoor")'), 1)
+            self.assertIn(b'if loading_save_file then', changed)
+            self.assertIn(b'circuit_a3_distillery_freezer_toner_junction_1_completed', changed)
+            self.assertEqual(patch(changed), changed)
+            self.assertNotIn(b'\n', changed.replace(newline, b''))
+            unsupported = original.replace(b'exit_counter', b'other_counter')
+            self.assertEqual(patch(unsupported), unsupported)
+
+    def test_jeff_cabin_patch_preserves_native_use_and_is_idempotent(self):
+        patch = self.helper.fix_distillery_elevator_cabin
+        original = (b'    if name == "11479_2386_button_pusher_prop" then\n'
+                    b'        SendToConsole("ent_fire_output 11479_2386_button_center_pusher onin")\n'
+                    b'    end')
+        changed = patch(original)
+        self.assertIn(b'FindByName(nil, "elevator_bz_ss_1")', changed)
+        self.assertIn(b'"BeginSequence"', changed)
+        self.assertIn(b'"NoVRResumeJeffCabin", 3', changed)
+        self.assertIn(b'freezer_toner_junction_7_completed', changed)
+        self.assertIn(b'SendToConsole("ent_fire_output 11479_2386_button_center_pusher onin")', changed)
+        self.assertEqual(patch(changed), changed)
+        other = original.replace(b'2386', b'2385')
+        self.assertEqual(patch(other), other)
+
+    def test_suppressor_manifest_is_narrow_and_repeatable(self):
+        names = "alyxgun ar2 frag shotgun smg1 pistol bugbait crowbar physcannon".split()
+        lines = ['weapon_manifest', '{']
+        for name in names:
+            prefix = '\t"file"\t\t' if name == 'crowbar' else '    "file"      '
+            lines.append(prefix + '"scripts/weapon_' + name + '.txt"')
+        original = '\r\n'.join(lines + ['}', '']).encode()
+        key = (b"scripts", b"weapon_manifest", b"txt")
+        self.assertIn(key, self.helper.HUD_PACK_FILES)
+        patch = self.helper.fix_weapon_icon_entry
+        result = patch(*key, original)
+        self.assertEqual(len(result), len(original))
+        self.assertEqual(result.count(b'"file"'), 10)
+        for name in names + ["heavymg"]:
+            self.assertEqual(result.count(f'"scripts/weapon_{name}.txt"'.encode()), 1)
+        self.assertEqual(patch(*key, result), result)
+        custom = original.replace(b"smg1", b"test")
+        self.assertEqual(patch(*key, custom), custom)
+
+    def test_compact_novr_text_upgrades_known_sizes_only(self):
+        def patch(data):
+            return self.helper.fix_weapon_icon_entry(b"resource", b"clientscheme", b"res", data)
+
+        def sample(size, weight):
+            return (b'CenterPrintText\r\n{ "1" { "tall" "%d" "weight" "%d" } }\n'
+                    b'CloseCaption\n{ "tall" "20" "weight" "900" }' % (size, weight))
+
+        for pair in [(20, 900), (13, 700), (12, 600), (10, 500)]:
+            data = sample(*pair)
+            self.assertEqual(patch(data), sample(10, 500))
+            self.assertEqual(len(patch(data)), len(data))
+        self.assertEqual(patch(sample(12, 900)), sample(12, 900))
+
+    def test_desktop_shortcuts_update_already_patched_hud(self):
+        helper = self.helper
+        for nl in (b"\n", b"\r\n"):
+            previous = helper.ACTIVE_WEAPON_HUD_SCRIPT.replace(
+                b"AnkerGames desktop HUD with mode feedback",
+                b"AnkerGames compact desktop HUD v19",
+            ).replace(b"    -- AnkerGames configurable cheat shortcuts\n", b"").strip(b"\r\n").replace(b"\n", nl)
+            source = b"    " + previous + nl + b"    " + helper.TRAIN_BAR_HINT_MARKER + nl
+            result = helper.fix_desktop_weapon_hud(source)
+            self.assertIn(b'shortcut(configuredShortcut(ANKER_IMPULSE_101, "I"), "F8", "sv_cheats 1;impulse 101"', result)
+            self.assertIn(b'shortcut(configuredShortcut(ANKER_GOD_MODE, "O"), "F7", "ankergames_toggle_god"', result)
+            self.assertIn(b"if not used[key] then", result)
+            self.assertEqual(helper.fix_desktop_weapon_hud(result), result)
+
+    def test_targeted_german_radio_caption_overlay_keeps_layout(self):
+        encode = lambda s: s.encode("utf-16le")
+        first = '<clr:166,242,255><I>Radio.<cr>Code: Angreifen, isolieren, neutralisieren.<I>'
+        other = '<clr:166,242,255><I>Andere Zeile<I>'
+        head = b"VCCD\x02\0\0\0" + bytes(16)
+        source = head + encode(first + "\0" + other + "\0")
+        expected = head + encode(first.replace("<I>", "<B>") + "\0" + other + "\0")
+        self.assertEqual(self.helper.upright_german_radio_caption(source), expected)
+        self.assertEqual(self.helper.upright_german_radio_caption(expected), expected)
+        self.assertEqual(self.helper.upright_german_radio_caption(source[:8]), source[:8])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "hlvr/resource/subtitles/closecaption_german.dat"
+            path.parent.mkdir(parents=True)
+            path.write_bytes(source)
+            scratch = root / "scratch"
+            scratch.mkdir()
+            mounts = self.helper.prepare_german_radio_caption_overlay(root / "hlvr", scratch)
+            self.assertEqual(mounts, [(scratch / path.name, path)])
+            self.assertEqual(mounts[0][0].read_bytes(), expected)
+            self.assertEqual(path.read_bytes(), source)
+
     def test_desktop_loadout_hook_is_flagged_and_idempotent(self):
         anchor = (b'            WristPockets_CheckPocketItemsOnLoading('
                   b'Entities:GetLocalPlayer(), loading_save_file)')
@@ -214,6 +343,24 @@ class SpectatorAmmoOverlayTest(unittest.TestCase):
             self.helper.fix_impulse_101_loadout(b"unexpected NoVR layout")
         with self.assertRaises(ValueError):
             self.helper.fix_impulse_101_loadout(anchor + b"\n" + anchor)
+
+    def test_water_tower_transition_keeps_existing_listener(self):
+        fix = self.helper.fix_water_tower_transition
+        for nl in (b"\n", b"\r\n"):
+            hook = b"    changelevel_ev = ListenToGameEvent('change_level_activated', function(info)"
+            body = b'        SendToConsole("r_drawvgui 0")'
+            src = nl.join((hook, body, b"    end, nil)", b""))
+            patched = fix(src)
+            self.assertEqual(fix(patched), patched)
+            self.assertTrue(patched.startswith(hook + nl))
+            self.assertTrue(patched.endswith(nl + body + nl + b"    end, nil)" + nl))
+            self.assertIn(b'GetMapName() == "a4_c17_water_tower"', patched)
+            self.assertIn(b'part:GetClassname() == class', patched)
+            self.assertLess(patched.index(b'"lift_button_box_cable"'),
+                            patched.index(b'"lift_button_box_cable_target"'))
+            self.assertNotIn(b"\n", patched.replace(nl, b""))
+            self.assertEqual(fix(src + src), src + src)
+            self.assertEqual(fix(body), body)
 
     def test_hotel_and_quest_pickup_upgrades_keep_one_interaction_hook(self):
         for newline in (b"\n", b"\r\n"):

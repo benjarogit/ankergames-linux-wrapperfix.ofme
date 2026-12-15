@@ -1,0 +1,4 @@
+Alyx/NoVR managed controls v2, 2026-12-14 CET.
+AnkerGames V19 helper consumes optional ANKER_GOD_MODE and ANKER_IMPULSE_101 from the ordinary NoVR bindings file at runtime. Defaults remain O and I; fallback F7/F8 do not overwrite existing controls. The compact help prints the resolved shortcut and reads Console/Noclip from their native variables.
+19 wrapper tests and seven managed shortcut/HUD Lua checks passed. The patched installed-script input parsed in Lua 5.1 and reapplication was idempotent.
+In private Proton/KWin on a copy of the Water Tower save, the game read Console F10, Noclip J, Impulse V, God N and created the HUD. Focused physical N and J input switched saved god flag 1 to 0 and noclip false to true. This independently covers input after restoring a save; console opening and Impulse firing were not exercised in this specific run. The temporary keys were never applied to the user's real bindings.

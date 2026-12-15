@@ -1,0 +1,28 @@
+Half-Life: Alyx NoVR mode feedback and initial aim check, 2026-12-11
+
+Private Proton / KWin with separate D-Bus. Startup map and
+a3_hotel_interior_rooftop loaded. User game closed normally before the run.
+Game and prefix writes used private overlay directories. Existing saves
+were not loaded or altered. Weapon and mode actions used the game console.
+
+The exact generated HUD Lua was loaded into the isolated running scene.
+O resolved to ankergames_toggle_god and L to the existing toggle_noclip.
+Screenshots showed both German Noclip and God mode states changing.
+The same scripted damage probe produced 100 -> 100 with god on, and
+100 -> 95 with god off. The Noclip label reads the engine player state.
+The God mode notice reports the command issued by the shortcut for 3s.
+The localized English branch was checked in source, not rendered.
+Installed local starter helper matches the tested checkout.
+
+Initial aim check: same stationary desktop view, 99 game units to a
+metal door, five short taps per weapon and one 0.9s rapidfire burst.
+Aiming trace before and after used the same origin and angles.
+For the pistol, the strongest new dark marks in the 1366x768 screenshots,
+in screen pixels relative to center, were (-8,-7), (9,-6), (-8,3),
+(5,-15) and (-4,-5). For rapidfire, marks resolved in four of five taps,
+with the strongest within 10 vertical and 9 horizontal pixels.
+The burst produced multiple near-center marks in the same scene.
+Overlapping/missing decals prevent measuring complete ballistic spread
+or short-lived recoil from these still images. No recoil or spread tweak.
+An immobilized test target directly under the aim trace took damage
+from both weapons: 1000 -> 993 (pistol) -> 988 (rapidfire).

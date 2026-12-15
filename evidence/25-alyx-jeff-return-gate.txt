@@ -1,0 +1,23 @@
+2026-12-14, local V19 NoVR candidate, Linux/Proton.
+Candidate helper SHA-256: da1686a5a03b5b4779cc23d234d52ab7d65f2bfa3f3993ad4d6d2ff4ef221209
+Baseline confirmed roll-up gate model blocked the path; before Z=322,
+single native Open moved the gate to Z=432 and cleared the sampled path.
+This is the wheel-operated return gate, not the broken elevator door.
+The cause of the original physical closure was not reconstructed.
+
+Candidate applied by the wrapper's normal helper patch step in private KWin,
+private D-Bus, copied save and disposable game/prefix/home overlays.
+Fresh map loaded. Triggered the actual elevator power-cut relay in the
+test harness; did not manually play the path or press the in-world button.
+Loaded an exact copy of the user's 15:08:53 quick save. No console Open
+was issued by the test. The candidate applied the return-gate behavior.
+On restore the first circuit remained incomplete; corridor trace was clear.
+Exact quick save SHA-256:
+4cd336a6ec8d458c7b4495183468a4b71b31443d2ad34e71c54eda27e7fed5b0
+12/14 15:35:25 [VScript] JEFF_PRE	322	322	1	1	true
+12/14 15:35:30 [VScript] JEFF_RELAY	322	432	0	true
+12/14 15:35:53 [VScript] JEFF_RESTORED	432	0	1	0	false	true
+
+18 wrapper tests and seven Lua guard checks passed. Candidate helper installed
+with backup for the next local NoVR start. No user save or game file changed
+outside of disposable overlays. No release, push or live graphical Play test.

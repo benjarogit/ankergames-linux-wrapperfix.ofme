@@ -1,0 +1,30 @@
+NoVR Processing Plant, Linux/Proton, 2026-12-12
+
+Private KWin session on a separate verified D-Bus, disposable game and prefix
+overlays, 1920x1080, German. No live desktop automation. Instrumented VScript
+read player health and the NPC on a3_c17_processing_plant. The harness started
+a2_train_yard first and then loaded a renamed save copy. An earlier direct
++load was ignored and another startup stalled. No claim about launch reliability.
+
+Quick save 19:04:03, supp_battle_combine_npc_1
+- Baseline and two loose overrides (novr, novr_viewmodels) kept the player
+  at 100 over 20 samples. The missing weapon_heavymg error persisted.
+- Restoring the stock entry in the embedded NoVR scripts/weapon_manifest.txt
+  removed the error. Local HUD archive gave 100, then 70, then -5 by sample 5.
+- Exact upstream candidate a1386d86 on fafb85b3 gave 100, 55, -5 by sample 5
+  with local NoVR scripts. This checks the actual binary, not a clean install.
+  Draft https://github.com/HLANoVR/HLA-NoVR/pull/342
+  Recompose with #326 if either lands first. Both modify the same binary.
+- Wrapper script in NoVR mode restored an earlier autosave (19:02:32).
+  NPC spawned without the error. No combat seen at the earlier position.
+- The combined community build c78e264 and the PR pack both produce SHA256
+  b9fb4949e4bd3a42c1014ce553a4dd63437c007f33d6278352657f20dbb3a1f0
+  with the local wrapper. Manifest integrity check and ten Lua scripts passed.
+- 15 wrapper tests passed. Reviewed compact German HUD with one item label
+  and active name. Two simultaneous labels and the radio subtitle remain
+  visually unverified. No game release or live graphical Play click.
+Installed helper 77e381c5 with recoverable backup. Installed starter script in
+NoVR mode launched the game, reached Train Yard, then restored the quick copy
+in Processing Plant. Player health 100, 85, -5 by sample 5 with no heavymg
+error. VPK hash matched the combined build. Original quick and autosave
+SHA256 values matched before and after. Private game exited.

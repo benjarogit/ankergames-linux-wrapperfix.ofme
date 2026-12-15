@@ -123,9 +123,7 @@ You need an AnkerGames installation of Alyx, `python3`, `curl`, and
 `kdialog` or `zenity` for the dialogs. The Steam fix
 needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
-1. Download [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v18/alyx-linux-fix.zip) and extract it.
-   The ZIP contains only the five setup scripts. Open the extracted folder
-   containing `scripts/`.
+1. Download [v20 with the Linux x86-64 launcher](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v20/alyx-linux-launcher.zip) for the key editor, or [the five setup scripts](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v20/alyx-linux-fix.zip) for the standard dialogs. Extract one archive and open the folder containing `scripts/`.
 2. Close AnkerGames completely so the launcher does not overwrite its
    configuration when it exits.
 3. Open a terminal in the extracted folder. The fix script downloads the
@@ -146,11 +144,11 @@ needs `7z` or `bsdtar`. To install NoVR, you need `bsdtar` from libarchive.
 
    ![Alyx in the AnkerGames launcher with Play and the Launch into menu open](../../../assets/half-life-alyx-launch-into.png)
 
-5. Choose the game language in the first dialog.
+5. With the launcher package and NoVR installed, choose the language and VR or NoVR in the same window, then select **Play**. With the standard dialogs, choose the language first.
 
    ![Alyx starter language selection with German as the current language](../../../assets/half-life-alyx-starter-language.png)
 
-6. Choose the start mode. The starter can offer a Linux fix update before
+6. If the standard dialogs appear, choose the start mode. The starter can offer a Linux fix update before
    showing the mode selection.
 
    This is the mode selection after HLA-NoVR has been installed.
@@ -168,7 +166,7 @@ against the checksum from GitHub and reports the result. If you decline or
 GitHub is unavailable, you can start the game with the installed version.
 
 If you use the AnkerGames AppImage and **Play** stops before the language
-dialog, install v18 manually. Use the same steps if you already use an older
+dialog, install v20 manually. Use the same steps if you already use an older
 version. Close AnkerGames, extract the package in [step 1](#shared-setup), and run
 `sh scripts/prepare-half-life-alyx-launcher.sh --starter` once from it.
 v16 keeps the AppImage's bundled libraries out of the system dialog tools,
@@ -213,13 +211,47 @@ The starter applies these HLA-NoVR fixes automatically when you choose
 - Restore the icons in the NoVR weapon selector.
 - Show the next action when you aim at a nearby health station.
 
-### NoVR controls and the Hotel basement in v18
+### NoVR in v20
 
-**E** still interacts. **F8** runs `impulse 101` for the all-weapons and
-ammo loadout. **F7** toggles god mode. Either shortcut enables console
-cheats for the current game session when pressed. The starter shows the
-shortcuts in the upper-right controls guide. If F7 or F8 is already
-used in NoVR’s `bindings.lua`, that binding keeps its key.
+Version 20 carries forward the Hotel fixes made after v18. It compacts
+the desktop guide and uses smaller, lighter text for the guide, pocket items
+and selected weapon. It moves pocket labels closer to the health HUD
+and uses upright bold rather than italics for the affected German radio
+caption in NoVR. The original German caption archive is unchanged.
+The caption override does not address every possible subtitle rendering issue.
+
+For the affected NoVR build, the starter restores the missing Combine
+Suppressor entry. The enemy in the processing plant can attack again, even if
+you saved directly in front of it. This change only affects the known NoVR
+archive.
+
+In the processing plant, walk up to the chain-link gate with the red handle. Aim at the mesh and press **E** once. The gate uses its normal interaction.
+
+If the colored lines disappear on the second circuit in the processing plant, scan its port again with the multitool. Your rotations are preserved.
+
+In the distillery, walk up to the first white sliding door with a red latch. Aim at the door panel or handle and press **E** once. Give the door a moment to slide open.
+
+After the elevator loses power, the roll-up gate back to the freezer stays open. If an older NoVR save is blocked there, loading it reopens the gate while the first circuit is unfinished. The elevator doors and wiring puzzle are unchanged.
+
+With both circuits complete, aim directly at the red button inside the cabin and press **E** once. Give the scene a moment to start. If Jeff stalls on the same spot, the NoVR fix resumes his original sequence without skipping the ride.
+
+### NoVR controls and the Hotel basement
+
+In the AnkerGames launcher, open **Key bindings** to take over an assigned key. Check the previous action and select **Take over** or **Cancel**. Taking the key leaves the previous action **Unassigned**. Changes apply when you select **Play** in NoVR mode. **F7** and **F8** remain reserved as fallback keys.
+
+**Page Up** and **Page Down** change game volume by five percentage points. In the parking garage, the HUD shows **[E] / [J] Exit** while mounted. Your current Interact key replaces **E** if remapped. **J** appears only when available.
+
+**F10** exits the game from the default main menu. The key editor requires the launcher package. Automatic updates only refresh the scripts.
+
+Press **P** to pause or resume the game. If you remapped Pause in the launcher, use your chosen key. Once the credits appear, press **Interact** (**E** by default) to skip them and continue to the next scene.
+
+**E** still interacts. **I** runs `impulse 101` for the all-weapons and
+ammo loadout. **O** toggles god mode. **F8** and **F7** remain alternative
+keys if they are not used in NoVR's `bindings.lua`. Keys used there are not
+overwritten. The upper-right guide shows the available shortcut and the
+current noclip status next to its key (default **L**). Pressing **O** or **F7**
+briefly shows “God mode: On” or “Off”. Cheats are enabled for the current game
+session only when one of the loadout or god-mode shortcuts is pressed.
 
 At the Hotel elevator, aim at the picture and press **E** to clear the
 picture and backing. The electrical panel still uses the original puzzle.
@@ -227,6 +259,12 @@ In the basement, pick up the Reviver heart with **E**. With the heart in a
 pocket, approach the front of the power unit, aim at it, and press **X**. If
 both pockets are full, aim at clear floor and free a slot with **X** before
 picking up the heart. [Hotel test log](../../../evidence/17-half-life-alyx-hotel-heart-socket.txt)
+
+In the control room higher up in the hotel, use **E** to pick up the
+rapidfire weapon and its magazines from the tray to release the crates.
+If the tray is already empty in your save and the passage is still blocked,
+aim at the crates and press **E**. Use **E** again to push the loose crates
+out of the way.
 
 ![Alyx main menu after starting NoVR through AnkerGames](../../../assets/half-life-alyx-novr-menu-launcher.jpg)
 
@@ -438,3 +476,11 @@ In NoVR gameplay, press **C** to open the developer console and **Esc** to close
 </details>
 
 [Full test log](../../../evidence/12-half-life-alyx-steam.txt)
+
+## Full pockets and bottles
+
+When both pockets are full, the gravity glove will not pull a loose battery. The HUD hint shows your drop key. Aim at clear ground, drop one item (**X** by default), then press **E** to pick up the battery. In the distillery, collecting a bottle shows a hint confirming it is in your pocket and how to take it out.
+
+At the water tower, aim and press **E** to open gate **4** and the second chain-link gate in the corridor. The fix does not change locks or other doors.
+
+When the level transition from the water tower to the parking garage starts, the local NoVR fix removes the lift cable effect and its target. In testing, the existing campaign could be saved and reloaded in the parking garage.

@@ -1,0 +1,46 @@
+2026-12-14, a3_distillery, Jeff elevator after the roll-up gate fix.
+Exact copied Quick-Save 15:42:06 SHA-256:
+edfb432d53b376e98a8a8f1596eadf5ce4588842188e8045eabbbed070a4352b
+Original save unchanged by isolated tests. Both electrical circuits were
+already completed on restore (both completion flags 1). The player was
+inside the lower cabin. A 72-unit aim trace reached the actual in-cab
+11479_2386_button_pusher_prop. The NoVR use command fired the native button
+OnIn and the button readiness branch went true. The native win condition
+did not advance: Jeff stayed at (395.41, 782.42, 257.96) for the diagnostic
+window, playing a walk animation at zero velocity. The native check for
+reaching the back of the elevator kept returning false. The cabin doors
+did not advance. Neither a fresh HitMark request nor moving the player
+out of the presumed path and retrying HitMark restored movement in a
+separate test. This is separate from the rear roll-up gate. The precise
+reason Jeff's path fails has not been verified.
+12/14 15:49:01 [VScript] JEFF_IO_11479_2386_button_center_pusher_OnIn
+12/14 15:49:01 [VScript] JEFF_IO_11479_button_branch_OnTrue
+12/14 15:49:01 [VScript] JEFF_IO_11479_b_bz_has_reached_back_of_elevator_OnFalse
+12/14 15:49:01 [VScript] JEFF_IO_11479_elevator_player_lockdown_b_OnTrigger
+12/14 15:49:01 [VScript] JEFF_IO_11479_b_bz_has_reached_back_of_elevator_OnFalse
+12/14 15:49:01 [VScript] JEFF_IO_11479_b_bz_has_reached_back_of_elevator_OnFalse
+12/14 15:49:02 [VScript] JEFF_IO_11479_b_bz_has_reached_back_of_elevator_OnFalse
+12/14 15:49:02 [VScript] JEFF_IO_11479_b_bz_has_reached_back_of_elevator_OnFalse
+
+Diagnostic recovery: sending BeginSequence to the original elevator_bz_ss_1
+marker started its native begin/cancel outputs and unlocked the back-of-cabin
+branch. The native ride began and finished; player Z increased from 257.89
+to 769.89. The subsequent diagnostic reposition step did not run (the
+original scene removed the marker before the check).
+12/14 15:52:50 [VScript] JEFF_NATIVE_BEGIN	Vector 00000000012606F8 [389.999939 824.000244 258.738129]
+12/14 15:52:53 [VScript] JEFF_IO_elevator_bz_ss_1_OnBeginSequence
+12/14 15:52:53 [VScript] JEFF_IO_elevator_bz_ss_1_OnCancelSequence
+12/14 15:52:54 [VScript] JEFF_IO_11479_b_bz_has_reached_back_of_elevator_OnTrue
+12/14 15:52:57 [VScript] JEFF_IO_11479_elevator_ride_pt1_relay_OnTrigger
+12/14 15:53:11 [VScript] JEFF_IO_@relay_elevator_ride_ends_OnTrigger
+
+V19 candidate e0cc3a1aee544579e0ad0ba3e91000514644d1f6e34268261ffa89dd68c8aa57, normal wrapper patch step and Lua syntax check
+on disposable installation. One synthetic physical E key to the focused
+private XWayland window, while aiming at the red cabin button. This test
+did not reposition, restart, or force the scene in the test harness.
+12/14 15:55:09 [VScript] JEFF_IO_11479_2386_button_center_pusher_OnIn
+12/14 15:55:14 [VScript] JEFF_IO_elevator_bz_ss_1_OnBeginSequence
+12/14 15:55:32 [VScript] JEFF_IO_@relay_elevator_ride_ends_OnTrigger
+12/14 15:55:54 [VScript] JEFF_ACCEPT	true
+19 wrapper tests and ten injected Lua guard checks passed. Candidate
+locally activated with backup for next NoVR launch; no push or release.

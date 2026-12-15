@@ -1,0 +1,28 @@
+2026-12-15  Vault bedroom, local candidate only
+A5 Vault quicksave copy SHA256 40e916b630c271e2da1e5ed8cfed937732dcdbb54a54cf698948fe1dce7a6384.
+Preview is earlier than the reported scene. Bedroom door identity inferred
+from placement, not confirmed by an in-game trace.
+Launcher suite 20 passed, managed settings 12 passed, water tower 9 checks.
+check-alyx-vault-bedroom.py runs generated Lua against fakes for LF and CRLF.
+Patched a temporary scripts copy twice, verified byte stability and parsed
+novr.lua, gravity_gloves.lua and useextra.lua with luac5.1.
+Baseline QA admission returned 75 (CoDCoop Windows), no game or map start.
+Candidate SHA256 f658a72332cb34f54791b418ff76020d0a3fe69ae5729d148fdd2b9168b69ac8.
+No live result implied. Check the target trace, movement across the doorway,
+closet contents and any remaining hand after interaction before promotion.
+
+2026-12-15  Revised candidate, supersedes the earlier unverified box workaround.
+Bedroom save copy SHA256 8a52741c2e99c326bada988f4a2a09dac10a2dbff0d5d38eea89f11c71ef941a.
+Recorded inputs in this save include ten Use events for upsidedownapt_bathroom_door
+and none for upsidedownapt_bedroom_door despite useextra running on that door.
+The new helper prefers a valid physics door parent over a nearby hinge.
+SHA256 faedb07aeb1b3c5b3fa9ef4db57a8d277d3aaf0f4c5f229dc34810a8facd6dc1.
+Mocked parent selection, fallback and missing entities passed in the fork and
+generated Lua (LF and CRLF). 20 starter tests passed. Actual parent identity,
+door swing and passage with E remain unverified in-game. No installation yet.
+
+Local user test handoff, 2026-12-15
+The normal starter helper now matches faedb07aeb1b3c5b3fa9ef4db57a8d277d3aaf0f4c5f229dc34810a8facd6dc1.
+Previous helper saved with suffix .before-vault-bedroom-run1. No active starter redirect.
+Installed helper applied twice to temporary script copies, Lua syntax and repeatability passed.
+Original quicksave hash unchanged. No new game start or door traversal verified yet.

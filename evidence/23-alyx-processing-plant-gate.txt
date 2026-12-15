@@ -1,0 +1,32 @@
+Processing Plant chain-link gate above the mine room, 2026-12-12
+Linux Proton, isolated KWin with separate verified D-Bus, XWayland,
+temporary game and prefix overlays. No changes to the original quick save.
+Launch and restoration were separate. Start Train Yard, then restore a named
+copy of the 19:41 quick save via a VScript test callback.
+
+The save starts about 135 units from the mesh along the view ray. No change
+from two distant uses. After forward movement the ray hit the gate at about
+40 units. An instrumented control run confirmed a focused synthetic E key
+reached the interaction command but the gate stayed at 180 degrees. The
+instrumentation changed a wrapper match, so the wrapper rejected that
+attempt. It is not a successful installation test. In a separate diagnostic
+run the gate rotated immediately after Use on its own entity, before the
+conditional Open probe, which did not run.
+
+Candidate wrapper 90111c11 with the starter script in NoVR mode, 1920x1080.
+Verified the gate patch in the running overlay. One E key press in the
+private game window rotated the gate from 180 to -90 degrees. Walking forward
+crossed the doorway at x=-1364 and reached the lower level at z=104 from
+z=280. No forced Open, Unlock, teleport or noclip in this run. The graphical
+launcher button was not clicked. No claim about other gates or maps.
+
+Upstream draft https://github.com/HLANoVR/HLA-NoVR/pull/343 at 6fe6be77
+Scripts from upstream main plus the isolated gate change, instrumented
+with a position/angle probe in private Proton. Same one-key test passed
+including z=104. The upstream HUD showed its VR save warning while the
+copy loaded successfully. Local wrapper assets were still present.
+The private console remap to F10 for #306 left C in an on-disk binding
+file. This does not establish both live bindings and #306 remains open.
+16 wrapper tests, 11 fork Lua suites and archive integrity passed.
+Adapter ZIP built and tested after correcting its callback check. Helper
+installed with backup. Quick save SHA256 unchanged. No release.

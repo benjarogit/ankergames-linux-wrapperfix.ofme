@@ -1,0 +1,81 @@
+Half-Life: Alyx NoVR combined upstream gameplay check, 2026-12-10
+Base: fafb85b35a3b7ef0718dbd4dfa124a76c0f20f0b
+Integrated commit: 840b819573dc55b9a11d338a69f24c171a05ed41
+Integrated tree: be04727515af117000aa17f0c8ea8eb36e3f6f08
+
+318 b8929731e9c632dba4417e9bf5afe3c77bfe469b
+319 207378f1588869c6245cd4f38a74e2b2237af148
+320 85279aa570e27d6813a1d5ee9c90c1158b9a8434
+322 63d99f213574e66d6aebe54ef3c692068490a32b
+324 4998fa825eafdb7c167e25c559213df126d2aecb
+325 16c0caca64f7d7444d92e45af77a28a6c1384577
+326 ed06b63e37894025bb7b7645ccbd3d2b6cdd83b5
+327 8d0702216f7d448fc5e72526a02c135de9286c83
+328 a288af05583b60fe32290dfae1c106581c36b5c3
+330 5760a2aa9eaec2706739da045ce88bff5617229a
+331 4cc40e5587e4c63c018694a3babefa469cd86936
+332 1544b5169d842a19ee8a56c5b0a58b82e2ba91c6
+333 bbf8ade708a082cf5b100f9e7686b35afbc4f64a
+
+Private KWin/Wayland and D-Bus (different bus ID from the desktop), Xwayland,
+UMU Proton, private network for the console, and copy-on-write game/prefix.
+The test did not use the installed v18 patch generator or normal Play.
+The Python compatibility runner from the integrated tree was used.
+A fresh launch reached startup. The lab and Drainage loaded as separate checks.
+An attempt to load an older copied lab save exited during sign-on. Cause unknown.
+The actual bound +useextra/-useextra commands ran through the in-game console.
+Synthetic physical E input was not confirmed in the private window.
+Tests positioned the player and aimed with the actual game camera.
+The lab locker and native receiver were prepared manually to skip the intro.
+The Scout placement triggered the genuine map receiver. The native Drainage
+wheel and crank were used without forcing puzzle outputs. Stock-class resin
+and pistol magazine were spawned for a controlled pickup check.
+
+Selected runtime lines (entity memory addresses removed):
+[HLA-NoVR] weapon origins fix applied
+[HLA-NoVR] empty weapon switching fix applied
+[HLA-NoVR] empty weapon selection fix applied
+[HLA-NoVR] gameplay HUD fix applied
+12/10 12:16:21 [Client] Map: "startup"
+12/10 12:16:36 [Client] Map: "a1_intro_world_2"
+12/10 12:18:39 [VScript] QA_PROP figure_player class=prop_physics center=Vector 00000000011B6140 [-1939.768799 -52.318466 115.275505] angle=QAngle 0000000001192800 [0.000256 0.003397 0.001687] parent=novr_scout_holder
+12/10 12:18:39 [VScript] QA_PROP trigger_map_figure class=trigger_once center=Vector 00000000011A3830 [-1919.000000 -61.125107 114.000000] angle=QAngle 00000000011A79F8 [0.000000 0.000000 0.000000] parent=-
+12/10 12:18:55 [VScript] QA_PROP figure_player class=prop_physics center=Vector 00000000011CC3D0 [-1919.088135 -61.128876 114.496719] angle=QAngle 00000000011B33A8 [0.000007 0.002862 0.000104] parent=-
+12/10 12:19:09 [VScript] QA_RESIN 0 ammo= pistol_magazine=0
+12/10 12:19:10 [VScript] QA_RESIN 1 ammo= pistol_magazine=0
+12/10 12:19:11 [VScript] QA_RESIN 1 ammo= pistol_magazine=10
+12/10 12:20:00 [Client] Map: "a2_drainage"
+12/10 12:20:08 [VScript] QA_PROP electric_door_puzzle_bar class=prop_physics center=Vector 00000000012A4E08 [315.991882 -2625.678467 384.572174] angle=QAngle 00000000012BD0A8 [0.000000 105.000015 15.572174] parent=-
+12/10 12:20:08 [VScript] QA_PROP electric_door_puzzle class=prop_door_rotating_physics center=Vector 0000000001215CD0 [294.246552 -2628.637451 388.252502] angle=QAngle 0000000001215D78 [0.000000 105.000015 0.000000] parent=-
+12/10 12:20:08 [VScript] QA_PROP wheel2_physics class=prop_physics center=Vector 0000000001215F00 [197.214630 -2590.817627 351.427399] angle=QAngle 0000000001215FA8 [0.624914 -65.937660 102.074242] parent=-
+12/10 12:20:38 [VScript] QA_PROP electric_door_puzzle_bar class=prop_physics center=Vector 00000000011D7F08 [295.526398 -2598.561035 388.602661] angle=QAngle 00000000011A6060 [-0.000000 105.000023 15.808183] parent=-
+12/10 12:20:38 [VScript] QA_PROP electric_door_puzzle class=prop_door_rotating_physics center=Vector 000000000123A0D8 [294.246552 -2628.637451 388.252502] angle=QAngle 000000000123A120 [0.000000 105.000015 0.000000] parent=-
+12/10 12:20:38 [VScript] QA_PROP wheel2_physics class=prop_physics center=Vector 00000000012A83E0 [197.333710 -2590.775879 351.417938] angle=QAngle 00000000012A8488 [0.690292 -65.938805 101.259666] parent=-
+12/10 12:20:38 [VScript] QA_PROP electric_door_puzzle_bar class=prop_physics center=Vector 000000000122EBE0 [281.642883 -2602.281006 384.380676] angle=QAngle 00000000012C4190 [-0.000019 104.999863 178.932404] parent=-
+12/10 12:20:38 [VScript] QA_PROP electric_door_puzzle class=prop_door_rotating_physics center=Vector 0000000001220EE0 [283.828094 -2614.548828 388.252502] angle=QAngle 00000000012C40E8 [0.000000 148.056564 -0.000000] parent=-
+12/10 12:20:38 [VScript] QA_PROP wheel2_physics class=prop_physics center=Vector 00000000011A5F28 [197.333710 -2590.775879 351.417938] angle=QAngle 00000000011A5F70 [0.690292 -65.938805 101.259666] parent=-
+12/10 12:21:30 [VScript] QA_PROP electric_door_puzzle_bar class=prop_physics center=Vector 00000000011E9478 [284.716553 -2601.457520 380.946259] angle=QAngle 00000000012A8CC8 [-0.000070 104.999886 142.915466] parent=-
+12/10 12:21:30 [VScript] QA_PROP electric_door_puzzle class=prop_door_rotating_physics center=Vector 00000000012A8E58 [286.772156 -2616.717773 388.252502] angle=QAngle 00000000012CAE68 [-0.000000 139.272339 -0.000000] parent=-
+12/10 12:21:30 [VScript] QA_PROP wheel2_physics class=prop_physics center=Vector 00000000012B3580 [386.023285 -2696.604004 386.437958] angle=QAngle 00000000012B3628 [-88.344185 125.256493 164.247269] parent=novr_drainage_wheel_holder
+12/10 12:21:38 [VScript] QA_PROP electric_door_puzzle_bar class=prop_physics center=Vector 00000000011C3AD8 [289.863159 -2600.078613 380.164551] angle=QAngle 00000000012B53A8 [-0.000085 104.999947 101.256409] parent=-
+12/10 12:21:38 [VScript] QA_PROP electric_door_puzzle class=prop_door_rotating_physics center=Vector 000000000122EE58 [286.772156 -2616.717773 388.252502] angle=QAngle 00000000012C5C20 [-0.000000 139.272339 -0.000000] parent=-
+12/10 12:21:38 [VScript] QA_PROP interactive_wheel2 class=prop_animinteractable center=Vector 00000000012B4B30 [381.653809 -2733.273682 383.565216] angle=QAngle 00000000012166A8 [-0.000000 -164.999985 90.000000] parent=-
+12/10 12:21:59 [VScript] QA_CRANK used=0 completion=0 anim=valve_anim door=Vector 00000000012BF2B8 [376.872864 -2673.304199 335.544891]
+12/10 12:22:01 [VScript] QA_CRANK used=1 completion=0.99000000953674 anim=valve_anim door=Vector 00000000012CEE68 [376.872864 -2673.304199 425.544891]
+12/10 12:22:01 [VScript] QA_CRANK used=1 completion=0.99000000953674 anim=valve_anim door=Vector 00000000011B4DF8 [376.872864 -2673.304199 425.544891]
+
+Fresh Drainage launch: deliberate use at the wheel mount
+Before use (wheel still attached to its carry holder):
+QA_PROP wheel2_physics class=prop_physics center=Vector 00000000012C4820 [387.318420 -2766.080566 378.507019] angle=QAngle 000000000129EFC8 [0.482797 -64.302521 101.272217] parent=novr_drainage_wheel_holder
+QA_PROP wheel2_socket class=prop_physics center=Vector 00000000012C5EC0 [384.967377 -2761.248291 378.591644] angle=QAngle 00000000012C5F68 [-11.271814 25.601187 90.492317] parent=wheel2_physics
+QA_PROP trigger_socket_wheel2 class=trigger_multiple center=Vector 00000000012C6C58 [386.428009 -2732.011963 383.565216] angle=QAngle 00000000011B3B28 [0.000000 269.999939 0.000000] parent=-
+After one paired use command (native wheel mounted and crank still untouched):
+QA_PROP interactive_wheel2 class=prop_animinteractable center=Vector 0000000001234BE8 [381.653809 -2733.273682 383.565216] angle=QAngle 0000000001234D00 [-0.000000 -164.999985 90.000000] parent=-
+QA_CRANK used=0 completion=0 anim=valve_anim door=Vector 000000000121EC70 [376.872864 -2673.304199 335.544891]
+After holding use on the mounted crank (door fully raised):
+QA_CRANK used=1 completion=0.99000000953674 anim=valve_anim door=Vector 00000000011B3620 [376.872864 -2673.304199 425.544891]
+Pickup dispatch after the Drainage puzzle, one paired use command:
+QA_RESIN 0 ammo= pistol_magazine=0
+QA_PLAYER a2_drainage origin=Vector 000000000127E738 [385.000000 -2774.000000 335.597534] eye=Vector 0000000001235238 [385.000000 -2774.000000 399.597534] angles=QAngle 00000000012AA558 [8.000000 -90.000000 0.000000] aim=qa_pickup_resin hit=Vector 00000000012AA388 [385.000000 -2810.994141 394.398346]
+QA_RESIN 0 ammo= pistol_magazine=0
+QA_RESIN 1 ammo= pistol_magazine=0

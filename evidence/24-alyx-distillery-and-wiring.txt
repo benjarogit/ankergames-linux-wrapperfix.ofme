@@ -1,0 +1,33 @@
+2026-12-12, NoVR local candidate, Linux/Proton, German 1920x1080.
+Player confirmed the previous Processing Plant gate and the lower gate.
+No new release. No changes to the original quick save.
+
+Distillery, private KWin on a verified separate D-Bus, temporary game and
+prefix overlays. Started Train Yard, then restored a named copy of the
+20:46:57 quick save. Initial distance exceeded the normal use range.
+At close range a focused synthetic E key hit the sliding panel or frame
+instead of the red latch. Both stayed closed. A diagnostic call to the
+existing latch handler opened it. With the wrapper candidate a single E
+on the panel opened it. The player crossed the door plane at Y=-2.
+With the upstream script candidate 99896631, a synthetic E key aimed at
+the latch center hit the handle mesh. The normal latch animation completed
+and walking forward moved Y from -23 to +86. No forced Open or Unlock.
+Draft https://github.com/HLANoVR/HLA-NoVR/pull/345
+
+Processing Plant, original circuit save rotated out. Used a fresh map,
+instrumented VScript interactions and controlled timing. Enabled the first
+shack port via its map handler. Rotated junctions to finish the first circuit
+and started the next within three seconds. Baseline cleared the drawing
+after the new junction turn. Both repeat scans failed to draw. With e0936761
+both scans issued all five path draws, with no stale clear after the turn.
+This reproduces a cause, not necessarily the player's exact event.
+Draft https://github.com/HLANoVR/HLA-NoVR/pull/344
+
+Fork d5ecf0d. 13 Lua suites, VPK integrity and 17 wrapper tests passed.
+Adapter ZIP built, integrity tested and removed. The installed helper
+matches the tested candidate 33dc74d5. The graphical Play button was not
+used. No claim about Larry's movement or Windows.
+Follow-up visual check on the fresh Processing Plant map after a Train Yard
+map switch. QA positioned the view at the second circuit. Colored paths
+were visible at 21:02:41 and after the repeat scan at 21:02:44. The initial
+direct map launches left the camera at spawn and only verified script calls.

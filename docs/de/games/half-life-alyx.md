@@ -129,9 +129,7 @@ Du brauchst Alyx in AnkerGames, `python3`, `curl` und für die Dialoge
 Steam-Fix brauchst du `7z` oder `bsdtar`. Wenn du NoVR installieren willst,
 brauchst du `bsdtar` aus libarchive.
 
-1. Lade [`alyx-linux-fix.zip`](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v18/alyx-linux-fix.zip) herunter und entpacke es.
-   Das Paket enthält nur die fünf Installationsskripte. Öffne den entpackten
-   Ordner, in dem `scripts/` liegt.
+1. Lade [v20 mit dem Linux-Launcher für x86-64](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v20/alyx-linux-launcher.zip) für den Tasteneditor oder [die fünf Skripte](https://github.com/benjarogit/ankergames-linux-wrapperfix.ofme/releases/download/alyx-linux-v20/alyx-linux-fix.zip) für die Standarddialoge herunter. Entpacke ein Paket und öffne den Ordner mit `scripts/`.
 2. Beende AnkerGames vollständig, damit der Launcher seine Konfiguration beim
    Schließen nicht überschreibt.
 3. Öffne ein Terminal im entpackten Ordner. Das Fix-Skript lädt die
@@ -152,11 +150,11 @@ brauchst du `bsdtar` aus libarchive.
 
    ![Alyx im AnkerGames-Launcher mit Play und dem geöffneten Launch-into-Menü](../../../assets/half-life-alyx-launch-into.png)
 
-5. Wähle im ersten Dialog die Spielsprache.
+5. Wenn das Launcher-Paket und NoVR installiert sind, wähle Sprache und VR oder NoVR im selben Fenster und klicke auf **Spielen**. Bei den Standarddialogen wählst du zuerst die Sprache.
 
    ![Sprachwahl des Alyx-Starters mit Deutsch als aktueller Sprache](../../../assets/half-life-alyx-starter-language.png)
 
-6. Wähle den Startmodus. Davor kann der Starter ein Update für den Linux-Fix
+6. Wähle bei den Standarddialogen den Startmodus. Davor kann der Starter ein Update für den Linux-Fix
    anbieten.
 
    So sieht die Modusauswahl bei installierter Mod aus.
@@ -175,7 +173,7 @@ meldet das Ergebnis. Wenn du ablehnst oder GitHub gerade unerreichbar ist,
 kannst du mit der installierten Version starten.
 
 Wenn du das AnkerGames-AppImage nutzt und **Play** vor dem Sprachdialog
-abbricht, installiere v18 manuell. Das gilt auch, wenn du eine ältere Version
+abbricht, installiere v20 manuell. Das gilt auch, wenn du eine ältere Version
 nutzt. Beende AnkerGames, entpacke das Paket aus
 [Schritt 1](#gemeinsame-einrichtung) und führe daraus einmal
 `sh scripts/prepare-half-life-alyx-launcher.sh --starter` aus. v16 hält die
@@ -226,14 +224,51 @@ automatisch an.
 - Beim Zielen auf eine Heilstation in Reichweite den nächsten Schritt
   anzeigen.
 
-### NoVR-Tasten und Hotelkeller in v18
+### NoVR in v20
 
-Mit **E** benutzt du weiterhin Gegenstände. **F8** führt `impulse 101` für
-alle Waffen und Munition aus. **F7** schaltet den Gottmodus ein oder aus.
-Beide Kürzel aktivieren beim Drücken die Konsolen-Cheats für die laufende
-Spielsitzung. Der Starter zeigt die Kürzel oben rechts in der Tastenhilfe
-an. Wenn F7 oder F8 bereits in der NoVR-Datei `bindings.lua` belegt ist,
-bleibt diese Belegung erhalten.
+Version 20 übernimmt die Hotel-Korrekturen nach v18. Die Desktop-Tastenhilfe
+und die Taschen- und Waffenbezeichnungen erscheinen kleiner und weniger fett.
+Die Taschenlabels stehen näher am Gesundheits-HUD. Die
+markierte deutsche Funkzeile wird für den NoVR-Start aufrecht und fett statt
+kursiv eingeblendet. Das deutsche Untertitelarchiv des Spiels bleibt
+unverändert. Die Änderung an der Funkzeile ist kein allgemeiner Fix für
+alle Darstellungsfehler der Untertitel.
+
+Bei der betroffenen NoVR-Version ergänzt der Starter den fehlenden Eintrag für
+den Combine-Suppressor. Dadurch kann der Gegner in der Verarbeitungsanlage
+wieder angreifen, auch wenn du direkt vor ihm gespeichert hast. Die Änderung
+betrifft nur das bekannte NoVR-Archiv.
+
+Gehe in der Verarbeitungsanlage dicht an die Gittertür mit dem roten Griff heran. Ziele auf das Gitter und drücke einmal **E**. Die Tür öffnet sich über ihre normale Interaktion.
+
+Wenn die farbigen Leitungen am zweiten Stromkreis in der Verarbeitungsanlage verschwinden, scanne den Anschluss erneut mit dem Multitool. Die bisherigen Drehungen bleiben erhalten.
+
+Geh in der Brennerei dicht an die erste weiße Schiebetür mit dem roten Riegel heran. Ziele auf die Türfläche oder den Griff und drücke einmal **E**. Warte kurz, bis die Tür zur Seite gleitet.
+
+Nach dem Stromausfall am Aufzug bleibt der Rückweg zum Kühlraum durch das Rolltor offen. Wenn er in einem älteren NoVR-Spielstand blockiert ist, öffnet sich das Rolltor beim Laden wieder, solange der erste Stromkreis noch nicht fertig ist. Die Aufzugstür und das Kabelrätsel bleiben unverändert.
+
+Sind beide Stromkreise fertig, ziele in der Kabine direkt auf den roten Aufzugsknopf und drücke einmal **E**. Warte kurz auf die Szene. Wenn Jeff am selben Punkt hängen bleibt, setzt der NoVR-Fix seine vorgesehene Szene wieder in Gang, ohne die Fahrt zu überspringen.
+
+### NoVR-Tasten und Hotelkeller
+
+Im AnkerGames-Launcher kannst du unter **Tastenbelegung** eine belegte Taste übernehmen. Prüfe die bisherige Aktion und wähle **Übernehmen** oder **Abbrechen**. Nach der Übernahme steht bei der bisherigen Aktion **Nicht belegt**. Erst **Spielen** übernimmt die Änderungen für NoVR. **F7** und **F8** bleiben als Ausweichtasten reserviert.
+
+Mit **Bild auf** und **Bild ab** änderst du die Spiellautstärke in Schritten von fünf Prozentpunkten. Im Parkhaus zeigt die Tastenhilfe während der Benutzung **[E] / [J] Aussteigen** an. Statt **E** gilt deine aktuelle Benutzen-Taste. **J** erscheint nur, wenn es dafür frei ist.
+
+Im Standard-Hauptmenü beendet **F10** das Spiel. Der Tasteneditor erfordert das Launcher-Paket. Automatische Updates aktualisieren nur die Skripte.
+
+**P** pausiert das Spiel und setzt es beim nächsten Drücken fort. Wenn du Pause im Launcher umbelegt hast, gilt deine gewählte Taste. Sobald der Abspann sichtbar ist, kannst du ihn mit **Benutzen** (standardmäßig **E**) überspringen und zur nächsten Szene gelangen.
+
+Mit **E** benutzt du weiterhin Gegenstände. **I** führt `impulse 101` für
+alle Waffen und Munition aus. **O** schaltet den Gottmodus ein oder aus.
+**F8** und **F7** bleiben als alternative Tasten verfügbar, sofern sie nicht
+in NoVRs `bindings.lua` verwendet werden. Bereits in dieser Datei verwendete
+Tasten werden nicht überschrieben; die Tastenhilfe zeigt die verfügbare
+Belegung und den aktuellen Noclip-Status (standardmäßig **L**). Beim
+Umschalten über **O** oder **F7** erscheint kurz „Gottmodus: An“ bzw. „Aus“.
+Die Cheats
+werden erst beim Drücken von **I**, **O** oder der jeweiligen Alternativtaste
+für die laufende Spielsitzung aktiviert.
 
 Ziel am Hotelfahrstuhl auf das Bild und drück **E**, um Bild und Rückwand
 wegzuräumen. Am Sicherungskasten spielst du das ursprüngliche Stromrätsel.
@@ -241,6 +276,12 @@ Heb im Keller das Blitzhundherz mit **E** auf. Geh mit dem Herz in der
 Tasche vor den Sockel, ziel darauf und drück **X**. Sind beide Taschen voll,
 ziel zuerst auf freien Boden und mach mit **X** einen Platz frei.
 [Hotel-Testprotokoll](../../../evidence/17-half-life-alyx-hotel-heart-socket.txt)
+
+Im Kontrollraum weiter oben im Hotel gibst du die Kisten frei, indem du
+die Schnellfeuerwaffe und die Magazine aus der Ablage mit **E** aufnimmst.
+Wenn die Ablage im Spielstand schon leer ist und der Durchgang blockiert
+bleibt, ziel auf die Kisten und drück **E**. Lose Kisten kannst du
+danach mit **E** aus dem Weg schieben.
 
 ![Alyx-Hauptmenü nach dem Start in NoVR über AnkerGames](../../../assets/half-life-alyx-novr-menu-launcher.jpg)
 
@@ -460,3 +501,11 @@ Drücke im NoVR-Spiel **C** für die Entwicklerkonsole und **Esc** zum Schließe
 </details>
 
 [Vollständiges Testprotokoll](../../../evidence/12-half-life-alyx-steam.txt)
+
+## Volle Taschen und Flaschen
+
+Wenn beide Taschen voll sind, zieht der Handschuh eine lose Batterie nicht mehr an. Der Hinweis nennt deine Taste zum Ablegen. Ziele auf freien Boden, lege einen Gegenstand ab (standardmäßig **X**) und nimm die Batterie mit **E** auf. In der Destillerie zeigt ein Hinweis nach dem Aufnehmen einer Flasche, dass sie in der Tasche liegt und wie du sie herausholst.
+
+Am Wasserturm lassen sich Gittertor **4** und das zweite Gittertor im Gang mit **E** öffnen. Ziele auf das jeweilige Gitter. Der Fix ändert weder Schlösser noch andere Türen.
+
+Beim Wechsel vom Wasserturm ins Parkhaus entfernt der lokale NoVR-Fix den Kabeleffekt am Aufzug und dessen Zielpunkt, sobald der Kartenwechsel beginnt. Im Test ließ sich die bestehende Kampagne im Parkhaus speichern und wieder laden.
